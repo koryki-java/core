@@ -917,26 +917,99 @@ public interface SqlDialect {
      * so add-then-convert would be wrong across a DST transition (a clock unit must not absorb the
      * offset shift).
      *
-     * <p>The default rejects: a dialect that has not wired named-zone conversion does not support
-     * wall-clock(zone) storage. Wall-clock columns therefore appear only in fixtures that {@code
-     * ignore} such dialects (e.g. SQLite, which has no time-zone database at all). See
-     * docs/TEMPORAL.md.
+     * <p>It is {@link #shiftWallClock} from the declared zone to the model zone, so the hour that
+     * a DST change repeats is read the same way on every dialect. A dialect without named-zone
+     * conversion rejects, through {@link #zoneShiftTimestamp}; wall-clock columns therefore appear
+     * only in fixtures that {@code ignore} such dialects (SQLite, which has no time-zone database
+     * at all, rejects them earlier, in its validator). See docs/TEMPORAL.md.
      */
     default String wallClockToModelZone(
             String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        throw new ai.koryki.antlr.KorykiaiException(
-                "wall-clock(zone) storage (" + enc.name() + ") is not supported by this dialect");
+        return shiftWallClock(columnSql, enc.getZone(), modelZone);
+    }
+
+    /** {@code zone} as the SQL literal the zone-conversion functions of this dialect take. */
+    default String zoneNameSql(java.time.ZoneId zone) {
+        return "'" + zone.getId() + "'";
     }
 
     /**
-     * The ANSI {@code AT TIME ZONE} two-step, for engines whose operator flips a naive timestamp to
-     * an instant and back (DuckDB, PostgreSQL): read the stored value as declared-zone local, then
-     * render it as model-zone local.
+     * A naive TIMESTAMP moved by whole {@code hours} (negative: back), as the dialect writes
+     * timestamp arithmetic. Only {@link #shiftWallClock} uses it.
      */
-    static String atTimeZoneToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        return atTimeZoneShift(
-                columnSql, "'" + enc.getZone().getId() + "'", "'" + modelZone.getId() + "'");
+    default String timestampPlusHours(String timestampSql, int hours) {
+        return "("
+                + timestampSql
+                + (hours < 0 ? " - " : " + ")
+                + "INTERVAL '"
+                + Math.abs(hours)
+                + " hour')";
+    }
+
+    /**
+     * A wall-clock value in zone {@code from} → the wall-clock of the same instant in zone {@code
+     * to}, with one rule for the hour a DST change repeats.
+     *
+     * <p>A wall-clock value that occurs twice (01:30 on the night the clocks go back) names two
+     * instants, an hour apart, and engines pick one for themselves: measured, DuckDB, PostgreSQL
+     * and Oracle take the later (standard time), MariaDB the earlier, Trino either, by zone. So
+     * the value is read as its <em>first</em> occurrence, the daylight-saving side, as {@code
+     * java.time} reads it ({@code LocalDateTime.atZone}): the native conversion is made, and when
+     * the instant an hour before it has the same wall-clock in {@code from}, that earlier instant
+     * is taken. A value that occurs once is unaffected. Only zones with recurring DST rules pay
+     * for the check, and it assumes the change is one hour.
+     *
+     * <p>A wall-clock value that does not occur at all (02:30 on the night the clocks go forward)
+     * is not data any zone-aware system writes, and stays the engine's own reading: DuckDB,
+     * PostgreSQL and Trino move it forward by the length of the gap, MariaDB to the instant of the
+     * change, Oracle refuses it ({@code ORA-01878}).
+     */
+    default String shiftWallClock(String valueSql, java.time.ZoneId from, java.time.ZoneId to) {
+        return shiftWallClock(valueSql, from, zoneNameSql(from), zoneNameSql(to), isUtc(to));
+    }
+
+    /** {@link #shiftWallClock(String, ZoneId, ZoneId)} for zones that are already SQL literals. */
+    default String shiftWallClock(String valueSql, String fromZoneSql, String toZoneSql) {
+        java.time.ZoneId to = zoneOfLiteral(toZoneSql);
+        return shiftWallClock(
+                valueSql,
+                zoneOfLiteral(fromZoneSql),
+                fromZoneSql,
+                toZoneSql,
+                to != null && isUtc(to));
+    }
+
+    private String shiftWallClock(
+            String valueSql, java.time.ZoneId from, String fromSql, String toSql, boolean toUtc) {
+        if (from == null || from.getRules().getTransitionRules().isEmpty()) {
+            return zoneShiftTimestamp(valueSql, fromSql, toSql);
+        }
+        String utcSql = zoneNameSql(java.time.ZoneId.of("UTC"));
+        String utc = zoneShiftTimestamp(valueSql, fromSql, utcSql);
+        String earlier = timestampPlusHours(utc, -1);
+        String chosen =
+                "(CASE WHEN "
+                        + zoneShiftTimestamp(earlier, utcSql, fromSql)
+                        + " = "
+                        + atomic(valueSql)
+                        + " THEN "
+                        + earlier
+                        + " ELSE "
+                        + utc
+                        + " END)";
+        return toUtc ? chosen : zoneShiftTimestamp(chosen, utcSql, toSql);
+    }
+
+    /** The zone a quoted literal such as {@code 'Europe/Berlin'} names, or {@code null}. */
+    private static java.time.ZoneId zoneOfLiteral(String sql) {
+        if (sql.length() < 3 || sql.charAt(0) != '\'' || sql.charAt(sql.length() - 1) != '\'') {
+            return null;
+        }
+        try {
+            return java.time.ZoneId.of(sql.substring(1, sql.length() - 1));
+        } catch (java.time.DateTimeException notAZone) {
+            return null;
+        }
     }
 
     /**
@@ -1032,6 +1105,18 @@ public interface SqlDialect {
                 "converting an instant to a wall-clock in zone "
                         + zone.getId()
                         + " is not supported by this dialect");
+    }
+
+    /**
+     * A model-zone wall-clock TIMESTAMP → the point in time it denotes, for a comparison with an
+     * {@code INSTANT} column that is not against a literal ({@code c.ts < now()}, {@code c.ts >=
+     * today() + 9h}). The default leaves it alone, which is right for every engine whose session
+     * zone is the model zone: it coerces the naive value to the instant with that zone. An engine
+     * without a session zone (SQL Server, where a naive value becomes an offset value at {@code
+     * +00:00}) says the zone here, or the comparison is wrong by the zone's offset.
+     */
+    default String wallClockToInstant(String wallClockSql, java.time.ZoneId modelZone) {
+        return wallClockSql;
     }
 
     /**
@@ -1165,7 +1250,14 @@ public interface SqlDialect {
             return null;
         }
         if (isTimestamp(leftType) && isTimestamp(rightType)) {
-            java.time.ZoneId zone = renderer.getModelZone();
+            // Two points in time differ by the time that elapsed between them, in any zone: the
+            // model zone only matters where an operand is a wall-clock, which has no instant of
+            // its own to subtract. Read through the model zone, two instants either side of a DST
+            // change would differ by the wall-clock difference instead, an hour off.
+            java.time.ZoneId zone =
+                    isPointInTime(leftType) && isPointInTime(rightType)
+                            ? java.time.ZoneOffset.UTC
+                            : renderer.getModelZone();
             return epochSeconds(leftSql, leftType, zone)
                     + " - "
                     + epochSeconds(renderer.toSql(right, indent), rightType, zone);
@@ -1302,6 +1394,13 @@ public interface SqlDialect {
         return CoreTypeEncoding.INSTANT.equals(enc);
     }
 
+    /** An {@code INSTANT} or an {@code EPOCH} count: a value that names a point in time. */
+    private static boolean isPointInTime(TypeDescriptor type) {
+        return type != null
+                && (isInstant(type.getTypeEncoding())
+                        || type.getTypeEncoding() instanceof EpochTypeEncoding);
+    }
+
     /**
      * A real timestamp/datetime expression → integer epoch-seconds. {@code instant} is {@code true}
      * for a zone-aware (INSTANT) operand and {@code false} for a wall-clock TIMESTAMP; dialects
@@ -1415,6 +1514,32 @@ public interface SqlDialect {
             int indent,
             boolean negated) {
         String leftSql = renderer.toSql(left, indent);
+        if (isWallClockType(leftType) && !isLiteral(left) && !right.isEmpty()) {
+            TypeDescriptor rightType;
+            try {
+                rightType = renderer.resolveType(right.get(0));
+            } catch (RuntimeException unresolved) {
+                rightType = null;
+            }
+            if (isInstantType(rightType)) {
+                leftSql = wallClockToInstant(leftSql, renderer.getModelZone());
+            }
+        }
+        // An EPOCH count against a wall-clock that is not a literal: no engine compares a number
+        // with a timestamp the way the query means it (DuckDB, PostgreSQL and SQL Server refuse,
+        // MariaDB compares the digits and answers wrongly). The count is read in the model zone
+        // first, so both sides are wall-clocks on one clock.
+        if (isEpochType(leftType) && !right.isEmpty()) {
+            TypeDescriptor rightType;
+            try {
+                rightType = renderer.resolveType(right.get(0));
+            } catch (RuntimeException unresolved) {
+                rightType = null;
+            }
+            if (isWallClockType(rightType) && !isLiteral(right.get(0))) {
+                leftSql = materializeInstantLeft(leftSql, leftType, renderer.getModelZone());
+            }
+        }
 
         // Catalog-driven: resolve the operator by its surface text and render
         // through its (possibly dialect-overridden) template. Operands still
@@ -1667,6 +1792,38 @@ public interface SqlDialect {
         if (instant.isPresent()) {
             return instantLiteral(instant.get(), renderer.getModelZone());
         }
+        // INSTANT column vs a wall-clock that is not a literal: now(), today(), a model-zone column,
+        // an expression of them. A wall-clock names no instant until its zone is said.
+        if (isInstantType(leftType) && isWallClockType(rightType) && !isLiteral(expression)) {
+            return wallClockToInstant(
+                    renderer.toSql(expression, indent), renderer.getModelZone());
+        }
+        // A wall-clock against an EPOCH count that is not a literal: the count is the one read in the
+        // model zone (see renderComparison).
+        if (isWallClockType(leftType) && isEpochType(rightType) && !isLiteral(expression)) {
+            return materializeInstantLeft(
+                    renderer.toSql(expression, indent), rightType, renderer.getModelZone());
+        }
         return renderer.toSql(expression, indent);
     }
+
+    private static boolean isEpochType(TypeDescriptor type) {
+        return type != null && type.getTypeEncoding() instanceof EpochTypeEncoding;
+    }
+
+    private static boolean isInstantType(TypeDescriptor type) {
+        return type != null && isInstant(type.getTypeEncoding());
+    }
+
+    /**
+     * A TIMESTAMP that is a model-zone wall-clock: not a point in time stored as an INSTANT or an
+     * EPOCH count, which name an instant themselves.
+     */
+    private static boolean isWallClockType(TypeDescriptor type) {
+        return type != null
+                && CoreTypeFamily.TIMESTAMP.equals(type.getTypeFamily())
+                && !isInstant(type.getTypeEncoding())
+                && !(type.getTypeEncoding() instanceof EpochTypeEncoding);
+    }
+
 }

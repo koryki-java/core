@@ -4,8 +4,44 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The difference of two points in time is the exact elapsed time, in every model zone.** `max(c.created_at)
+  - min(c.created_at)` of `INSTANT` or `EPOCH` columns was measured on the model-zone wall-clock, so in a
+  zone with daylight saving time it was an hour off across a change, and the two instants of the repeated
+  fall-back hour were `0` apart. A difference with a wall-clock on either side (a naive `TIMESTAMP`, a
+  `TIMESTAMP_WALLCLOCK` column, a calendar result) is unchanged: a wall-clock difference in the model zone.
+- **The doubled hour of a wall-clock in a named zone is read as its first occurrence on every dialect.**
+  `ts_new_york = 2024-11-03 01:30` is `05:30Z`. The engines' own conversions disagree (DuckDB, PostgreSQL and
+  Oracle take the later occurrence, MariaDB and Trino the earlier), so the conversion is made natively, made
+  again an hour earlier, and the earlier instant is kept when it comes back to the same wall-clock. This
+  applies to `TIMESTAMP_WALLCLOCK` columns and to `to_utc`, and only for a zone with daylight saving time and
+  a one-hour shift; a column declared in the model zone itself is not converted at all. The SQL for such a
+  column is a `CASE` that repeats the conversion, several times as long as before. The nonexistent
+  spring-forward hour is still the engine's own (three different answers among the five engines measured, one
+  of them ORA-01878).
+- For dialect authors: `SqlDialect.wallClockToModelZone` is no longer overridden by the dialects; the default
+  converts through the new `shiftWallClock`, which uses `zoneShiftTimestamp`, `zoneNameSql` and
+  `timestampPlusHours` (all with defaults). `wallClockToInstant` is a new hook for an engine that reads a
+  wall-clock next to an instant in its own zone (SQL Server).
+
 ### Fixed
 
+- A point in time nested in an expression is read in the model zone: `hour(coalesce(c.ts, c.ts))`,
+  `hour(max(c.ts))`. The conversion was made only for a bare column, so on SQL Server such a call read the
+  offset the value was stored with, and the same call on an `EPOCH` column failed with `No function matches
+  hour(BIGINT)`.
+- SQL Server: an `INSTANT` compared with a wall-clock that is not a literal (`c.created_at >= c.planned`)
+  was off by the model zone's offset, because `datetimeoffset` meets `datetime2` as if the latter were
+  `+00:00`. The wall-clock is given the model zone's offset first, from either side.
+- `JdbcDatabase.isZoneAware` did not recognise Oracle's `TIMESTAMP WITH LOCAL TIME ZONE` (JDBC type -102,
+  none of the names it looked for). The type names the drivers report are now a test.
+- An `EPOCH` column compared with a wall-clock that is not a literal (`c.epoch <= c.planned`) is read in
+  the model zone first. DuckDB, PostgreSQL and SQL Server failed with a type error, and MariaDB compared
+  the digits of the two and returned the wrong rows without a message.
+- A failure to type a materialized instant argument is reported and not turned into the unconverted column.
+- The SQL Server table of Windows zone names has 86 entries (it had 14), and a test checks that the zones
+  sharing a Windows name have the same offsets over two years.
 - `at_zone(x, zone)` of an `INSTANT` column applied the model zone twice and was wrong by its offset; of
   an expression (`at_zone(c.ts + 10h, 'UTC')`) it rendered `c.ts + INTERVAL '10 hour' AT TIME ZONE …` on
   DuckDB and PostgreSQL, which binds the zone to the interval and fails. The value is parenthesized
@@ -32,9 +68,11 @@ All notable changes to this project are documented here.
 
 ### Added
 
-- `ModelZoneContract` in `koryki-testkit`: the same thirteen cases for a non-UTC model zone on every engine
-  (`today()`, `now()`, the day and hour of an instant, a literal, declared zones, DATE never converted,
-  `at_zone` and `to_utc`, an epoch column), run with `Pacific/Kiritimati` and `Pacific/Pago_Pago`, which
+- `ModelZoneContract` in `koryki-testkit`: the same twenty-five cases for a non-UTC model zone on every engine
+  (`today()`, `now()`, the day and hour of an instant, in winter too, a literal, declared zones, DATE never
+  converted, `at_zone` and `to_utc`, an epoch column, the repeated fall-back hour, differences of instants and
+  epochs, a point in time inside an expression, comparisons with a wall-clock column and with a literal, an epoch
+  against a wall-clock column, a missing value), run with `Pacific/Kiritimati` and `Pacific/Pago_Pago`, which
   are 25 hours apart and so need no pinned clock. A subclass per dialect says how to reach its database;
   `ModelZoneTest` in the DuckDB, PostgreSQL, MariaDB, Oracle, Trino, SQL Server and Snowflake modules.
   A case skips, with the reason, where the bed cannot hold its precondition: a MariaDB `TIMESTAMP` in

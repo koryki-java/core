@@ -38,8 +38,8 @@ import java.util.List;
  *
  * <p>Both return a {@code TIMESTAMP}. The conversion needs the renderer's model zone, so this
  * overrides {@link #render} rather than using a static template, and delegates the per-engine SQL
- * to {@link ai.koryki.iql.SqlDialect#zoneShiftTimestamp} (which rejects on dialects without
- * named-zone support).
+ * to {@link ai.koryki.iql.SqlDialect#shiftWallClock} (which rejects on dialects without named-zone
+ * support).
  */
 public class ZoneShiftFunctionDefinition extends FunctionDefinition {
 
@@ -65,6 +65,6 @@ public class ZoneShiftFunctionDefinition extends FunctionDefinition {
         String modelZoneSql = "'" + renderer.getModelZone().getId() + "'";
         String fromSql = toNamedZone ? modelZoneSql : namedZoneSql;
         String toSql = toNamedZone ? namedZoneSql : modelZoneSql;
-        return renderer.getDialect().zoneShiftTimestamp(valueSql, fromSql, toSql);
+        return renderer.getDialect().shiftWallClock(valueSql, fromSql, toSql);
     }
 }

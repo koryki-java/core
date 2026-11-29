@@ -91,4 +91,52 @@ class ModelZoneSqlTest {
         assertFalse(sql(EAST, "c.date_new_york").contains("CONVERT_TIMEZONE"));
         assertFalse(sql(EAST, "c.date_date").contains("CONVERT_TIMEZONE"));
     }
+
+    private static String query(ZoneId zone, String kql) {
+        return KQLTranspiler.builder(kql, resolver)
+                .functions(SnowflakeDialect.INSTANCE.getFunctionRenderer())
+                .build()
+                .getSql(new SqlQueryRenderer(SnowflakeDialect.INSTANCE, zone));
+    }
+
+    /**
+     * A point in time that a function reads is read in the model zone whatever the argument is,
+     * not only when it is a bare column.
+     */
+    @Test
+    void aPointInTimeInANestedArgumentIsReadInTheModelZone() {
+        for (String arg :
+                new String[] {
+                    "hour(coalesce(c.timestamp_zoned, c.timestamp_zoned)) h",
+                    "hour(max(c.timestamp_zoned)) h"
+                }) {
+            String sql = query(EAST, "FIND check_temporal c FETCH " + arg);
+            assertTrue(sql.contains("CONVERT_TIMEZONE('Pacific/Kiritimati'"), arg + ": " + sql);
+        }
+    }
+
+    /**
+     * A wall-clock in a zone that repeats an hour is read as the first of its two instants: the
+     * conversion is tried an hour earlier and kept when it lands on the same wall-clock again.
+     * Which of the two the engine takes on its own is not measured here (there is no account to
+     * measure on), and the rule does not depend on it. A zone that never repeats an hour has
+     * nothing to decide.
+     */
+    @Test
+    void aDeclaredWallClockOfARepeatingZoneIsReadAsItsFirstOccurrence() {
+        String sql = sql(UTC, "c.ts_new_york");
+        assertTrue(sql.contains("CASE WHEN"), sql);
+        assertTrue(sql.contains("DATEADD(HOUR, -1"), sql);
+        assertFalse(
+                sql(UTC, "to_utc(c.ts_diff_base, 'Asia/Kolkata')").contains("CASE WHEN"),
+                "Asia/Kolkata has no daylight saving time");
+    }
+
+    /** The declared zone is the model zone: nothing to convert, nothing to decide. */
+    @Test
+    void aWallClockInTheModelZoneIsLeftAlone() {
+        String sql = sql(ZoneId.of("America/New_York"), "c.ts_new_york");
+        assertFalse(sql.contains("CONVERT_TIMEZONE"), sql);
+        assertFalse(sql.contains("CASE WHEN"), sql);
+    }
 }

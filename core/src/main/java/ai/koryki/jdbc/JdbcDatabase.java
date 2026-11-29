@@ -245,11 +245,13 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
 
     /**
      * Whether the column's native type carries a zone: {@code timestamptz}, {@code TIMESTAMP WITH
-     * TIME ZONE}, {@code datetimeoffset}, Snowflake's {@code TIMESTAMP_TZ}/{@code TIMESTAMP_LTZ}.
-     * The JDBC type is no reliable discriminator (pgjdbc reports {@code timestamptz} as {@link
-     * Types#TIMESTAMP}), so the engine's type name is consulted as well. MariaDB's {@code
-     * TIMESTAMP}, which the session shows as a wall-clock in its own zone, and SQLite's text are
-     * deliberately not zone-aware here.
+     * TIME ZONE}, Oracle's {@code TIMESTAMP WITH LOCAL TIME ZONE}, {@code datetimeoffset},
+     * Snowflake's {@code TIMESTAMP_TZ}/{@code TIMESTAMP_LTZ} (spelled with or without the
+     * underscore, depending on the driver). The JDBC type is no reliable discriminator (pgjdbc
+     * reports {@code timestamptz} as {@link Types#TIMESTAMP}, Oracle reports its two zone types as
+     * the vendor codes -101 and -102), so the engine's type name is consulted as well. MariaDB's
+     * {@code TIMESTAMP}, which the session shows as a wall-clock in its own zone, and SQLite's
+     * text are deliberately not zone-aware here.
      */
     protected boolean isZoneAware(int jdbcType, String typeName) {
         if (jdbcType == Types.TIMESTAMP_WITH_TIMEZONE) {
@@ -260,9 +262,11 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
         }
         String t = typeName.toLowerCase(java.util.Locale.ROOT);
         return t.contains("with time zone")
+                || t.contains("with local time zone")
                 || t.equals("timestamptz")
                 || t.equals("timestamp_tz")
                 || t.equals("timestamp_ltz")
+                || t.equals("timestampltz")
                 || t.equals("datetimeoffset");
     }
 

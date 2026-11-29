@@ -152,20 +152,6 @@ public class OracleDialect implements SqlDialect {
     private OracleDialect() {}
 
     /**
-     * Wall-clock(zone) → model zone: {@code FROM_TZ} reads the naive value as the declared zone,
-     * then shift.
-     */
-    @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String decl = "'" + enc.getZone().getId() + "'";
-        String model = "'" + modelZone.getId() + "'";
-        String shifted =
-                "FROM_TZ(CAST(" + columnSql + " AS TIMESTAMP), " + decl + ") AT TIME ZONE " + model;
-        return "CAST(" + shifted + " AS TIMESTAMP)";
-    }
-
-    /**
      * {@code AT TIME ZONE} re-expresses a {@code TIMESTAMP WITH TIME ZONE} in the zone; the cast to
      * a plain {@code TIMESTAMP} then drops the zone and keeps the wall-clock.
      */
@@ -181,6 +167,17 @@ public class OracleDialect implements SqlDialect {
     @Override
     public String currentDate(java.time.ZoneId zone) {
         return "TRUNC(" + instantToWallClock(currentInstant(true), zone) + ")";
+    }
+
+    /** {@code x - INTERVAL '1' HOUR}: Oracle's interval literal has the unit outside the quotes. */
+    @Override
+    public String timestampPlusHours(String timestampSql, int hours) {
+        return "("
+                + timestampSql
+                + (hours < 0 ? " - " : " + ")
+                + "INTERVAL '"
+                + Math.abs(hours)
+                + "' HOUR)";
     }
 
     @Override

@@ -62,7 +62,7 @@ combination not listed is a **validation error** .
 | `TIME`      | ±  | `DURATION`  | `TIME`      | wraps around midnight (mod 24h); duration must be clock units (`h m s ms`); `d` and calendar units are a validation error                                                      |
 | `DATE`      | +  | `TIME`      | `TIMESTAMP` | composition: day + time of day                                                                                                                                                 |
 | `DATE`      | −  | `DATE`      | `DURATION`  | signed, in whole days (see *Distances and Boundaries*)                                                                                                                         |
-| `TIMESTAMP` | −  | `TIMESTAMP` | `DURATION`  | signed **elapsed span** in clock units (`h m s ms`), never calendar `d mo q y` — a 50-hour span is `50h`, not `2d2h`; exact in a model zone without DST, a wall-clock span in one with (see *Daylight saving time*); for the calendar breakdown use `calendar_distance` |
+| `TIMESTAMP` | −  | `TIMESTAMP` | `DURATION`  | signed **elapsed span** in clock units (`h m s ms`), never calendar `d mo q y` — a 50-hour span is `50h`, not `2d2h`; exact elapsed time between two points in time (`INSTANT`, `EPOCH`) in every model zone, a model-zone wall-clock span when an operand is a wall-clock (see *Daylight saving time*); for the calendar breakdown use `calendar_distance` |
 | `TIME`      | −  | `TIME`      | `DURATION`  | signed, in `h m s`; may be negative — it does **not** wrap                                                                                                                     |
 | `DURATION`  | ±  | `DURATION`  | `DURATION`  | component-wise merge, no cross-class normalization                                                                                                                             |
 
@@ -128,10 +128,13 @@ The same split governs the **difference between two timestamps**, which has two
 legitimate meanings KQL keeps apart. `TIMESTAMP − TIMESTAMP` (the `−` operator)
 is the **exact elapsed span**: fixed, in clock units, independent of any anchor
 and of how each operand is stored, and never expressed in calendar `d mo q y`
-(`50h`, not `2d2h`) — for the same reason `DATE − DATE` is never months. It is
-measured on the model-zone wall-clock, so it is exact elapsed time whenever the model
-zone has no DST (UTC, the default); across a transition of a DST model zone it is the
-wall-clock difference (see *Daylight saving time*). When the
+(`50h`, not `2d2h`) — for the same reason `DATE − DATE` is never months. Between two
+points in time (`INSTANT` or `EPOCH` columns, and `min`/`max` of them) it is exact
+elapsed time in every model zone, across a DST change too. When an operand is a
+wall-clock (a naive `TIMESTAMP`, a `TIMESTAMP_WALLCLOCK` column, the result of a
+calendar operation) it is measured on the model-zone wall-clock, which is exact
+whenever the model zone has no DST (UTC, the default) and the wall-clock difference
+across a transition of a DST model zone (see *Daylight saving time*). When the
 **calendar breakdown** is the question — years, months and days plus a clock
 remainder, *anchored on the start* and end-of-month clamped — that is the
 dedicated function `calendar_distance(start, end)`, the inverse of duration
@@ -417,7 +420,8 @@ the moment a *calendar* operation reads it:
 | `=`, `<`, `BETWEEN`, `ORDER`, `min`, `max`, `GROUP` on the raw column | the stored instant; a literal is turned into an instant | —  |
 | a date part (`hour`, `day`, …), `to_date`, `x_begin`, `x_end`, `x_add` | the model-zone wall-clock | plain `TIMESTAMP` / `DATE`     |
 | `+` / `−` a duration                                    | the model-zone wall-clock                 | plain `TIMESTAMP`              |
-| `ts − ts`                                               | model-zone wall-clocks                    | `DURATION`, see *Daylight saving time* |
+| `ts − ts`, both points in time                          | the instants themselves                   | `DURATION`, exact elapsed time |
+| `ts − ts`, a wall-clock on either side                  | model-zone wall-clocks                    | `DURATION`, see *Daylight saving time* |
 | `at_zone`, `to_utc`                                     | see *Explicit crossings*                  | plain `TIMESTAMP`              |
 
 A value derived by a calendar operation is a **plain `TIMESTAMP`**: a model-zone
@@ -430,6 +434,24 @@ zone where the engine does that itself — and leaves the column alone, so a fil
 on an `INSTANT` or `EPOCH` column stays index-friendly. A `TIMESTAMP_WALLCLOCK`
 column is converted SQL-side at the column, because its stored value is a local
 wall-clock and cannot be compared in place.
+
+An `EPOCH` count compared with a wall-clock that is not a literal is read in the model zone
+first, so both sides are wall-clocks on one clock. No engine does that by itself: DuckDB,
+PostgreSQL and SQL Server refuse to compare a number with a timestamp, and MariaDB compares the
+digits and answers wrongly.
+
+A comparison against a **wall-clock that is not a literal** — a naive column, an
+expression — names the instant that wall-clock has in the model zone, and compares
+the two as instants, from either side. On an engine that pins the session zone this
+is what the engine does by itself; SQL Server reads a `datetime2` next to a
+`datetimeoffset` as if it carried `+00:00`, so there the model zone's offset is added
+explicitly (right in UTC, which needs nothing, and wrong by the offset everywhere else
+without it).
+
+The conversion applies to whatever expression stands where a function wants a date or
+a timestamp, not only to a bare column: `hour(coalesce(c.created_at, c.shipped_at))`
+and `hour(max(c.created_at))` read the instant in the model zone like `hour(c.created_at)`
+does, and an `EPOCH` column in such a position is turned into a timestamp first.
 
 ### The current time
 
@@ -489,9 +511,12 @@ one has 25. A zone-free algebra can only deal with that one way, and KQL does:
   `+ 1d` and `+ 24h` give the same result, on every kind of column. Neither means
   "physically 24 hours later" across a transition: that distinction does not exist
   in a wall-clock algebra, so there is no way to write it by accident.
-* A difference between two timestamps is a **wall-clock difference**. Two instants
-  that are 24 elapsed hours apart across the spring-forward night differ by `25h`
-  on the wall-clock of a DST model zone, and by `23h` across fall-back.
+* A difference between two **points in time** (`INSTANT`, `EPOCH`) is the **exact
+  elapsed time**, in every model zone: the two instants of the repeated fall-back
+  hour are `1h` apart, however the zone reads them. A difference with a
+  **wall-clock** on either side is a wall-clock difference: the instant is read in
+  the model zone first, so both sit on one clock, and `2024-03-09 12:00` to
+  `2024-03-10 12:00` is `24h` on it although New York was 23 hours older in between.
 * An instant that is *stored* is exact. It is the **calendar reading** of it that
   lives in the model zone: ordering and comparing the raw column is
   chronological, whatever the zone.
@@ -501,16 +526,35 @@ Which behaviour you get is the model-zone setting:
 * model zone **UTC** (the default), or any fixed-offset zone: no DST anywhere —
   differences are exact elapsed time, day-bucketing follows UTC days.
 * model zone = a **business zone** (e.g. `Europe/Berlin`): day-bucketing matches
-  the business calendar; differences spanning the two transition nights per year
-  are wall-clock, not elapsed time.
-
-There is no function for exact elapsed time across a DST transition inside a
-business-zone model. If it matters, ask that question in a model whose zone is UTC.
+  the business calendar; differences of two points in time are still elapsed
+  time, those that involve a wall-clock spanning the two transition nights per
+  year are wall-clock.
 
 Wall-clock storage also inherits the inherent DST ambiguity: one nonexistent and
-one doubled hour per year. The resolution is delegated to the conversion mechanism
-of the engine, and engines disagree on the overlap hour, so that case is **not
-portable** across dialects.
+one doubled hour per year in a zone with DST.
+
+* **The doubled hour (fall-back)** is read as its **first occurrence**, the
+  daylight-saving side (`java.time`'s earlier offset), on every dialect. A
+  `TIMESTAMP_WALLCLOCK(America/New_York)` value `2024-11-03 01:30` is `05:30Z`.
+  The engines do not agree on their own — measured with the named-zone conversion
+  each one has: DuckDB, PostgreSQL and Oracle take the later occurrence (`06:30Z`),
+  MariaDB, Trino and Snowflake the earlier — so the dialects convert natively, convert the
+  result an hour earlier back, and keep the earlier instant when it lands on the same
+  wall-clock. The rule is written for a shift of one hour; the one zone with
+  another (Lord Howe Island, 30 minutes) keeps the engine's own choice, as does a zone
+  without daylight saving time, which gets no extra SQL at all. A column declared in
+  the model zone itself is not converted and needs none of this.
+* **The nonexistent hour (spring-forward)** is not repaired. `2024-03-10 02:30` in
+  New York does not exist, and the engines answer differently: DuckDB,
+  PostgreSQL, Trino and Snowflake read it as `07:30Z` (`03:30` daylight time), MariaDB moves it
+  to the end of the gap (`07:00Z`), and Oracle refuses it with ORA-01878. Such a
+  value is bad data; it is **not portable**, and the query that reads it fails or
+  shifts by the engine's rule.
+
+The first rule costs SQL: a declared wall-clock column is written as a `CASE` that
+repeats the conversion, so the statement for a `TIMESTAMP_WALLCLOCK` column is several
+times longer than the plain conversion. It is what makes the overlap hour portable, and
+it appears only for a zone that has one.
 
 ### Presentation and localization are a separate layer
 
@@ -712,7 +756,11 @@ Declared-zone → model-zone conversion for a `TIMESTAMP_WALLCLOCK` column is do
 SQL-side with `CONVERT_TZ(col, '<declared>', '<model>')` at every column
 reference. `CONVERT_TZ` with **named** zones requires the server's time-zone tables
 (`mysql.time_zone*`) to be populated; the numeric-offset session pinning above does
-not.
+not. For a zone the server does not know — measured with an invalid name, which is what
+missing tables look like to it — `CONVERT_TZ` answers `NULL` and not an error, so a wall-clock
+column whose declared zone is a region reads as missing; the dialect converts through
+`'+00:00'` for the UTC half of the overlap rule for that reason, and still needs the tables
+for the region name.
 
 ## SQL SERVER
 
@@ -720,7 +768,16 @@ SQL Server converts zones with `AT TIME ZONE`, which takes **Windows** zone name
 (`Eastern Standard Time`), not IANA identifiers. The dialect carries a table from
 IANA to Windows names, and a zone it does not list — as a model zone or in a
 `TIMESTAMP_WALLCLOCK` declaration — is **refused** with an error that names the
-zone, never guessed. `UTC` needs no name (`SWITCHOFFSET(…, '+00:00')`).
+zone, never guessed. `UTC` needs no name (`SWITCHOFFSET(…, '+00:00')`). Zones that
+share a Windows name must have the same rules; a test compares their offsets over two
+years, which is the one mistake in the table that does not need the server to be found.
+
+A `datetimeoffset` compared with a `datetime2` reads the second as if it carried
+`+00:00`, so a wall-clock that meets an instant in a comparison is given the model
+zone's offset first (`CAST(x AS datetime2) AT TIME ZONE '<name>'`). The calendar
+functions on a `datetimeoffset` (`DATEPART`) read the offset it was stored with, so a
+point in time is moved into the model zone before they read it, whatever the argument
+expression is.
 
 An *instant* column is a `datetimeoffset`. `now()` is `SYSDATETIMEOFFSET()` moved
 into the model zone; `GETDATE()` and `CURRENT_TIMESTAMP` are a `datetime` in the

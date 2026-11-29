@@ -111,4 +111,69 @@ class ModelZoneSqlTest {
                         KorykiaiException.class, () -> sql(ZoneId.of("Asia/Kathmandu"), "now() n"));
         assertTrue(e.getMessage().contains("no Windows time-zone name"), e.getMessage());
     }
+
+    private static String query(ZoneId zone, String kql) {
+        return KQLTranspiler.builder(kql, resolver)
+                .functions(MssqlDialect.INSTANCE.getFunctionRenderer())
+                .build()
+                .getSql(new SqlQueryRenderer(MssqlDialect.INSTANCE, zone));
+    }
+
+    /**
+     * T-SQL compares a {@code datetimeoffset} with a {@code datetime2} as if the second carried
+     * +00:00, which is right in UTC and wrong by the zone's offset anywhere else. A wall-clock
+     * that is not a literal (a column, an expression) therefore gets the model zone's offset
+     * before it meets an instant, from either side; a literal already has it.
+     */
+    @Test
+    void anInstantComparedWithAWallClockColumnIsComparedOnTheSameInstant() {
+        for (String kql :
+                new String[] {
+                    "FIND check_temporal c FILTER c.timestamp_zoned >= c.timestamp_timestamp"
+                            + " FETCH c.nr",
+                    "FIND check_temporal c FILTER c.timestamp_timestamp <= c.timestamp_zoned"
+                            + " FETCH c.nr"
+                }) {
+            String sql = query(EAST, kql);
+            assertTrue(
+                    sql.contains("CAST(c.timestamp_timestamp AS datetime2) " + EAST_NAME), sql);
+            assertFalse(
+                    query(UTC, kql).contains("AT TIME ZONE"),
+                    "UTC is what T-SQL assumes, nothing to add");
+        }
+    }
+
+    /**
+     * A point in time that a function reads is read in the model zone whatever the argument is:
+     * not only a bare column, but {@code coalesce(..)}, {@code max(..)} and the like. An argument
+     * left alone would be read with the offset it was stored with.
+     */
+    @Test
+    void aPointInTimeInANestedArgumentIsReadInTheModelZone() {
+        for (String arg :
+                new String[] {
+                    "hour(coalesce(c.timestamp_zoned, c.timestamp_zoned)) h",
+                    "hour(max(c.timestamp_zoned)) h"
+                }) {
+            String sql = query(EAST, "FIND check_temporal c FETCH " + arg);
+            assertTrue(sql.contains(EAST_NAME), arg + ": " + sql);
+        }
+    }
+
+    /**
+     * A wall-clock in a zone that repeats an hour is read as the first of its two instants: the
+     * conversion is tried an hour earlier and kept when it lands on the same wall-clock again.
+     * SQL Server converts the repeated hour to the standard-time offset on its own; the rule makes
+     * it the same one every engine gives.
+     */
+    @Test
+    void aDeclaredWallClockOfARepeatingZoneIsReadAsItsFirstOccurrence() {
+        String sql = sql(UTC, "c.ts_new_york");
+        assertTrue(sql.contains("CASE WHEN"), sql);
+        assertTrue(sql.contains("DATEADD(HOUR, -1"), sql);
+        // a zone that never repeats an hour has nothing to decide
+        assertFalse(
+                sql(UTC, "to_utc(c.ts_diff_base, 'Asia/Kolkata')").contains("CASE WHEN"),
+                "Asia/Kolkata has no daylight saving time");
+    }
 }

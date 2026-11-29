@@ -228,7 +228,10 @@ public class FunctionDefinition {
                 || enc instanceof ai.koryki.catalog.types.EpochTypeEncoding;
     }
 
-    /** Whether a column argument at a temporal position is stored as a point in time. */
+    /**
+     * Whether an argument at a temporal position is a point in time, written however: a column,
+     * {@code coalesce(c.ts, d.ts)}, {@code max(c.ts)}.
+     */
     private boolean readsPointInTimeColumn(FunctionBinding binding) {
         Function call = binding.getFunction();
         if (call == null || signature == null || pointsInTimeAsStored) {
@@ -240,13 +243,25 @@ public class FunctionDefinition {
             TypeDescriptor operand = binding.getOperandType(i);
             if (family != null
                     && isTemporalFamily(family)
-                    && args.get(i).getField() != null
+                    && !isLiteral(args.get(i))
                     && operand != null
                     && isPointInTime(operand)) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** A constant, which is never a point in time stored in a column. */
+    private static boolean isLiteral(Expression e) {
+        return e.getText() != null
+                || e.getNumber() != null
+                || e.getLocalDate() != null
+                || e.getLocalDateTime() != null
+                || e.getLocalTime() != null
+                || e.getDuration() != null
+                || e.isNull()
+                || e.getBool() != null;
     }
 
     public SqlTemplate getTemplate() {
@@ -327,10 +342,11 @@ public class FunctionDefinition {
 
     /**
      * The arguments this call reads as a date or a timestamp: those at a position whose declared
-     * family accepts DATE or TIMESTAMP. An {@code EPOCH}-stored column among them is rendered as
-     * the model-zone TIMESTAMP it denotes (see {@code SqlSelectRenderer.withModelZoneArguments});
-     * any other argument is unaffected, so {@code min}/{@code max}/{@code count} and the like keep
-     * the stored integer. Empty for a legacy definition without a signature.
+     * family accepts DATE or TIMESTAMP, other than a constant. One of them that is an {@code
+     * INSTANT} or an {@code EPOCH} — a column or any expression of that type — is rendered as the
+     * model-zone TIMESTAMP it denotes (see {@code SqlSelectRenderer.withModelZoneArguments}); any
+     * other argument is unaffected, so {@code min}/{@code max}/{@code count} and the like keep the
+     * stored integer. Empty for a legacy definition without a signature.
      */
     java.util.List<Expression> temporalArguments(Function function) {
         if (signature == null || pointsInTimeAsStored) {
@@ -340,7 +356,7 @@ public class FunctionDefinition {
         java.util.List<Expression> args = function.getArguments();
         for (int i = 0; i < args.size(); i++) {
             ai.koryki.catalog.types.TypeFamily family = signature.familyAt(i);
-            if (family != null && isTemporalFamily(family) && args.get(i).getField() != null) {
+            if (family != null && isTemporalFamily(family) && !isLiteral(args.get(i))) {
                 out.add(args.get(i));
             }
         }

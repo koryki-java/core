@@ -58,24 +58,6 @@ public class TrinoDialect implements SqlDialect {
     }
 
     /**
-     * Wall-clock(zone) → model zone: {@code with_timezone} reads the naive value as the declared
-     * zone.
-     */
-    @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String decl = "'" + enc.getZone().getId() + "'";
-        String model = "'" + modelZone.getId() + "'";
-        return "CAST(with_timezone("
-                + columnSql
-                + ", "
-                + decl
-                + ") AT TIME ZONE "
-                + model
-                + " AS TIMESTAMP)";
-    }
-
-    /**
      * {@code AT TIME ZONE} re-expresses a {@code timestamp with time zone} in the zone; the cast to
      * {@code timestamp} drops the zone and keeps the wall-clock.
      */
@@ -86,6 +68,17 @@ public class TrinoDialect implements SqlDialect {
                 + " AT TIME ZONE '"
                 + zone.getId()
                 + "' AS TIMESTAMP)";
+    }
+
+    /** {@code x - INTERVAL '1' HOUR}: Trino's interval literal has the unit outside the quotes. */
+    @Override
+    public String timestampPlusHours(String timestampSql, int hours) {
+        return "("
+                + timestampSql
+                + (hours < 0 ? " - " : " + ")
+                + "INTERVAL '"
+                + Math.abs(hours)
+                + "' HOUR)";
     }
 
     @Override

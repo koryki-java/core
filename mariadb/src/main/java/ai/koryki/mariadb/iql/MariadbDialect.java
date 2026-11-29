@@ -43,10 +43,6 @@ public class MariadbDialect implements SqlDialect {
     private MariadbDialect() {}
 
     /**
-     * Wall-clock(zone) → model zone via {@code CONVERT_TZ} (named zones; server tz tables must be
-     * loaded).
-     */
-    /**
      * A MariaDB {@code TIMESTAMP} is an instant that the session shows in its own zone, so the
      * value is converted from {@code @@session.time_zone} to the model zone. UTC is spelled as an
      * offset, which needs no time-zone tables; a named zone needs them loaded, as it does
@@ -65,14 +61,6 @@ public class MariadbDialect implements SqlDialect {
     @Override
     public String currentInstant(boolean statementFixed) {
         return statementFixed ? "CURRENT_TIMESTAMP" : "SYSDATE()";
-    }
-
-    @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String decl = "'" + enc.getZone().getId() + "'";
-        String model = "'" + modelZone.getId() + "'";
-        return "CONVERT_TZ(" + columnSql + ", " + decl + ", " + model + ")";
     }
 
     /**
@@ -246,6 +234,22 @@ public class MariadbDialect implements SqlDialect {
     @Override
     public String quote(String identifier) {
         return '`' + identifier.replace("`", "``") + '`';
+    }
+
+    /** UTC as an offset, which needs no time-zone tables; a named zone needs them loaded. */
+    @Override
+    public String zoneNameSql(java.time.ZoneId zone) {
+        return SqlDialect.isUtc(zone) ? "'+00:00'" : "'" + zone.getId() + "'";
+    }
+
+    @Override
+    public String timestampPlusHours(String timestampSql, int hours) {
+        return "("
+                + timestampSql
+                + (hours < 0 ? " - " : " + ")
+                + "INTERVAL "
+                + Math.abs(hours)
+                + " HOUR)";
     }
 
     @Override

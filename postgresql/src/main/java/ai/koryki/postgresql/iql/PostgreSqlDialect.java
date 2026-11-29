@@ -39,16 +39,6 @@ public class PostgreSqlDialect implements SqlDialect {
 
     private PostgreSqlDialect() {}
 
-    /**
-     * Wall-clock(zone) → model zone. PostgreSQL's {@code AT TIME ZONE} flips naive - instant like
-     * DuckDB.
-     */
-    @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        return SqlDialect.atTimeZoneToModelZone(columnSql, enc, modelZone);
-    }
-
     /** {@code timezone(zone, timestamptz)} renders an instant as a naive wall-clock in the zone. */
     @Override
     public String instantToWallClock(String instantSql, java.time.ZoneId zone) {

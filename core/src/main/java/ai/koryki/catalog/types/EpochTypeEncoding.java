@@ -38,28 +38,34 @@ public final class EpochTypeEncoding implements TypeEncoding {
 
     public EpochTypeEncoding(ChronoUnit unit) {
         this.unit = Objects.requireNonNull(unit);
-        if (unit != ChronoUnit.SECONDS
-                && unit != ChronoUnit.MILLIS
-                && unit != ChronoUnit.MICROS
-                && unit != ChronoUnit.NANOS) {
+        if (!isSupported(unit)) {
             // any other unit used to be accepted and then silently read as SECONDS, so a
             // misspelling ("EPOCH:DAYS") shifted every value by a factor instead of failing
-            throw new IllegalArgumentException(
-                    "EPOCH unit must be SECONDS, MILLIS, MICROS or NANOS, not " + unit.name());
+            throw unsupported(unit.name());
         }
     }
 
     public static EpochTypeEncoding parse(String name) {
-        String unit = name.substring(PREFIX.length());
+        String text = name.substring(PREFIX.length());
+        ChronoUnit unit;
         try {
-            return new EpochTypeEncoding(ChronoUnit.valueOf(unit));
-        } catch (IllegalArgumentException e) {
-            if (e.getMessage() != null && e.getMessage().startsWith("EPOCH unit")) {
-                throw e;
-            }
-            throw new IllegalArgumentException(
-                    "EPOCH unit must be SECONDS, MILLIS, MICROS or NANOS, not " + unit);
+            unit = ChronoUnit.valueOf(text);
+        } catch (IllegalArgumentException notAUnit) {
+            throw unsupported(text);
         }
+        return new EpochTypeEncoding(unit);
+    }
+
+    private static boolean isSupported(ChronoUnit unit) {
+        return unit == ChronoUnit.SECONDS
+                || unit == ChronoUnit.MILLIS
+                || unit == ChronoUnit.MICROS
+                || unit == ChronoUnit.NANOS;
+    }
+
+    private static IllegalArgumentException unsupported(String unit) {
+        return new IllegalArgumentException(
+                "EPOCH unit must be SECONDS, MILLIS, MICROS or NANOS, not " + unit);
     }
 
     public ChronoUnit getUnit() {

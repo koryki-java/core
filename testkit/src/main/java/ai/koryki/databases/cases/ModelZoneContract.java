@@ -67,6 +67,16 @@ public abstract class ModelZoneContract {
     /** check_temporal nr 1, {@code timestamp_zoned}, an INSTANT. */
     protected static final Instant NR1 = Instant.parse("2024-04-12T12:14:40Z");
 
+    /** check_temporal nr 2, a winter instant ({@code timestamp_zoned}, and the same in epoch form). */
+    protected static final Instant NR2 = Instant.parse("2025-12-31T23:59:59Z");
+
+    /**
+     * check_temporal nr 3 and nr 4: the night New York turned its clocks back on 2024-11-03. The
+     * wall-clock 01:30 occurs twice there, so {@code ts_new_york} holds it for both rows, and
+     * {@code timestamp_zoned} holds the two instants it stands for, 05:30Z (EDT) and 06:30Z (EST).
+     */
+    protected static final LocalDateTime REPEATED_HOUR = LocalDateTime.of(2024, 11, 3, 1, 30, 0);
+
     /** check_temporal nr 1, {@code ts_new_york}, stored as a New York wall-clock. */
     protected static final LocalDateTime NR1_NEW_YORK_WALLCLOCK =
             LocalDateTime.of(2024, 3, 15, 14, 30, 50);
@@ -158,6 +168,17 @@ public abstract class ModelZoneContract {
 
     protected static int whole(Object value) {
         return new BigDecimal(String.valueOf(value)).intValue();
+    }
+
+    /** The seconds a duration shows, whether it arrives as a Duration, a number or ISO text. */
+    protected static long seconds(Object value) {
+        if (value instanceof Duration d) {
+            return d.getSeconds();
+        }
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        return Duration.parse(String.valueOf(value).trim()).getSeconds();
     }
 
     // ------------------------------------------------------------------ today
@@ -353,5 +374,339 @@ public abstract class ModelZoneContract {
         assertEquals(
                 LocalDateTime.of(2024, 6, 1, 19, 0, 0),
                 wallClock(cell(UTC, NR1_ONLY + "at_zone(c.ts_diff_base + 10h, 'UTC')")));
+    }
+
+    // ------------------------------------------------------------------ winter, and a repeated hour
+
+    /**
+     * A winter instant is read with the winter offset: New York is on standard time in December,
+     * four weeks after the April row every other case uses.
+     */
+    @Test
+    public void aWinterInstantIsBucketedInTheModelZone() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        for (ZoneId zone : ZONES) {
+            LocalDateTime expected = NR2.atZone(zone).toLocalDateTime();
+            List<Object> row =
+                    rows(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr = 2"
+                                            + " FETCH to_date(c.timestamp_zoned) d,"
+                                            + " hour(c.timestamp_zoned) h,"
+                                            + " to_date(c.timestamp_unix_epoche) de,"
+                                            + " hour(c.timestamp_unix_epoche) he")
+                            .get(0);
+            assertEquals(expected.toLocalDate(), day(row.get(0)), "instant day in " + zone);
+            assertEquals(expected.getHour(), whole(row.get(1)), "instant hour in " + zone);
+            assertEquals(expected.toLocalDate(), day(row.get(2)), "epoch day in " + zone);
+            assertEquals(expected.getHour(), whole(row.get(3)), "epoch hour in " + zone);
+        }
+    }
+
+    /**
+     * The two instants of the repeated hour are an hour apart and show the same wall-clock in the
+     * zone that repeats it: that is what a wall-clock reading is. Their difference is the subject
+     * of {@link #aDifferenceOfTwoInstantsIsTheTimeThatElapsed}.
+     */
+    @Test
+    public void theTwoInstantsOfARepeatedHourShowTheSameHour() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        for (int nr : new int[] {3, 4}) {
+            List<Object> row =
+                    rows(
+                                    NEW_YORK,
+                                    "FIND check_temporal c FILTER c.nr = "
+                                            + nr
+                                            + " FETCH to_date(c.timestamp_zoned) d,"
+                                            + " hour(c.timestamp_zoned) h")
+                            .get(0);
+            assertEquals(REPEATED_HOUR.toLocalDate(), day(row.get(0)), "day of nr " + nr);
+            assertEquals(1, whole(row.get(1)), "hour of nr " + nr);
+        }
+    }
+
+    /**
+     * A wall-clock(zone) value in the hour that its zone repeats is read as its first occurrence,
+     * the daylight-saving side, on every engine; engines on their own disagree (DuckDB,
+     * PostgreSQL and Oracle take the later, MariaDB the earlier). In the zone that repeats it,
+     * the value is the model-zone wall-clock already and is not converted at all.
+     */
+    @Test
+    public void aRepeatedHourOfADeclaredWallClockIsItsFirstOccurrence() throws IOException {
+        assumeNaiveColumnsAreWallClocks();
+        for (int nr : new int[] {3, 4}) {
+            for (ZoneId zone : ZONES) {
+                LocalDateTime expected =
+                        REPEATED_HOUR
+                                .atZone(NEW_YORK)
+                                .withEarlierOffsetAtOverlap()
+                                .withZoneSameInstant(zone)
+                                .toLocalDateTime();
+                assertEquals(
+                        expected,
+                        wallClock(
+                                cell(zone, "FIND check_temporal c FILTER c.nr = " + nr
+                                        + " FETCH c.ts_new_york")),
+                        "ts_new_york of nr " + nr + " in " + zone);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ differences
+
+    /**
+     * Two points in time differ by the time that elapsed between them, in every model zone,
+     * across a DST change too: read through a zone that observes DST, the two instants of the
+     * repeated hour would differ by nothing, and a summer and a winter instant by an hour too
+     * little. A wall-clock has no instant of its own, so a difference with one is a wall-clock
+     * difference, below.
+     */
+    @Test
+    public void aDifferenceOfTwoInstantsIsTheTimeThatElapsed() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        for (ZoneId zone : ZONES) {
+            assertEquals(
+                    3600,
+                    seconds(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr >= 3"
+                                            + " FETCH max(c.timestamp_zoned)"
+                                            + " - min(c.timestamp_zoned) d")),
+                    "the repeated hour, in " + zone);
+            assertEquals(
+                    Duration.between(NR1, NR2).getSeconds(),
+                    seconds(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr <= 2"
+                                            + " FETCH max(c.timestamp_zoned)"
+                                            + " - min(c.timestamp_zoned) d")),
+                    "April to December, in " + zone);
+        }
+    }
+
+    /** The same for an EPOCH column, and for an instant against an epoch of the same moment. */
+    @Test
+    public void aDifferenceOfTwoEpochValuesIsTheTimeThatElapsed() throws IOException {
+        for (ZoneId zone : ZONES) {
+            assertEquals(
+                    Duration.between(NR1, NR2).getSeconds(),
+                    seconds(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr <= 2"
+                                            + " FETCH max(c.timestamp_unix_epoche)"
+                                            + " - min(c.timestamp_unix_epoche) d")),
+                    "epoch seconds, April to December, in " + zone);
+            assertEquals(
+                    Duration.between(NR1, NR2).getSeconds(),
+                    seconds(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr <= 2"
+                                            + " FETCH max(c.timestamp_java_epoche)"
+                                            + " - min(c.timestamp_java_epoche) d")),
+                    "epoch millis, April to December, in " + zone);
+        }
+    }
+
+    /** An instant and the epoch count of the same moment are the same point in time. */
+    @Test
+    public void anInstantAndItsEpochAreZeroApart() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        for (ZoneId zone : ZONES) {
+            assertEquals(
+                    0,
+                    seconds(
+                            cell(
+                                    zone,
+                                    NR1_ONLY + "c.timestamp_zoned - c.timestamp_unix_epoche d")),
+                    "in " + zone);
+        }
+    }
+
+    /**
+     * An instant against a wall-clock is measured on the wall-clock: the instant is read in the
+     * model zone first, so both are on one clock.
+     */
+    @Test
+    public void aDifferenceOfAnInstantAndAWallClockIsAWallClockDifference() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        assumeNaiveColumnsAreWallClocks();
+        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0); // ts_diff_base, nr 1
+        for (ZoneId zone : ZONES) {
+            assertEquals(
+                    Duration.between(base, NR1.atZone(zone).toLocalDateTime()).getSeconds(),
+                    seconds(cell(zone, NR1_ONLY + "c.timestamp_zoned - c.ts_diff_base d")),
+                    "in " + zone);
+        }
+    }
+
+    // ------------------------------------------------------------------ points in time in expressions
+
+    /**
+     * A point in time is read in the model zone wherever a function wants a date or a timestamp,
+     * not only when the argument is the bare column: {@code hour(max(c.ts))} and {@code
+     * hour(coalesce(c.ts, c.ts))} are the hour of that instant there. An engine without a session
+     * zone would read it in the zone the value was stored with; an EPOCH count would not be a
+     * timestamp at all.
+     */
+    @Test
+    public void aPointInTimeInAnExpressionIsReadInTheModelZone() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        for (ZoneId zone : ZONES) {
+            int nr1 = NR1.atZone(zone).getHour();
+            int latest = NR2.atZone(zone).getHour();
+            assertEquals(
+                    nr1,
+                    whole(
+                            cell(
+                                    zone,
+                                    NR1_ONLY
+                                            + "hour(coalesce(c.timestamp_zoned,"
+                                            + " c.timestamp_zoned)) h")),
+                    "hour(coalesce(instant)) in " + zone);
+            assertEquals(
+                    nr1,
+                    whole(
+                            cell(
+                                    zone,
+                                    NR1_ONLY
+                                            + "hour(coalesce(c.timestamp_unix_epoche,"
+                                            + " c.timestamp_unix_epoche)) h")),
+                    "hour(coalesce(epoch)) in " + zone);
+            assertEquals(
+                    latest,
+                    whole(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c FETCH hour(max(c.timestamp_zoned)) h")),
+                    "hour(max(instant)) in " + zone);
+            assertEquals(
+                    latest,
+                    whole(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c"
+                                            + " FETCH hour(max(c.timestamp_unix_epoche)) h")),
+                    "hour(max(epoch)) in " + zone);
+        }
+    }
+
+    // ------------------------------------------------------------------ comparisons
+
+    /**
+     * An EPOCH column against a timestamp literal: the literal is a model-zone wall-clock, so it
+     * names a different count per zone. The INSTANT column of the same moment is the control.
+     */
+    @Test
+    public void anEpochColumnIsComparedWithALiteralInTheModelZone() throws IOException {
+        LocalDateTime literal = LocalDateTime.of(2024, 4, 13, 0, 0, 0);
+        for (ZoneId zone : ZONES) {
+            boolean nr1After = !NR1.isBefore(literal.atZone(zone).toInstant());
+            for (String column : List.of("c.timestamp_unix_epoche", "c.timestamp_java_epoche")) {
+                Set<String> nrs =
+                        rows(
+                                        zone,
+                                        "FIND check_temporal c FILTER "
+                                                + column
+                                                + " >= \"2024-04-13 00:00:00\" FETCH c.nr")
+                                .stream()
+                                .map(r -> String.valueOf(whole(r.get(0))))
+                                .collect(Collectors.toSet());
+                assertEquals(nr1After, nrs.contains("1"), "nr 1, " + column + ", in " + zone);
+            }
+        }
+    }
+
+    /**
+     * An INSTANT column against a wall-clock that is not a literal: a column of wall-clocks (here
+     * {@code timestamp_timestamp}, the digits of the instant of nr 1 as a model-zone wall-clock),
+     * from either side. A wall-clock names no instant until its zone is said, so the comparison
+     * is the instant against the wall-clock's instant, which differs per zone; an engine without
+     * a session zone reads the wall-clock as UTC and is right in UTC only.
+     */
+    @Test
+    public void anInstantIsComparedWithAWallClockColumnInTheModelZone() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        assumeNaiveColumnsAreWallClocks();
+        LocalDateTime digits = LocalDateTime.of(2024, 4, 12, 12, 14, 40);
+        for (ZoneId zone : ZONES) {
+            boolean instantNotBefore = !NR1.isBefore(digits.atZone(zone).toInstant());
+            assertEquals(
+                    instantNotBefore,
+                    !rows(
+                                    zone,
+                                    NR1_ONLY.replace("FETCH ", "AND c.timestamp_zoned >="
+                                            + " c.timestamp_timestamp FETCH ") + "c.nr")
+                            .isEmpty(),
+                    "instant >= wall-clock, in " + zone);
+            assertEquals(
+                    instantNotBefore,
+                    !rows(
+                                    zone,
+                                    NR1_ONLY.replace("FETCH ", "AND c.timestamp_timestamp <="
+                                            + " c.timestamp_zoned FETCH ") + "c.nr")
+                            .isEmpty(),
+                    "wall-clock <= instant, in " + zone);
+        }
+    }
+
+    /**
+     * An EPOCH count against a wall-clock column, from either side: the count is read in the model
+     * zone, so both are wall-clocks on one clock. No engine does this by itself: three refuse to
+     * compare a number with a timestamp, and MariaDB compares the digits and answers wrongly.
+     */
+    @Test
+    public void anEpochIsComparedWithAWallClockColumnInTheModelZone() throws IOException {
+        assumeNaiveColumnsAreWallClocks();
+        LocalDateTime digits = LocalDateTime.of(2024, 4, 12, 12, 14, 40);
+        for (ZoneId zone : ZONES) {
+            boolean epochNotBefore = !NR1.isBefore(digits.atZone(zone).toInstant());
+            for (String column : List.of("c.timestamp_unix_epoche", "c.timestamp_java_epoche")) {
+                assertEquals(
+                        epochNotBefore,
+                        !rows(
+                                        zone,
+                                        "FIND check_temporal c FILTER c.nr = 1 AND "
+                                                + column
+                                                + " >= c.timestamp_timestamp FETCH c.nr")
+                                .isEmpty(),
+                        column + " >= wall-clock, in " + zone);
+                assertEquals(
+                        epochNotBefore,
+                        !rows(
+                                        zone,
+                                        "FIND check_temporal c FILTER c.nr = 1 AND"
+                                                + " c.timestamp_timestamp <= "
+                                                + column
+                                                + " FETCH c.nr")
+                                .isEmpty(),
+                        "wall-clock <= " + column + ", in " + zone);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ nothing
+
+    /** A row without a value gives no value, not an error: the all-null row nr 5. */
+    @Test
+    public void aMissingPointInTimeStaysMissing() throws IOException {
+        assumeInstantColumnsKeepTheirInstant();
+        for (ZoneId zone : List.of(UTC, NEW_YORK, EAST)) {
+            List<Object> row =
+                    rows(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr = 5"
+                                            + " FETCH to_date(c.timestamp_zoned) d,"
+                                            + " hour(c.timestamp_zoned) h,"
+                                            + " to_date(c.timestamp_unix_epoche) de,"
+                                            + " c.timestamp_zoned - c.timestamp_unix_epoche x")
+                            .get(0);
+            for (Object cell : row) {
+                assertTrue(cell == null, "nr 5 in " + zone + " gave " + cell);
+            }
+        }
     }
 }
