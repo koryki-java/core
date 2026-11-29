@@ -180,6 +180,14 @@ What is specific to trino: the rendering column is filled in only where this dia
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | standard |  |  |
 | trunc | math | scalar | overridden | `truncate(value)`<br>`truncate(CAST(value AS DECIMAL(38,10)), scale)` |  |
+| try_to_bigint | conversion | scalar | standard |  |  |
+| try_to_date | conversion | scalar | standard |  |  |
+| try_to_decimal | conversion | scalar | standard |  |  |
+| try_to_double | conversion | scalar | standard |  |  |
+| try_to_float | conversion | scalar | overridden | `TRY_CAST(value AS REAL)` |  |
+| try_to_integer | conversion | scalar | standard |  |  |
+| try_to_smallint | conversion | scalar | standard |  |  |
+| try_to_timestamp | conversion | scalar | standard |  |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
 | var_pop | aggregate | aggregate | standard |  |  |

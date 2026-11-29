@@ -180,6 +180,14 @@ What is specific to snowflake: the rendering column is filled in only where this
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | standard |  |  |
 | trunc | math | scalar | standard |  |  |
+| try_to_bigint | conversion | scalar | standard |  |  |
+| try_to_date | conversion | scalar | standard |  |  |
+| try_to_decimal | conversion | scalar | standard |  |  |
+| try_to_double | conversion | scalar | standard |  |  |
+| try_to_float | conversion | scalar | standard |  |  |
+| try_to_integer | conversion | scalar | standard |  |  |
+| try_to_smallint | conversion | scalar | standard |  |  |
+| try_to_timestamp | conversion | scalar | standard |  |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
 | var_pop | aggregate | aggregate | standard |  |  |

@@ -36,6 +36,23 @@ the same query gives the same number everywhere.
 work on one and fail on the next. For a text layout that is not ISO, use `parse_date`,
 `parse_time` or `parse_timestamp` with an explicit mask; that is what they are for.
 
+## When the text may be wrong: `try_to_*`
+
+A plain conversion of a text that is not a number stops the query. For data that may hold anything —
+a postal code, an imported column — the `try_to_` family gives a **blank** instead:
+
+    try_to_integer(c.postal_code)       12209 → 12209,  'WA1 1DP' → blank
+
+There is one for `integer`, `bigint`, `smallint`, `float`, `double`, `decimal`, `date` and
+`timestamp`. They read **text only**, and what counts as valid is the database's own, so keep to the
+plain form of the type: whitespace, a sign, an exponent or a fraction in an integer text may pass on
+one engine and not on another. There is none for booleans (`to_boolean` reads numbers, not words) or
+times of day.
+
+MariaDB and SQLite cannot offer them: their `CAST` never fails, a text that is no number reads as
+`0`, so there is nothing to tell a blank from. PostgreSQL needs version 16 or later (it asks
+`pg_input_is_valid` first), Oracle 12.2 or later (`DEFAULT NULL ON CONVERSION ERROR`).
+
 ## Where you must say how wide
 
 Two conversions take a size, and it is not pedantry:
@@ -360,6 +377,588 @@ The remaining dialects differ only in this expression:
 | mssql | `CAST(c.type_integer AS VARCHAR(MAX)) AS integer_text` |
 | oracle | `TO_CHAR(c.type_integer, 'TM9', 'NLS_NUMERIC_CHARACTERS = ''.,''') AS integer_text` |
 | trino | `CAST(c.type_integer AS VARCHAR) AS integer_text` |
+
+
+## try_to_integer
+
+`try_to_integer(value: TEXT)` → INTEGER
+
+Like `to_integer`, but a text that is not a valid INTEGER gives a blank instead of failing the query. Only text is read: a number or a date that does not fit is the business of `to_integer`. What counts as valid is the database's own — whitespace, a sign or an exponent may pass on one and not on another — so keep to the plain form of the type.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert |
+
+Sample query:
+
+```kql
+// try_to_integer: the postal codes that are whole numbers; the others come back blank instead of failing the query.
+FIND customers c
+FETCH c.customer_id ASC, c.postal_code, try_to_integer(c.postal_code) postal_number
+```
+
+### Generated SQL
+
+**duckdb · snowflake · trino**
+
+```sql
+-- try_to_integer: the postal codes that are whole numbers; the others come back blank instead of failing the query.
+SELECT
+  c.customer_id
+, c.postal_code
+, TRY_CAST(c.postal_code AS INTEGER) AS postal_number
+FROM
+ customers c
+ORDER BY
+  c.customer_id ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql | `, TRY_CAST(ROUND(TRY_CAST(c.postal_code AS FLOAT), 0) AS INT) AS postal_number` |
+| oracle | `, CAST(c.postal_code AS INTEGER DEFAULT NULL ON CONVERSION ERROR) AS postal_number` |
+| postgresql | `, CASE WHEN pg_input_is_valid(c.postal_code, 'integer') THEN CAST(concat(c.postal_code) AS INTEGER) END AS postal_number` |
+
+Unsupported: **mariadb**, **sqlite**
+
+
+## try_to_bigint
+
+`try_to_bigint(value: TEXT)` → BIGINT
+
+Like `to_bigint`, but a text that is not a valid BIGINT gives a blank instead of failing the query. Only text is read: a number or a date that does not fit is the business of `to_bigint`. What counts as valid is the database's own — whitespace, a sign or an exponent may pass on one and not on another — so keep to the plain form of the type.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert |
+
+Sample query:
+
+```kql
+// try_to_bigint: a number too large for an integer reads fine, a word comes back blank.
+FIND orders o
+FILTER o.order_id = 10248
+FETCH o.order_id, try_to_bigint('9000000000') large, try_to_bigint('abc') word
+```
+
+### Generated SQL
+
+**duckdb · snowflake · trino**
+
+```sql
+-- try_to_bigint: a number too large for an integer reads fine, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('9000000000' AS BIGINT) AS large
+, TRY_CAST('abc' AS BIGINT) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**mssql**
+
+```sql
+-- try_to_bigint: a number too large for an integer reads fine, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST(ROUND(TRY_CAST('9000000000' AS FLOAT), 0) AS BIGINT) AS large
+, TRY_CAST(ROUND(TRY_CAST('abc' AS FLOAT), 0) AS BIGINT) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**oracle**
+
+```sql
+-- try_to_bigint: a number too large for an integer reads fine, a word comes back blank.
+SELECT
+  o.order_id
+, CAST('9000000000' AS NUMBER(19) DEFAULT NULL ON CONVERSION ERROR) AS large
+, CAST('abc' AS NUMBER(19) DEFAULT NULL ON CONVERSION ERROR) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**postgresql**
+
+```sql
+-- try_to_bigint: a number too large for an integer reads fine, a word comes back blank.
+SELECT
+  o.order_id
+, CASE WHEN pg_input_is_valid('9000000000', 'bigint') THEN CAST(concat('9000000000') AS BIGINT) END AS large
+, CASE WHEN pg_input_is_valid('abc', 'bigint') THEN CAST(concat('abc') AS BIGINT) END AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+Unsupported: **mariadb**, **sqlite**
+
+
+## try_to_smallint
+
+`try_to_smallint(value: TEXT)` → SMALLINT
+
+Like `to_smallint`, but a text that is not a valid SMALLINT gives a blank instead of failing the query. Only text is read: a number or a date that does not fit is the business of `to_smallint`. What counts as valid is the database's own — whitespace, a sign or an exponent may pass on one and not on another — so keep to the plain form of the type.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert |
+
+Sample query:
+
+```kql
+// try_to_smallint: a whole number reads, a word comes back blank.
+FIND orders o
+FILTER o.order_id = 10248
+FETCH o.order_id, try_to_smallint('123') number, try_to_smallint('abc') word
+```
+
+### Generated SQL
+
+**duckdb · snowflake · trino**
+
+```sql
+-- try_to_smallint: a whole number reads, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('123' AS SMALLINT) AS number
+, TRY_CAST('abc' AS SMALLINT) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**mssql**
+
+```sql
+-- try_to_smallint: a whole number reads, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST(ROUND(TRY_CAST('123' AS FLOAT), 0) AS SMALLINT) AS number
+, TRY_CAST(ROUND(TRY_CAST('abc' AS FLOAT), 0) AS SMALLINT) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**oracle**
+
+```sql
+-- try_to_smallint: a whole number reads, a word comes back blank.
+SELECT
+  o.order_id
+, CAST('123' AS SMALLINT DEFAULT NULL ON CONVERSION ERROR) AS "number"
+, CAST('abc' AS SMALLINT DEFAULT NULL ON CONVERSION ERROR) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**postgresql**
+
+```sql
+-- try_to_smallint: a whole number reads, a word comes back blank.
+SELECT
+  o.order_id
+, CASE WHEN pg_input_is_valid('123', 'smallint') THEN CAST(concat('123') AS SMALLINT) END AS number
+, CASE WHEN pg_input_is_valid('abc', 'smallint') THEN CAST(concat('abc') AS SMALLINT) END AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+Unsupported: **mariadb**, **sqlite**
+
+
+## try_to_float
+
+`try_to_float(value: TEXT)` → FLOAT
+
+Like `to_float`, but a text that is not a valid FLOAT gives a blank instead of failing the query. Only text is read: a number or a date that does not fit is the business of `to_float`. What counts as valid is the database's own — whitespace, a sign or an exponent may pass on one and not on another — so keep to the plain form of the type.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert |
+
+Sample query:
+
+```kql
+// try_to_float: a number with a fraction reads, a word comes back blank.
+FIND orders o
+FILTER o.order_id = 10248
+FETCH o.order_id, try_to_float('3.5') number, try_to_float('abc') word
+```
+
+### Generated SQL
+
+**duckdb · snowflake · mssql**
+
+```sql
+-- try_to_float: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('3.5' AS FLOAT) AS number
+, TRY_CAST('abc' AS FLOAT) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**oracle**
+
+```sql
+-- try_to_float: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, CAST(TO_NUMBER('3.5' DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS FLOAT) AS "number"
+, CAST(TO_NUMBER('abc' DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS FLOAT) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**postgresql**
+
+```sql
+-- try_to_float: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, CASE WHEN pg_input_is_valid('3.5', 'double precision') THEN CAST(concat('3.5') AS FLOAT) END AS number
+, CASE WHEN pg_input_is_valid('abc', 'double precision') THEN CAST(concat('abc') AS FLOAT) END AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**trino**
+
+```sql
+-- try_to_float: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('3.5' AS REAL) AS number
+, TRY_CAST('abc' AS REAL) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+Unsupported: **mariadb**, **sqlite**
+
+
+## try_to_double
+
+`try_to_double(value: TEXT)` → DOUBLE
+
+Like `to_double`, but a text that is not a valid DOUBLE gives a blank instead of failing the query. Only text is read: a number or a date that does not fit is the business of `to_double`. What counts as valid is the database's own — whitespace, a sign or an exponent may pass on one and not on another — so keep to the plain form of the type.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert |
+
+Sample query:
+
+```kql
+// try_to_double: a number with a fraction reads, a word comes back blank.
+FIND orders o
+FILTER o.order_id = 10248
+FETCH o.order_id, try_to_double('3.5') number, try_to_double('abc') word
+```
+
+### Generated SQL
+
+**duckdb · snowflake · trino**
+
+```sql
+-- try_to_double: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('3.5' AS DOUBLE) AS number
+, TRY_CAST('abc' AS DOUBLE) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**mssql**
+
+```sql
+-- try_to_double: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('3.5' AS FLOAT) AS number
+, TRY_CAST('abc' AS FLOAT) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**oracle**
+
+```sql
+-- try_to_double: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, CAST(TO_NUMBER('3.5' DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS BINARY_DOUBLE) AS "number"
+, CAST(TO_NUMBER('abc' DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS BINARY_DOUBLE) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**postgresql**
+
+```sql
+-- try_to_double: a number with a fraction reads, a word comes back blank.
+SELECT
+  o.order_id
+, CASE WHEN pg_input_is_valid('3.5', 'double precision') THEN CAST(concat('3.5') AS DOUBLE PRECISION) END AS number
+, CASE WHEN pg_input_is_valid('abc', 'double precision') THEN CAST(concat('abc') AS DOUBLE PRECISION) END AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+Unsupported: **mariadb**, **sqlite**
+
+
+## try_to_date
+
+`try_to_date(value: TEXT)` → DATE
+
+Like `to_date`, but a text that is not a valid DATE gives a blank instead of failing the query. Only text is read: a number or a date that does not fit is the business of `to_date`. What counts as valid is the database's own — whitespace, a sign or an exponent may pass on one and not on another — so keep to the plain form of the type.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert |
+
+Sample query:
+
+```kql
+// try_to_date: an ISO date reads; a day the calendar does not have and a plain word come back blank.
+FIND orders o
+FILTER o.order_id = 10248
+FETCH o.order_id, try_to_date('2024-01-15') valid, try_to_date('2024-02-30') no_such_day, try_to_date('abc') word
+```
+
+### Generated SQL
+
+**duckdb · snowflake · mssql · trino**
+
+```sql
+-- try_to_date: an ISO date reads; a day the calendar does not have and a plain word come back blank.
+SELECT
+  o.order_id
+, TRY_CAST('2024-01-15' AS DATE) AS valid
+, TRY_CAST('2024-02-30' AS DATE) AS no_such_day
+, TRY_CAST('abc' AS DATE) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**oracle**
+
+```sql
+-- try_to_date: an ISO date reads; a day the calendar does not have and a plain word come back blank.
+SELECT
+  o.order_id
+, TO_DATE('2024-01-15' DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD') AS valid
+, TO_DATE('2024-02-30' DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD') AS no_such_day
+, TO_DATE('abc' DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD') AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**postgresql**
+
+```sql
+-- try_to_date: an ISO date reads; a day the calendar does not have and a plain word come back blank.
+SELECT
+  o.order_id
+, CASE WHEN pg_input_is_valid('2024-01-15', 'date') THEN CAST(concat('2024-01-15') AS DATE) END AS valid
+, CASE WHEN pg_input_is_valid('2024-02-30', 'date') THEN CAST(concat('2024-02-30') AS DATE) END AS no_such_day
+, CASE WHEN pg_input_is_valid('abc', 'date') THEN CAST(concat('abc') AS DATE) END AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+Unsupported: **mariadb**, **sqlite**
+
+
+## try_to_timestamp
+
+`try_to_timestamp(value: TEXT)` → TIMESTAMP
+
+Like `to_timestamp`, but a text that is not a valid TIMESTAMP gives a blank instead of failing the query. Only text is read: a number or a date that does not fit is the business of `to_timestamp`. What counts as valid is the database's own — whitespace, a sign or an exponent may pass on one and not on another — so keep to the plain form of the type.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert |
+
+Sample query:
+
+```kql
+// try_to_timestamp: an ISO timestamp reads, a plain word comes back blank.
+FIND orders o
+FILTER o.order_id = 10248
+FETCH o.order_id, try_to_timestamp('2024-01-15 10:30:00') valid, try_to_timestamp('abc') word
+```
+
+### Generated SQL
+
+**duckdb · snowflake · trino**
+
+```sql
+-- try_to_timestamp: an ISO timestamp reads, a plain word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('2024-01-15 10:30:00' AS TIMESTAMP) AS valid
+, TRY_CAST('abc' AS TIMESTAMP) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**mssql**
+
+```sql
+-- try_to_timestamp: an ISO timestamp reads, a plain word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('2024-01-15 10:30:00' AS DATETIME2) AS valid
+, TRY_CAST('abc' AS DATETIME2) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**oracle**
+
+```sql
+-- try_to_timestamp: an ISO timestamp reads, a plain word comes back blank.
+SELECT
+  o.order_id
+, TO_TIMESTAMP('2024-01-15 10:30:00' DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD HH24:MI:SS') AS valid
+, TO_TIMESTAMP('abc' DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD HH24:MI:SS') AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**postgresql**
+
+```sql
+-- try_to_timestamp: an ISO timestamp reads, a plain word comes back blank.
+SELECT
+  o.order_id
+, CASE WHEN pg_input_is_valid('2024-01-15 10:30:00', 'timestamp') THEN CAST(concat('2024-01-15 10:30:00') AS TIMESTAMP) END AS valid
+, CASE WHEN pg_input_is_valid('abc', 'timestamp') THEN CAST(concat('abc') AS TIMESTAMP) END AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+Unsupported: **mariadb**, **sqlite**
+
+
+## try_to_decimal
+
+`try_to_decimal(value: TEXT, precision: INTEGER, scale: INTEGER)` → argument-dependent
+
+Like `to_decimal`, but a text that is not a number, or a number that does not fit *precision* and *scale*, gives a blank instead of failing the query.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | TEXT | the text to convert to a decimal |
+| precision | INTEGER | total number of significant digits |
+| scale | INTEGER | number of digits after the decimal point |
+
+Sample query:
+
+```kql
+// try_to_decimal: a number that fits reads, a word comes back blank.
+FIND orders o
+FILTER o.order_id = 10248
+FETCH o.order_id, try_to_decimal('12.5', 6, 2) number, try_to_decimal('abc', 6, 2) word
+```
+
+### Generated SQL
+
+**duckdb · snowflake · mssql · trino**
+
+```sql
+-- try_to_decimal: a number that fits reads, a word comes back blank.
+SELECT
+  o.order_id
+, TRY_CAST('12.5' AS DECIMAL(6, 2)) AS number
+, TRY_CAST('abc' AS DECIMAL(6, 2)) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**oracle**
+
+```sql
+-- try_to_decimal: a number that fits reads, a word comes back blank.
+SELECT
+  o.order_id
+, CAST(TO_NUMBER('12.5' DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS DECIMAL(6, 2) DEFAULT NULL ON CONVERSION ERROR) AS "number"
+, CAST(TO_NUMBER('abc' DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS DECIMAL(6, 2) DEFAULT NULL ON CONVERSION ERROR) AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+**postgresql**
+
+```sql
+-- try_to_decimal: a number that fits reads, a word comes back blank.
+SELECT
+  o.order_id
+, CASE WHEN pg_input_is_valid('12.5', 'numeric(6,2)') THEN CAST(concat('12.5') AS DECIMAL(6, 2)) END AS number
+, CASE WHEN pg_input_is_valid('abc', 'numeric(6,2)') THEN CAST(concat('abc') AS DECIMAL(6, 2)) END AS word
+FROM
+ orders o
+WHERE
+  o.order_id = 10248
+```
+
+Unsupported: **mariadb**, **sqlite**
 
 
 ## to_float

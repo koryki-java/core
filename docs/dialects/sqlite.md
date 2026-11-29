@@ -180,6 +180,14 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | translate | string | scalar | unsupported | `—` |  |
 | trim | string | scalar | standard |  |  |
 | trunc | math | scalar | overridden | `trunc(value)`<br>`(CAST(value * pow(10, scale) AS INTEGER) / pow(10, scale))` |  |
+| try_to_bigint | conversion | scalar | unsupported | `—` |  |
+| try_to_date | conversion | scalar | unsupported | `—` |  |
+| try_to_decimal | conversion | scalar | unsupported | `—` |  |
+| try_to_double | conversion | scalar | unsupported | `—` |  |
+| try_to_float | conversion | scalar | unsupported | `—` |  |
+| try_to_integer | conversion | scalar | unsupported | `—` |  |
+| try_to_smallint | conversion | scalar | unsupported | `—` |  |
+| try_to_timestamp | conversion | scalar | unsupported | `—` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  | results differ |
 | var_pop | aggregate | aggregate | unsupported | `—` |  |

@@ -584,6 +584,17 @@ public class MariadbDialect implements SqlDialect {
         registry.unsupported("approx_count_distinct");
         registry.unsupported("approx_percentile");
 
+        // CAST never fails here: a text that is no number reads as 0, with a warning at most. A
+        // conversion that gives a blank would have to guess what a number looks like.
+        registry.unsupported("try_to_integer");
+        registry.unsupported("try_to_bigint");
+        registry.unsupported("try_to_smallint");
+        registry.unsupported("try_to_float");
+        registry.unsupported("try_to_double");
+        registry.unsupported("try_to_decimal");
+        registry.unsupported("try_to_date");
+        registry.unsupported("try_to_timestamp");
+
         return registry;
     }
 

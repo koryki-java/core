@@ -695,6 +695,16 @@ public class MssqlDialect implements SqlDialect {
         registry.override(
                 "approx_percentile", "APPROX_PERCENTILE_CONT({1}) WITHIN GROUP (ORDER BY {0})");
 
+        // The integer conversions round, as to_integer does: the text is read as a number first,
+        // and
+        // a bare TRY_CAST('1.7' AS INT) would give a blank.
+        registry.override("try_to_integer", "TRY_CAST(ROUND(TRY_CAST({0} AS FLOAT), 0) AS INT)");
+        registry.override("try_to_bigint", "TRY_CAST(ROUND(TRY_CAST({0} AS FLOAT), 0) AS BIGINT)");
+        registry.override(
+                "try_to_smallint", "TRY_CAST(ROUND(TRY_CAST({0} AS FLOAT), 0) AS SMALLINT)");
+        registry.override("try_to_double", "TRY_CAST({0} AS FLOAT)"); // SQL Server has no DOUBLE
+        registry.override("try_to_timestamp", "TRY_CAST({0} AS DATETIME2)");
+
         return registry;
     }
 

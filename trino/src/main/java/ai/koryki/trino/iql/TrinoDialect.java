@@ -577,6 +577,8 @@ public class TrinoDialect implements SqlDialect {
         registry.override("ends_with", "(SUBSTR({0}, -LENGTH({1})) = {1})");
         registry.override("approx_count_distinct", "APPROX_DISTINCT({0})");
 
+        registry.override("try_to_float", "TRY_CAST({0} AS REAL)"); // Trino has no FLOAT type
+
         return registry;
     }
 

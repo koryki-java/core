@@ -412,6 +412,17 @@ public class SqliteDialect implements SqlDialect {
                         "approx_percentile")) {
             r.unsupported(fn);
         }
+        // CAST never fails here (typeless): a text that is no number reads as 0, silently. A
+        // conversion that gives a blank would have to guess what a number looks like.
+        r.unsupported("try_to_integer");
+        r.unsupported("try_to_bigint");
+        r.unsupported("try_to_smallint");
+        r.unsupported("try_to_float");
+        r.unsupported("try_to_double");
+        r.unsupported("try_to_decimal");
+        r.unsupported("try_to_date");
+        r.unsupported("try_to_timestamp");
+
         return r;
     }
 

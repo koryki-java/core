@@ -185,6 +185,14 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | standard |  |  |
 | trunc | math | scalar | overridden | `trunc(value)`<br>`trunc(CAST(value AS numeric), scale)` |  |
+| try_to_bigint | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'bigint') THEN CAST(concat(value) AS BIGINT) END` |  |
+| try_to_date | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'date') THEN CAST(concat(value) AS DATE) END` |  |
+| try_to_decimal | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'numeric(precision,scale)') THEN CAST(concat(value) AS DECIMAL(precision, scale)) END` |  |
+| try_to_double | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'double precision') THEN CAST(concat(value) AS DOUBLE PRECISION) END` |  |
+| try_to_float | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'double precision') THEN CAST(concat(value) AS FLOAT) END` |  |
+| try_to_integer | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'integer') THEN CAST(concat(value) AS INTEGER) END` |  |
+| try_to_smallint | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'smallint') THEN CAST(concat(value) AS SMALLINT) END` |  |
+| try_to_timestamp | conversion | scalar | overridden | `CASE WHEN pg_input_is_valid(value, 'timestamp') THEN CAST(concat(value) AS TIMESTAMP) END` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
 | var_pop | aggregate | aggregate | standard |  |  |

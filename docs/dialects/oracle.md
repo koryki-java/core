@@ -181,6 +181,14 @@ What is specific to oracle: the rendering column is filled in only where this di
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | overridden | `trim(…) — dialect-specific rendering` |  |
 | trunc | math | scalar | standard |  |  |
+| try_to_bigint | conversion | scalar | overridden | `CAST(value AS NUMBER(19) DEFAULT NULL ON CONVERSION ERROR)` |  |
+| try_to_date | conversion | scalar | overridden | `TO_DATE(value DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD')` |  |
+| try_to_decimal | conversion | scalar | overridden | `CAST(TO_NUMBER(value DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS DECIMAL(precision, scale) DEFAULT NULL ON CONVERSION ERROR)` |  |
+| try_to_double | conversion | scalar | overridden | `CAST(TO_NUMBER(value DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS BINARY_DOUBLE)` |  |
+| try_to_float | conversion | scalar | overridden | `CAST(TO_NUMBER(value DEFAULT NULL ON CONVERSION ERROR, '99999999999999999999.9999999999999999', 'NLS_NUMERIC_CHARACTERS=''.,''') AS FLOAT)` |  |
+| try_to_integer | conversion | scalar | overridden | `CAST(value AS INTEGER DEFAULT NULL ON CONVERSION ERROR)` |  |
+| try_to_smallint | conversion | scalar | overridden | `CAST(value AS SMALLINT DEFAULT NULL ON CONVERSION ERROR)` |  |
+| try_to_timestamp | conversion | scalar | overridden | `TO_TIMESTAMP(value DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD HH24:MI:SS')` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
 | var_pop | aggregate | aggregate | standard |  |  |

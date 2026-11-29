@@ -576,6 +576,33 @@ public class PostgreSqlDialect implements SqlDialect {
         registry.unsupported("approx_count_distinct");
         registry.unsupported("approx_percentile");
 
+        // No TRY_CAST in PostgreSQL. pg_input_is_valid, which asks whether a text is a valid value
+        // of a type, is new in PostgreSQL 16: an older server fails these calls with "function does
+        // not exist". The text is written twice, once to ask and once to convert. The converted
+        // one goes through concat(): the planner folds CAST('abc' AS bigint) of a literal before
+        // the CASE can keep it from running, but it does not fold a stable function.
+        for (String[] t :
+                new String[][] {
+                    {"try_to_integer", "integer", "INTEGER"},
+                    {"try_to_bigint", "bigint", "BIGINT"},
+                    {"try_to_smallint", "smallint", "SMALLINT"},
+                    {"try_to_float", "double precision", "FLOAT"},
+                    {"try_to_double", "double precision", "DOUBLE PRECISION"},
+                    {"try_to_date", "date", "DATE"},
+                    {"try_to_timestamp", "timestamp", "TIMESTAMP"}
+                }) {
+            registry.override(
+                    t[0],
+                    "CASE WHEN pg_input_is_valid({0}, '"
+                            + t[1]
+                            + "') THEN CAST(concat({0}) AS "
+                            + t[2]
+                            + ") END");
+        }
+        registry.override(
+                "try_to_decimal",
+                "CASE WHEN pg_input_is_valid({0}, 'numeric({1},{2})') THEN CAST(concat({0}) AS DECIMAL({1}, {2})) END");
+
         return registry;
     }
 

@@ -180,6 +180,14 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | overridden | `trim(…) — dialect-specific rendering` |  |
 | trunc | math | scalar | overridden | `ROUND(value, 0, 1)`<br>`ROUND(value, scale, 1)` |  |
+| try_to_bigint | conversion | scalar | overridden | `TRY_CAST(ROUND(TRY_CAST(value AS FLOAT), 0) AS BIGINT)` |  |
+| try_to_date | conversion | scalar | standard |  |  |
+| try_to_decimal | conversion | scalar | standard |  |  |
+| try_to_double | conversion | scalar | overridden | `TRY_CAST(value AS FLOAT)` |  |
+| try_to_float | conversion | scalar | standard |  |  |
+| try_to_integer | conversion | scalar | overridden | `TRY_CAST(ROUND(TRY_CAST(value AS FLOAT), 0) AS INT)` |  |
+| try_to_smallint | conversion | scalar | overridden | `TRY_CAST(ROUND(TRY_CAST(value AS FLOAT), 0) AS SMALLINT)` |  |
+| try_to_timestamp | conversion | scalar | overridden | `TRY_CAST(value AS DATETIME2)` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
 | var_pop | aggregate | aggregate | overridden | `VARP(value)` |  |
