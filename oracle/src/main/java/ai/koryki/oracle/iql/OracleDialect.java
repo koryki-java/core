@@ -192,57 +192,71 @@ public class OracleDialect implements SqlDialect {
 
     /**
      * Oracle refuses a value in the skipped stretch ({@code ORA-01878}), and a CASE cannot catch
-     * that, so the instant is found without asking Oracle to read the wall-clock in the zone: the
-     * zone's offset a day before and a day after the value (taken as a UTC instant, which is
-     * always convertible) gives two candidate instants, and the first whose wall-clock comes back
-     * as the value is the instant. The offset from before the change wins when both do (the
-     * repeated hour: its first occurrence) and when neither does (the skipped stretch: shifted
-     * forward, as {@code java.time} does).
+     * that. {@code VALIDATE_CONVERSION} (12.2 and later) answers it without raising: the value is
+     * written as text with its zone and asked whether that is a timestamp with a time zone, which
+     * it is not for a nonexistent wall-clock. Such a value is read after the skip, where it
+     * exists, which is the instant {@code java.time} gives it too.
      */
     @Override
     public String wallClockToUtc(
             String valueSql, java.time.ZoneId zone, String fromSql, String utcSql) {
-        if (zone == null
-                || (SqlDialect.skippedMinutes(zone) == 0 && SqlDialect.repeatedMinutes(zone) == 0)) {
+        int skipped = zone == null ? 0 : SqlDialect.skippedMinutes(zone);
+        int repeated = zone == null ? 0 : SqlDialect.repeatedMinutes(zone);
+        if (skipped == 0 && repeated == 0) {
             return zoneShiftTimestamp(valueSql, fromSql, utcSql);
         }
-        String v = "CAST(" + valueSql + " AS TIMESTAMP)";
-        String before = candidate(v, "- INTERVAL '1' DAY", fromSql);
-        String after = candidate(v, "+ INTERVAL '1' DAY", fromSql);
-        return "(CASE WHEN "
-                + zoneShiftTimestamp(before, utcSql, fromSql)
-                + " = "
-                + v
-                + " THEN "
-                + before
-                + " WHEN "
-                + zoneShiftTimestamp(after, utcSql, fromSql)
-                + " = "
-                + v
-                + " THEN "
-                + after
-                + " ELSE "
-                + before
-                + " END)";
+        // The instant with its zone, as Oracle reads the wall-clock: a TIMESTAMP WITH TIME ZONE,
+        // which keeps its offset through arithmetic, so no round trip through UTC is needed.
+        String in = fromZone(valueSql, fromSql);
+        if (repeated > 0) {
+            // Oracle takes the later of the two instants of a repeated hour: go back by one repeat
+            // when the instant that far back has the value as its wall-clock too.
+            String repeat = interval(repeated);
+            in =
+                    in
+                            + " - "
+                            + repeat
+                            + " * CASE WHEN CAST(("
+                            + in
+                            + " - "
+                            + repeat
+                            + ") AT TIME ZONE "
+                            + fromSql
+                            + " AS TIMESTAMP) = "
+                            + SqlDialect.atomic(valueSql)
+                            + " THEN 1 ELSE 0 END";
+        }
+        if (skipped > 0) {
+            in =
+                    "CASE WHEN VALIDATE_CONVERSION(TO_CHAR("
+                            + valueSql
+                            + ", 'YYYYMMDDHH24MISS') || ' "
+                            + fromSql.substring(1)
+                            + " AS TIMESTAMP WITH TIME ZONE, 'YYYYMMDDHH24MISS TZR') = 1 THEN "
+                            + in
+                            + " ELSE "
+                            + fromZone(timestampPlusMinutes(valueSql, skipped), fromSql)
+                            + " END";
+        }
+        return "SYS_EXTRACT_UTC(" + in + ")";
     }
 
-    /** {@code v} minus the zone's offset at the instant {@code v ± 1 day}, read as UTC. */
-    private static String candidate(String v, String dayShift, String zoneSql) {
-        String at =
-                "(FROM_TZ(("
-                        + v
-                        + " "
-                        + dayShift
-                        + "), 'UTC') AT TIME ZONE "
-                        + zoneSql
-                        + ")";
-        return "("
-                + v
-                + " - NUMTODSINTERVAL(EXTRACT(TIMEZONE_HOUR FROM "
-                + at
-                + ") * 60 + EXTRACT(TIMEZONE_MINUTE FROM "
-                + at
-                + "), 'MINUTE'))";
+    /** A wall-clock read in a zone: a TIMESTAMP WITH TIME ZONE. */
+    private static String fromZone(String valueSql, String zoneSql) {
+        return "FROM_TZ(CAST(" + valueSql + " AS TIMESTAMP), " + zoneSql + ")";
+    }
+
+    /** An interval literal of {@code minutes}, in hours where it is a whole number of them. */
+    private static String interval(int minutes) {
+        return minutes % 60 == 0
+                ? "INTERVAL '" + minutes / 60 + "' HOUR"
+                : "INTERVAL '" + minutes + "' MINUTE";
+    }
+
+    /** The repeated hour is read as its first occurrence in {@link #wallClockToUtc}. */
+    @Override
+    public boolean wallClockToUtcReadsRepeatedHourFirst() {
+        return true;
     }
 
     @Override

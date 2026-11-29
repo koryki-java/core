@@ -1049,6 +1049,15 @@ public interface SqlDialect {
         return zoneShiftTimestamp(valueSql, fromSql, utcSql);
     }
 
+    /**
+     * Whether {@link #wallClockToUtc} already reads the repeated hour as its first occurrence, so
+     * that {@link #shiftWallClock} need not check for it again. Only a dialect that finds the
+     * instant itself, without the engine's own choice of occurrence, says yes (Oracle).
+     */
+    default boolean wallClockToUtcReadsRepeatedHourFirst() {
+        return false;
+    }
+
     private String shiftWallClock(
             String valueSql, java.time.ZoneId from, String fromSql, String toSql, boolean toUtc) {
         int repeated = from == null ? 0 : repeatedMinutes(from);
@@ -1058,7 +1067,7 @@ public interface SqlDialect {
         }
         String utcSql = zoneNameSql(java.time.ZoneId.of("UTC"));
         String utc = wallClockToUtc(valueSql, from, fromSql, utcSql);
-        if (repeated == 0) {
+        if (repeated == 0 || wallClockToUtcReadsRepeatedHourFirst()) {
             return toUtc ? utc : zoneShiftTimestamp(utc, utcSql, toSql);
         }
         String earlier = timestampPlusMinutes(utc, -repeated);

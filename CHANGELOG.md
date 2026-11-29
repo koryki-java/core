@@ -19,7 +19,8 @@ All notable changes to this project are documented here.
   column is a `CASE` that repeats the conversion, several times as long as before. The nonexistent
   spring-forward hour (`02:30` on the night New York goes forward) is shifted forward by the length of the skip on
   every dialect, as `java.time` does (`07:30Z`). DuckDB, PostgreSQL, SQL Server, Snowflake and Trino did that
-  already; MariaDB moved it to the instant of the change and Oracle refused it with ORA-01878, and now compute it
+RF^  already; MariaDB moved it to the instant of the change and Oracle refused it with ORA-01878, and now compute it (Oracle through
+  `VALIDATE_CONVERSION`, so it needs 12.2 or later)
   (`SqlDialect.wallClockToUtc`).
 - For dialect authors: `SqlDialect.wallClockToModelZone` is no longer overridden by the dialects; the default
   converts through the new `shiftWallClock`, which uses `zoneShiftTimestamp`, `zoneNameSql` and

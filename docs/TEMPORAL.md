@@ -550,8 +550,8 @@ one doubled hour per year in a zone with DST.
   engines on their own do three different things — DuckDB, PostgreSQL, SQL Server, Snowflake and Trino
   shift it, MariaDB moves it to the instant of the change (`07:00Z`), and Oracle refuses it with
   ORA-01878 — so MariaDB reads such a value an interval of the skip earlier, where it exists, and adds
-  the skip, and Oracle finds the instant from the zone's offsets a day before and after the value
-  without ever asking Oracle to read the nonexistent wall-clock. The length comes from the zone's rules
+  the skip, and Oracle asks `VALIDATE_CONVERSION` (12.2 and later), which answers whether the value with its zone
+  is a timestamp without raising, and reads a nonexistent one after the skip. The length comes from the zone's rules
   (30 minutes on Lord Howe Island).
 
 Both rules cost SQL: a declared wall-clock column is written as a `CASE` that
