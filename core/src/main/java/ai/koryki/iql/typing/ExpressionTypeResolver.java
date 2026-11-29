@@ -17,9 +17,11 @@
 package ai.koryki.iql.typing;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.domain.Attribute;
 import ai.koryki.catalog.domain.Entity;
 import ai.koryki.catalog.schema.Table;
+import ai.koryki.catalog.schema.TableIdentifier;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeFamily;
@@ -224,16 +226,14 @@ public class ExpressionTypeResolver {
                                                     "unknown table '"
                                                             + s.getName()
                                                             + "' in the model"));
-            String tableName = entity.getTable() != null ? entity.getTable() : entity.getName();
+            TableIdentifier tableName = Tables.identifier(entity);
             Table dbtable =
-                    linkResolver
-                            .getSchema()
-                            .getTable(tableName)
+                    Tables.find(linkResolver.getSchema(), tableName)
                             .orElseThrow(
                                     () ->
                                             new KorykiaiException(
                                                     "table '"
-                                                            + tableName
+                                                            + Tables.text(tableName)
                                                             + "' is not in this schema"));
 
             if (ai.koryki.catalog.Tables.column(dbtable, field.getName()).isPresent()) {

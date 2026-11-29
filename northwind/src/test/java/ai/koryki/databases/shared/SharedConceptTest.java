@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.catalog.CatalogLoader;
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.WordingAudit;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.iql.DuckdbBaseDialect;
@@ -110,7 +111,7 @@ class SharedConceptTest {
         for (String column : List.of("home", "work")) {
             var c =
                     ai.koryki.catalog.Tables.column(
-                                    resolver.getSchema().getTable("check_shared").orElseThrow(),
+                                    Tables.find(resolver.getSchema(), "check_shared").orElseThrow(),
                                     column)
                             .orElseThrow();
             assertEquals("point", c.getConceptRef(), column);
@@ -118,7 +119,7 @@ class SharedConceptTest {
         }
         var route =
                 ai.koryki.catalog.Tables.column(
-                                resolver.getSchema().getTable("check_shared").orElseThrow(),
+                                Tables.find(resolver.getSchema(), "check_shared").orElseThrow(),
                                 "route")
                         .orElseThrow();
         assertEquals(

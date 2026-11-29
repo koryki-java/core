@@ -70,6 +70,8 @@ public final class SchemaToModel {
     private static Entity convert(Table table, Schema schema) {
         Entity entity = new Entity();
         entity.setName(table.getName());
+        // a qualified table is named with its qualifier
+        entity.setTableQualifier(table.getQualifier());
         entity.setLabel(table.getLabel());
         entity.setComment(table.getComment());
         entity.setDescription(table.getDescription());

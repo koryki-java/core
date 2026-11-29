@@ -83,7 +83,7 @@ then hands the result to `SqlDialect.textLiteral` for whatever the engine needs 
 
 ### 2. Identifiers — the catalog
 
-An entity's `table`, an attribute's `column` and the catalog's `schemaPrefix` are *physical* names,
+An entity's `table`, an attribute's `column`, the parts of a table's `qualifier` and the catalog's `schemaPrefix` are *physical* names,
 written into the statement as identifiers. They cannot be literals and they cannot be parameters. A catalog is a JSON file, and an
 application that generates one from an introspection run, accepts one per tenant, or lets a
 scaffolding tool write one is handing this library names it did not choose.

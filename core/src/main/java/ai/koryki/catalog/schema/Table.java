@@ -25,6 +25,7 @@ public class Table {
     private String label;
     private String comment;
     private String description;
+    private List<String> qualifier;
     private List<Column> columns;
     private List<Index> indexes;
 
@@ -53,6 +54,19 @@ public class Table {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    /**
+     * The parts the table is written under, outermost first ({@code [db, schema]}); null when the
+     * table has none of its own and takes the schema's prefix, empty when it is written bare. Each
+     * part is one exact stored name: a dot inside it is part of the name and is quoted with it.
+     */
+    public List<String> getQualifier() {
+        return qualifier;
+    }
+
+    public void setQualifier(List<String> qualifier) {
+        this.qualifier = qualifier == null ? null : new ArrayList<>(qualifier);
     }
 
     public String getComment() {

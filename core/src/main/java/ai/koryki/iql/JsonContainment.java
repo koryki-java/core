@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql;
 
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.IndexKey;
 import ai.koryki.catalog.schema.Table;
@@ -189,8 +190,9 @@ final class JsonContainment {
 
     private static Optional<Table> table(LinkResolver resolver, String entity) {
         Optional<Table> table =
-                resolver.getDialectTable(entity).flatMap(n -> resolver.getSchema().getTable(n));
-        return table.isPresent() ? table : resolver.getSchema().getTable(entity);
+                resolver.getTableIdentifier(entity)
+                        .flatMap(n -> Tables.find(resolver.getSchema(), n));
+        return table.isPresent() ? table : Tables.find(resolver.getSchema(), entity);
     }
 
     /** The containment of a single comparison, or null when it is not a candidate. */

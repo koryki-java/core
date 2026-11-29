@@ -27,6 +27,7 @@ public class Entity {
     private String comment;
     private String description;
     private String table;
+    private List<String> tableQualifier;
     private List<Attribute> attributes;
 
     public Entity() {
@@ -122,6 +123,18 @@ public class Entity {
      *
      * @see ai.koryki.iql.SqlDialect#renderIdentifier
      */
+    /**
+     * The own qualifier of the table the entity is over, as {@code Table.qualifier} says it; null
+     * for a table with none. {@link #getTable} is the table's bare name.
+     */
+    public List<String> getTableQualifier() {
+        return tableQualifier;
+    }
+
+    public void setTableQualifier(List<String> tableQualifier) {
+        this.tableQualifier = tableQualifier == null ? null : new ArrayList<>(tableQualifier);
+    }
+
     public String getTable() {
         return table;
     }

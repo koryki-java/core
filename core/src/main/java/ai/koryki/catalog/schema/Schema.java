@@ -110,10 +110,6 @@ public class Schema {
         this.relations.add(relation);
     }
 
-    public Optional<Table> getTable(String name) {
-        return tables.stream().filter(t -> t.getName().equals(name)).findFirst();
-    }
-
     public String getLabel() {
         return label;
     }

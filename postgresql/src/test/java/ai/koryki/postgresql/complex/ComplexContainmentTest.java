@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.catalog.SchemaCopy;
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.IndexKey;
 import ai.koryki.catalog.schema.Schema;
@@ -62,7 +63,7 @@ class ComplexContainmentTest {
     private static LinkResolver resolver(Index... indexes) {
         Schema db = SchemaCopy.deepCopy(CatalogLoader.db(DB));
         if (indexes.length > 0) {
-            db.getTable("check_complex")
+            Tables.find(db, "check_complex")
                     .orElseThrow()
                     .setIndexes(new ArrayList<>(List.of(indexes)));
         }

@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.catalog.SchemaCopy;
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.IndexKey;
 import ai.koryki.catalog.schema.Schema;
@@ -124,7 +125,7 @@ class ComplexIndexPlanTest {
                             "btree",
                             List.of(new IndexKey("attrs", List.of("color"), "TEXT"))));
         }
-        db.getTable("check_complex").orElseThrow().setIndexes(indexes);
+        Tables.find(db, "check_complex").orElseThrow().setIndexes(indexes);
         return new LinkResolver(
                 Locale.ENGLISH,
                 db,

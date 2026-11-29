@@ -77,7 +77,7 @@ class CatalogIndexesTest {
 
     @Test
     void indexesAreRead() {
-        Table table = CatalogLoader.readSchemaJson(WITH_INDEXES).getTable("t").orElseThrow();
+        Table table = Tables.find(CatalogLoader.readSchemaJson(WITH_INDEXES), "t").orElseThrow();
 
         List<Index> indexes = table.getIndexes();
         assertEquals(2, indexes.size());
@@ -99,7 +99,7 @@ class CatalogIndexesTest {
                 CatalogLoader.readSchemaJson(
                         "{\"name\":\"d\",\"tables\":[{\"name\":\"t\",\"columns\":[]}]}");
 
-        Table table = schema.getTable("t").orElseThrow();
+        Table table = Tables.find(schema, "t").orElseThrow();
         assertNull(table.getIndexes());
         assertTrue(Tables.indexesOn(table, "x").isEmpty());
     }
@@ -123,8 +123,7 @@ class CatalogIndexesTest {
         Util.write(CatalogLoader.readSchemaJson(WITH_INDEXES), out);
 
         Table table =
-                CatalogLoader.readSchemaJson(Files.readString(out.toPath()))
-                        .getTable("t")
+                Tables.find(CatalogLoader.readSchemaJson(Files.readString(out.toPath())), "t")
                         .orElseThrow();
         assertEquals(2, table.getIndexes().size());
         assertEquals("idx_attrs_gin", table.getIndexes().get(1).getName());
@@ -135,7 +134,7 @@ class CatalogIndexesTest {
     void aCopyKeepsTheIndexes() {
         Schema copy = SchemaCopy.deepCopy(CatalogLoader.readSchemaJson(WITH_INDEXES));
 
-        List<Index> indexes = copy.getTable("t").orElseThrow().getIndexes();
+        List<Index> indexes = Tables.find(copy, "t").orElseThrow().getIndexes();
         assertNotNull(indexes);
         assertEquals(List.of("color"), indexes.get(0).getKeys().get(0).getPath());
         assertEquals("jsonb_path_ops", indexes.get(1).getOpclass());

@@ -62,6 +62,7 @@ public final class SchemaCopy {
         Table copy = new Table();
 
         copy.setName(tabpe.getName());
+        copy.setQualifier(tabpe.getQualifier());
         copy.setLabel(tabpe.getLabel());
         copy.setComment(tabpe.getComment());
         copy.setDescription(tabpe.getDescription());
@@ -151,6 +152,8 @@ public final class SchemaCopy {
 
         copy.setStartTable(relation.getStartTable());
         copy.setEndTable(relation.getEndTable());
+        copy.setStartQualifier(relation.getStartQualifier());
+        copy.setEndQualifier(relation.getEndQualifier());
         copy.setSymmetric(relation.isSymmetric());
         copy.setDescription(relation.getDescription());
 

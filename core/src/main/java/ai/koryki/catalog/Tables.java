@@ -16,10 +16,14 @@
  */
 package ai.koryki.catalog;
 
+import ai.koryki.catalog.domain.Entity;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.IndexKey;
+import ai.koryki.catalog.schema.Relation;
+import ai.koryki.catalog.schema.Schema;
 import ai.koryki.catalog.schema.Table;
+import ai.koryki.catalog.schema.TableIdentifier;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -36,6 +40,58 @@ import java.util.Set;
 public final class Tables {
 
     private Tables() {}
+
+    /**
+     * Which table this is: its own qualifier and its name. The one place it is worked out -- ask
+     * here, never compare {@link Table#getName} to find a table.
+     *
+     * <p>The schema's {@code schemaPrefix} is not part of it: it is the same for every table and
+     * tells none of them apart.
+     */
+    public static TableIdentifier identifier(Table table) {
+        return identifier(table.getQualifier(), table.getName());
+    }
+
+    /** The table a relation starts from. */
+    public static TableIdentifier startIdentifier(Relation relation) {
+        return identifier(relation.getStartQualifier(), relation.getStartTable());
+    }
+
+    /** The table a relation ends at. */
+    public static TableIdentifier endIdentifier(Relation relation) {
+        return identifier(relation.getEndQualifier(), relation.getEndTable());
+    }
+
+    /** The table an entity is over: its {@code table}, or else its own name, and its qualifier. */
+    public static TableIdentifier identifier(Entity entity) {
+        return identifier(
+                entity.getTableQualifier(),
+                entity.getTable() != null ? entity.getTable() : entity.getName());
+    }
+
+    /** An identifier from its parts; a missing qualifier is an empty one. */
+    public static TableIdentifier identifier(List<String> qualifier, String name) {
+        return new TableIdentifier(qualifier == null ? List.of() : List.copyOf(qualifier), name);
+    }
+
+    /** The identifier as text, for a message: the parts and the name joined with dots. */
+    public static String text(TableIdentifier identifier) {
+        List<String> parts = new ArrayList<>(identifier.qualifier());
+        parts.add(identifier.name());
+        return String.join(".", parts);
+    }
+
+    /** The table of this identifier. */
+    public static Optional<Table> find(Schema schema, TableIdentifier identifier) {
+        return schema.getTables().stream()
+                .filter(t -> identifier(t).equals(identifier))
+                .findFirst();
+    }
+
+    /** The table of this name that has no qualifier of its own. */
+    public static Optional<Table> find(Schema schema, String name) {
+        return find(schema, identifier(null, name));
+    }
 
     /** The column of this exact name. */
     public static Optional<Column> column(Table table, String name) {

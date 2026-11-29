@@ -21,6 +21,7 @@ import ai.koryki.catalog.domain.Link;
 import ai.koryki.catalog.domain.Model;
 import ai.koryki.catalog.schema.Relation;
 import ai.koryki.catalog.schema.Schema;
+import ai.koryki.catalog.schema.TableIdentifier;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,12 +67,19 @@ public final class LinkDefaults {
         java.util.Set<String> pairs = new TreeSet<>();
         for (String name : link.getRelations() == null ? List.<String>of() : link.getRelations()) {
             schema.getRelation(name)
-                    .ifPresent(r -> pairs.add(pair(r.getStartTable(), r.getEndTable())));
+                    .ifPresent(
+                            r ->
+                                    pairs.add(
+                                            pair(
+                                                    Tables.startIdentifier(r),
+                                                    Tables.endIdentifier(r))));
         }
         return pairs;
     }
 
-    private static String pair(String a, String b) {
+    private static String pair(TableIdentifier tableA, TableIdentifier tableB) {
+        String a = Tables.text(tableA);
+        String b = Tables.text(tableB);
         return a.compareTo(b) <= 0 ? a + " / " + b : b + " / " + a;
     }
 
@@ -134,7 +142,7 @@ public final class LinkDefaults {
     }
 
     /** The default link of the pair, if one is flagged. */
-    public java.util.Optional<String> defaultOf(String tableA, String tableB) {
+    public java.util.Optional<String> defaultOf(TableIdentifier tableA, TableIdentifier tableB) {
         List<Link> links = byPair().getOrDefault(pair(tableA, tableB), List.of());
         return links.stream().filter(Link::defaulted).map(Link::getName).findFirst();
     }

@@ -165,12 +165,12 @@ class MemberNamesTest {
     private static Schema shared() {
         Schema schema = schema();
         Concept concept =
-                Tables.column(schema.getTable("check_complex").orElseThrow(), "address")
+                Tables.column(Tables.find(schema, "check_complex").orElseThrow(), "address")
                         .orElseThrow()
                         .getConcept();
         schema.setConcepts(new LinkedHashMap<>(Map.of("address_type", concept)));
         var column =
-                Tables.column(schema.getTable("check_complex").orElseThrow(), "address")
+                Tables.column(Tables.find(schema, "check_complex").orElseThrow(), "address")
                         .orElseThrow();
         column.setConcept(null);
         column.setConceptRef("address_type");
@@ -213,14 +213,14 @@ class MemberNamesTest {
     void anEntryThatNamesAConceptTakesItsNamesFromTheNotionOfThatConcept() {
         Schema schema = schema();
         Concept position =
-                Tables.column(schema.getTable("check_complex").orElseThrow(), "address")
+                Tables.column(Tables.find(schema, "check_complex").orElseThrow(), "address")
                         .orElseThrow()
                         .getConcept()
                         .getEntries()
                         .get("geo")
                         .getConcept();
         schema.setConcepts(new LinkedHashMap<>(Map.of("position", position)));
-        Tables.column(schema.getTable("check_complex").orElseThrow(), "address")
+        Tables.column(Tables.find(schema, "check_complex").orElseThrow(), "address")
                 .orElseThrow()
                 .getConcept()
                 .getEntries()
@@ -325,7 +325,7 @@ class MemberNamesTest {
     @Test
     void aColumnWithoutAConceptHasNoPartsToName() {
         Schema schema = schema();
-        Tables.column(schema.getTable("check_complex").orElseThrow(), "address")
+        Tables.column(Tables.find(schema, "check_complex").orElseThrow(), "address")
                 .orElseThrow()
                 .setConcept(null);
         Model model = model(schema);

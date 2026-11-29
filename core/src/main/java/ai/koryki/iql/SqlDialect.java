@@ -98,6 +98,15 @@ public interface SqlDialect {
     }
 
     /**
+     * How many names may stand in front of a table: {@code schema.table} is one, {@code
+     * db.schema.table} two. The renderer refuses a deeper qualifier than the dialect can write,
+     * rather than emit SQL the engine reads as something else.
+     */
+    default int maxQualifierParts() {
+        return 2;
+    }
+
+    /**
      * Words this engine will not accept as a bare identifier.
      *
      * <p>A dialect property, because no two of the eight agree. The shared baseline is the SQL
