@@ -212,6 +212,12 @@ public class MariadbDialect implements SqlDialect {
         return false;
     }
 
+    /** One name in front of a table: the schema. */
+    @Override
+    public int maxQualifierParts() {
+        return 1;
+    }
+
     @Override
     public boolean isReserved(String name) {
         return SqlDialect.super.isReserved(name)

@@ -16,6 +16,7 @@
  */
 package ai.koryki.tools.flatten;
 
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.domain.Attribute;
 import ai.koryki.catalog.domain.Entity;
 import ai.koryki.catalog.domain.Link;
@@ -100,7 +101,7 @@ public final class FlattenViews {
         ConceptNodes nodes = new ConceptNodes(db);
         ConceptResolver concepts = new ConceptResolver(db);
         Table table =
-                db.getTable(tableName)
+                Tables.find(db, tableName)
                         .orElseThrow(() -> new IllegalArgumentException("no table " + tableName));
         List<Column> keys =
                 table.getColumns().stream()
@@ -162,7 +163,7 @@ public final class FlattenViews {
         ConceptNodes nodes = new ConceptNodes(db);
         ConceptResolver concepts = new ConceptResolver(db);
         Table table =
-                db.getTable(tableName)
+                Tables.find(db, tableName)
                         .orElseThrow(() -> new IllegalArgumentException("no table " + tableName));
         List<Column> keys =
                 table.getColumns().stream()
@@ -378,6 +379,7 @@ public final class FlattenViews {
         relation.setComment("the elements of the list " + source);
         relation.setStartTable(name);
         relation.setEndTable(table.getName());
+        relation.setEndQualifier(table.getQualifier());
         relation.setSymmetric(false);
         relation.setStartColumns(keys.stream().map(Column::getName).toList());
         relation.setEndColumns(keys.stream().map(Column::getName).toList());

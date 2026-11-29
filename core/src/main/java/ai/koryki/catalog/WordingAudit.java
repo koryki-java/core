@@ -68,13 +68,7 @@ public final class WordingAudit {
             // the entity of a table is the one that says so, whatever the language calls it
             Entity entity =
                     model.getEntities().stream()
-                            .filter(
-                                    e ->
-                                            table.getName()
-                                                    .equals(
-                                                            e.getTable() != null
-                                                                    ? e.getTable()
-                                                                    : e.getName()))
+                            .filter(e -> Tables.identifier(e).equals(Tables.identifier(table)))
                             .findFirst()
                             .orElse(null);
             for (Column column : table.getColumns()) {

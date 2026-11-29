@@ -190,16 +190,33 @@ public class SqlSelectRenderer {
     }
 
     protected String toSql(Source source) {
-        return resolver.getDialectTable(source.getName()).orElse(source.getName());
+        return resolver.getPhysicalTable(source.getName()).orElse(source.getName());
     }
 
+    /**
+     * The table behind the names in front of it, each part rendered as the one name it is. Blocks
+     * are never qualified. A qualifier deeper than the dialect can write is refused: the engine
+     * would read {@code a.b.c} as something other than what the catalog says.
+     */
     private String qualified(Source source, String rendered) {
-        if (resolver.getDialectTable(source.getName()).isEmpty()) {
+        if (resolver.getTableIdentifier(source.getName()).isEmpty()) {
             return rendered;
         }
-        return resolver.getSchemaPrefix()
-                .map(prefix -> normal(prefix) + "." + rendered)
-                .orElse(rendered);
+        List<String> parts = resolver.getQualifier(source.getName());
+        if (parts.size() > dialect.maxQualifierParts()) {
+            throw new KorykiaiException(
+                    "table "
+                            + source.getName()
+                            + ": a qualifier of "
+                            + parts.size()
+                            + " parts, and the dialect writes at most "
+                            + dialect.maxQualifierParts());
+        }
+        StringBuilder b = new StringBuilder();
+        for (String part : parts) {
+            b.append(normal(part)).append(".");
+        }
+        return b.append(rendered).toString();
     }
 
     protected String toSql(Out out, int indent) {

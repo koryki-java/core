@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Concept;
 import ai.koryki.catalog.schema.Schema;
@@ -41,7 +42,7 @@ class ConceptNodesBedTest {
     private static final ConceptNodes NODES = new ConceptNodes(SCHEMA);
 
     private static Column column(String name) {
-        return SCHEMA.getTable("check_complex").orElseThrow().getColumns().stream()
+        return Tables.find(SCHEMA, "check_complex").orElseThrow().getColumns().stream()
                 .filter(c -> c.getName().equals(name))
                 .findFirst()
                 .orElseThrow();

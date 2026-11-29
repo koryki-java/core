@@ -25,6 +25,8 @@ import ai.koryki.catalog.MemberNames;
 import ai.koryki.catalog.RelationCondition;
 import ai.koryki.catalog.SchemaCopy;
 import ai.koryki.catalog.Schemas;
+import ai.koryki.catalog.TableNames;
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.domain.Attribute;
 import ai.koryki.catalog.domain.Entity;
 import ai.koryki.catalog.domain.Link;
@@ -32,6 +34,7 @@ import ai.koryki.catalog.domain.Model;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Relation;
 import ai.koryki.catalog.schema.Schema;
+import ai.koryki.catalog.schema.TableIdentifier;
 import ai.koryki.catalog.types.ConceptResolver;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeDescriptorParser;
@@ -111,6 +114,7 @@ public class LinkResolver {
         // whichever way the schema came here, not only through the loader
         this.defaults = new LinkDefaults(db, model);
         defaults.check();
+        TableNames.check(db);
         CatalogLoader.checkRelations(db);
 
         db.getTables()
@@ -130,14 +134,14 @@ public class LinkResolver {
     private List<Relation> listRelations(
             String crit, String start, String end, boolean typed, boolean reverse) {
 
-        String startTable =
-                getDialectTable(start)
+        TableIdentifier startTable =
+                getTableIdentifier(start)
                         .orElseThrow(() -> new KorykiaiException("unknown start entity: " + start));
-        String endTable =
-                getDialectTable(end)
+        TableIdentifier endTable =
+                getTableIdentifier(end)
                         .orElseThrow(() -> new KorykiaiException("unknown end entity: " + end));
-        String first = reverse ? endTable : startTable;
-        String second = reverse ? startTable : endTable;
+        TableIdentifier first = reverse ? endTable : startTable;
+        TableIdentifier second = reverse ? startTable : endTable;
 
         // A relation with a condition is never found by the tables alone: such a join is written
         // out with VIA. Otherwise adding one would make every query between its tables ambiguous.
@@ -157,9 +161,9 @@ public class LinkResolver {
     }
 
     private boolean compareStart(String start, Relation relation) {
-        return relation.getStartTable()
+        return Tables.startIdentifier(relation)
                 .equals(
-                        getDialectTable(start)
+                        getTableIdentifier(start)
                                 .orElseThrow(
                                         () ->
                                                 new KorykiaiException(
@@ -167,9 +171,9 @@ public class LinkResolver {
     }
 
     private boolean compareEnd(String end, Relation relation) {
-        return relation.getEndTable()
+        return Tables.endIdentifier(relation)
                 .equals(
-                        getDialectTable(end)
+                        getTableIdentifier(end)
                                 .orElseThrow(
                                         () -> new KorykiaiException("unknown end entity: " + end)));
     }
@@ -273,8 +277,9 @@ public class LinkResolver {
             // below, which is only a link when the pair has exactly one.
             Optional<String> flagged =
                     defaults.defaultOf(
-                            getDialectTable(startTable).orElse(startTable),
-                            getDialectTable(endTable).orElse(endTable));
+                            getTableIdentifier(startTable)
+                                    .orElse(Tables.identifier(null, startTable)),
+                            getTableIdentifier(endTable).orElse(Tables.identifier(null, endTable)));
             if (flagged.isPresent()) {
                 return flagged;
             }
@@ -387,8 +392,9 @@ public class LinkResolver {
      */
     private Relation oriented(Relation relation, String start) {
 
-        String startTable = getDialectTable(start).orElse(start);
-        if (startTable.equals(relation.getStartTable())) {
+        TableIdentifier startTable =
+                getTableIdentifier(start).orElse(Tables.identifier(null, start));
+        if (startTable.equals(Tables.startIdentifier(relation))) {
             return relation;
         }
 
@@ -396,6 +402,8 @@ public class LinkResolver {
         Relation flipped = SchemaCopy.deepCopy(relation);
         flipped.setStartTable(relation.getEndTable());
         flipped.setEndTable(relation.getStartTable());
+        flipped.setStartQualifier(relation.getEndQualifier());
+        flipped.setEndQualifier(relation.getStartQualifier());
         flipped.setStartColumns(relation.getEndColumns());
         flipped.setEndColumns(relation.getStartColumns());
         if (relation.getCondition() != null) {
@@ -474,16 +482,20 @@ public class LinkResolver {
     public Relation relationFor(
             Range range, String startEntity, String endEntity, JoinColumns columns) {
         Relation r = new Relation();
-        r.setStartTable(
-                getDialectTable(startEntity)
+        TableIdentifier start =
+                getTableIdentifier(startEntity)
                         .orElseThrow(
                                 () ->
                                         new KorykiaiException(
-                                                "unknown start entity: " + startEntity)));
-        r.setEndTable(
-                getDialectTable(endEntity)
+                                                "unknown start entity: " + startEntity));
+        TableIdentifier end =
+                getTableIdentifier(endEntity)
                         .orElseThrow(
-                                () -> new KorykiaiException("unknown end entity: " + endEntity)));
+                                () -> new KorykiaiException("unknown end entity: " + endEntity));
+        r.setStartTable(start.name());
+        r.setStartQualifier(start.qualifier());
+        r.setEndTable(end.name());
+        r.setEndQualifier(end.qualifier());
         r.setStartColumns(dialectColumns(range, startEntity, columns.left()));
         r.setEndColumns(dialectColumns(range, endEntity, columns.right()));
         return r;
@@ -522,8 +534,30 @@ public class LinkResolver {
         return linkMap;
     }
 
-    public Optional<String> getDialectTable(String entity) {
-        return model.getEntity(entity).map(LinkResolver::getDialectTable);
+    /**
+     * Which table an entity is over: the one name for it in the catalog, qualifier and name. What
+     * relations and measures refer to; the database sees {@link #getPhysicalTable}.
+     */
+    public Optional<TableIdentifier> getTableIdentifier(String entity) {
+        return model.getEntity(entity).map(Tables::identifier);
+    }
+
+    /** The name the database knows an entity's table by: the table's own name, unqualified. */
+    public Optional<String> getPhysicalTable(String entity) {
+        return getTableIdentifier(entity).map(TableIdentifier::name);
+    }
+
+    /**
+     * The names in front of an entity's table, outermost first: the table's own qualifier, else the
+     * schema's prefix, else none.
+     *
+     * @see TableNames#qualifier
+     */
+    public List<String> getQualifier(String entity) {
+        return getTableIdentifier(entity)
+                .flatMap(id -> Tables.find(db, id))
+                .map(t -> TableNames.qualifier(db, t))
+                .orElseGet(() -> getSchemaPrefix().map(List::of).orElse(List.of()));
     }
 
     /**
@@ -594,13 +628,13 @@ public class LinkResolver {
                                         (e) -> {
                                             TableDictionary dictionary = new TableDictionary();
 
-                                            String dialectTable = getDialectTable(e);
+                                            TableIdentifier dialectTable = Tables.identifier(e);
 
                                             Entity te =
                                                     to.getEntities().stream()
                                                             .filter(
                                                                     t ->
-                                                                            getDialectTable(t)
+                                                                            Tables.identifier(t)
                                                                                     .equals(
                                                                                             dialectTable))
                                                             .findFirst()
@@ -608,7 +642,9 @@ public class LinkResolver {
                                                                     () ->
                                                                             new RuntimeException(
                                                                                     "No value present "
-                                                                                            + dialectTable));
+                                                                                            + Tables
+                                                                                                    .text(
+                                                                                                            dialectTable)));
                                             dictionary.setName(te.getName());
 
                                             dictionary.setColumns(
@@ -669,10 +705,6 @@ public class LinkResolver {
         return new DictionaryTranslator(toLink, toSchema);
     }
 
-    public static String getDialectTable(Entity entity) {
-        return entity.getTable() != null ? entity.getTable() : entity.getName();
-    }
-
     public static String getDialectColumn(Attribute attribute) {
         return attribute.getColumn() != null ? attribute.getColumn() : attribute.getName();
     }
@@ -688,8 +720,8 @@ public class LinkResolver {
      * @return sorted list of link names valid for the given entity
      */
     public List<String> linksFrom(String entity) {
-        String dialectTable =
-                getDialectTable(entity)
+        TableIdentifier dialectTable =
+                getTableIdentifier(entity)
                         .orElseThrow(() -> new KorykiaiException("unknown entity: " + entity));
         return linkMap.values().stream()
                 .filter(link -> isLinkEndpoint(dialectTable, link, true))
@@ -706,8 +738,8 @@ public class LinkResolver {
      * @return sorted list of link names valid toward the given entity
      */
     public List<String> linksTo(String entity) {
-        String dialectTable =
-                getDialectTable(entity)
+        TableIdentifier dialectTable =
+                getTableIdentifier(entity)
                         .orElseThrow(() -> new KorykiaiException("unknown entity: " + entity));
         return linkMap.values().stream()
                 .filter(link -> isLinkEndpoint(dialectTable, link, false))
@@ -730,9 +762,9 @@ public class LinkResolver {
      * @return sorted list of link names valid between the two entities
      */
     public List<String> linksBetween(String startEntity, String endEntity) {
-        getDialectTable(startEntity)
+        getTableIdentifier(startEntity)
                 .orElseThrow(() -> new KorykiaiException("unknown entity: " + startEntity));
-        getDialectTable(endEntity)
+        getTableIdentifier(endEntity)
                 .orElseThrow(() -> new KorykiaiException("unknown entity: " + endEntity));
         // findRelation reports its diagnostics against a range; this lookup has no query text
         // behind
@@ -764,8 +796,8 @@ public class LinkResolver {
      * @return sorted distinct list of reachable entity names
      */
     public List<String> linkedEntities(String entity) {
-        String dialectTable =
-                getDialectTable(entity)
+        TableIdentifier dialectTable =
+                getTableIdentifier(entity)
                         .orElseThrow(() -> new KorykiaiException("unknown entity: " + entity));
         Set<String> result = new TreeSet<>();
         for (Link link : linkMap.values()) {
@@ -788,10 +820,10 @@ public class LinkResolver {
         if (link == null) {
             throw new KorykiaiException("unknown link: " + linkName);
         }
-        String fromTable =
+        TableIdentifier fromTable =
                 fromEntity == null
                         ? null
-                        : getDialectTable(fromEntity)
+                        : getTableIdentifier(fromEntity)
                                 .orElseThrow(
                                         () ->
                                                 new KorykiaiException(
@@ -806,23 +838,22 @@ public class LinkResolver {
      * fromTable}, only relations whose from side (inverse-aware) matches it contribute; with {@code
      * null}, every relation of the link does.
      */
-    private void collectLinkTargets(Link link, String fromTable, Set<String> result) {
+    private void collectLinkTargets(Link link, TableIdentifier fromTable, Set<String> result) {
         String canonical = getLink(link);
         Link canonicalLink = linkMap.get(canonical);
         if (canonicalLink == null || canonicalLink.getRelations() == null) return;
-        Map<String, String> tableToEntity =
+        Map<TableIdentifier, String> tableToEntity =
                 model.getEntities().stream()
                         .collect(
-                                Collectors.toMap(
-                                        LinkResolver::getDialectTable,
-                                        Entity::getName,
-                                        (a, b) -> a));
+                                Collectors.toMap(Tables::identifier, Entity::getName, (a, b) -> a));
         boolean inverse = isInverse(link);
         for (String relationName : canonicalLink.getRelations()) {
             Relation relation = db.getRelation(relationName).orElse(null);
             if (relation == null) continue;
-            String from = inverse ? relation.getEndTable() : relation.getStartTable();
-            String to = inverse ? relation.getStartTable() : relation.getEndTable();
+            TableIdentifier from =
+                    inverse ? Tables.endIdentifier(relation) : Tables.startIdentifier(relation);
+            TableIdentifier to =
+                    inverse ? Tables.startIdentifier(relation) : Tables.endIdentifier(relation);
             if (fromTable == null || from.equals(fromTable)) {
                 String target = tableToEntity.get(to);
                 if (target != null) result.add(target);
@@ -834,7 +865,7 @@ public class LinkResolver {
         }
     }
 
-    private boolean isLinkEndpoint(String dialectTable, Link link, boolean asSource) {
+    private boolean isLinkEndpoint(TableIdentifier dialectTable, Link link, boolean asSource) {
         String canonical = getLink(link);
         Link canonicalLink = linkMap.get(canonical);
         if (canonicalLink == null) return false;
@@ -849,12 +880,13 @@ public class LinkResolver {
                 .anyMatch(
                         rel ->
                                 fromStartSide
-                                        ? rel.getStartTable().equals(dialectTable)
+                                        ? Tables.startIdentifier(rel).equals(dialectTable)
                                                 || (rel.isSymmetric()
-                                                        && rel.getEndTable().equals(dialectTable))
-                                        : rel.getEndTable().equals(dialectTable)
+                                                        && Tables.endIdentifier(rel)
+                                                                .equals(dialectTable))
+                                        : Tables.endIdentifier(rel).equals(dialectTable)
                                                 || (rel.isSymmetric()
-                                                        && rel.getStartTable()
+                                                        && Tables.startIdentifier(rel)
                                                                 .equals(dialectTable)));
     }
 

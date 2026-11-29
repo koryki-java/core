@@ -738,4 +738,10 @@ public class SqliteDialect implements SqlDialect {
     public ai.koryki.iql.SqlDialect.IntervalSupport intervalSupport() {
         return ai.koryki.iql.SqlDialect.IntervalSupport.NONE;
     }
+
+    /** One name in front of a table: an attached database or "main". */
+    @Override
+    public int maxQualifierParts() {
+        return 1;
+    }
 }

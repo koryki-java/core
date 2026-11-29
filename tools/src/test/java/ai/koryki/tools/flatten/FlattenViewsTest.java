@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.catalog.SchemaToModel;
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.WordingAudit;
 import ai.koryki.catalog.domain.Model;
 import ai.koryki.catalog.schema.Column;
@@ -237,7 +238,7 @@ class FlattenViewsTest {
         FlattenViews.merge(db, model, FlattenViews.of(db, "things", Dialect.DUCKDB, "items"));
         FlattenViews.merge(db, model, FlattenViews.of(db, "things", Dialect.DUCKDB, "items"));
 
-        assertTrue(db.getTable("things_items").isPresent());
+        assertTrue(Tables.find(db, "things_items").isPresent());
         assertEquals(1, db.getRelations().size());
         assertEquals(1, model.getEntities().size());
         assertEquals("Things Items", model.getEntities().get(0).getLabel());
@@ -350,7 +351,7 @@ class FlattenViewsTest {
     @Test
     void theColumnsOfAViewSayWhatTheNodesOfTheElementSay() {
         Schema schema = db();
-        Column items = schema.getTable("things").orElseThrow().getColumns().get(1);
+        Column items = Tables.find(schema, "things").orElseThrow().getColumns().get(1);
         Concept sku = scalar("TEXT", "VARCHAR");
         sku.setLabel("SKU");
         Concept price = scalar("DECIMAL", "DECIMAL(10,2)");
@@ -404,7 +405,7 @@ class FlattenViewsTest {
     @Test
     void theValueColumnOfAListOfScalarsSaysWhatTheElementSays() {
         Schema schema = db();
-        Column tags = schema.getTable("things").orElseThrow().getColumns().get(2);
+        Column tags = Tables.find(schema, "things").orElseThrow().getColumns().get(2);
         Concept element = scalar("TEXT", "VARCHAR");
         element.setLabel("Tag");
         element.setDescription("A keyword");
@@ -423,7 +424,7 @@ class FlattenViewsTest {
     @Test
     void theColumnsOfAJsonArrayViewSayWhatTheElementSays() {
         Schema schema = jsonDb();
-        Column doc = schema.getTable("docs").orElseThrow().getColumns().get(1);
+        Column doc = Tables.find(schema, "docs").orElseThrow().getColumns().get(1);
         Concept reading = scalar("INTEGER", "INTEGER");
         reading.setLabel("Reading");
         reading.setUnit("m");
@@ -448,7 +449,7 @@ class FlattenViewsTest {
     @Test
     void aFieldKeptAsJsonIsAPlainColumnOfTheView() {
         Schema schema = db();
-        Column items = schema.getTable("things").orElseThrow().getColumns().get(1);
+        Column items = Tables.find(schema, "things").orElseThrow().getColumns().get(1);
         items.getConcept()
                 .setDialectType(
                         "STRUCT(sku VARCHAR, qty INTEGER, price DECIMAL(10,2), meta JSON)[]");
@@ -518,7 +519,7 @@ class FlattenViewsTest {
     @Test
     void theKeyOfTheViewHasTheLabelTheTypeAndTheEncodingOfTheKeyOfTheTable() {
         Schema schema = db();
-        Column id = schema.getTable("things").orElseThrow().getColumns().get(0);
+        Column id = Tables.find(schema, "things").orElseThrow().getColumns().get(0);
         id.getConcept().setLabel("Thing number");
 
         View v = FlattenViews.of(schema, "things", Dialect.DUCKDB, "tags").get(0);
@@ -539,7 +540,7 @@ class FlattenViewsTest {
     void theViewsOfTheComplexBedSayInTheModelWhatTheirSchemaSays() {
         Schema db = CatalogLoader.db(ComplexService.DB);
         // a field of the elements that has a comment as well as a label
-        ai.koryki.catalog.Tables.column(db.getTable("check_complex").orElseThrow(), "items")
+        ai.koryki.catalog.Tables.column(Tables.find(db, "check_complex").orElseThrow(), "items")
                 .orElseThrow()
                 .getConcept()
                 .getEntries()

@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.rules;
 
+import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.Visitor;
@@ -131,8 +132,8 @@ public class IdentityRule {
             if (blockSource != null) {
                 return keyCount(blockSource);
             }
-            return resolver.getDialectTable(source.getName())
-                    .flatMap(t -> resolver.getSchema().getTable(t))
+            return resolver.getTableIdentifier(source.getName())
+                    .flatMap(t -> Tables.find(resolver.getSchema(), t))
                     .map(t -> (int) t.getColumns().stream().filter(c -> c.getPkPos() > 0).count())
                     .orElse(0);
         }
@@ -166,8 +167,8 @@ public class IdentityRule {
             } else {
 
                 Optional<ai.koryki.catalog.schema.Table> ot =
-                        resolver.getDialectTable(source.getName())
-                                .flatMap(table -> resolver.getSchema().getTable(table));
+                        resolver.getTableIdentifier(source.getName())
+                                .flatMap(table -> Tables.find(resolver.getSchema(), table));
 
                 // The pkPos-th key column. count asks for the first only -- a key is never null, so
                 // counting

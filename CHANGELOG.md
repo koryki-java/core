@@ -24,6 +24,20 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- A table has its own qualifier: `Table.qualifier`, the names in front of it, one exact name per part,
+  over the schema's `schemaPrefix` (empty means none). Each part is quoted as one name. The logic is
+  `ai.koryki.catalog.TableNames` and `LinkResolver.getQualifier`; the schema classes stay plain data.
+  `SqlDialect.maxQualifierParts()` (Oracle, MariaDB and SQLite one, the others two) makes the renderer
+  refuse a qualifier the engine would read differently.
+- Which table is meant is a `TableIdentifier` (own qualifier and name), made by one method,
+  `Tables.identifier(table)`; `Tables.startIdentifier(relation)`, `endIdentifier(relation)` and
+  `identifier(entity)` do the same for what refers to a table. `Relation` has `startQualifier` and
+  `endQualifier`, `Entity` has `tableQualifier`, all optional: a catalog without qualifiers is
+  unchanged. Two tables of one name in different schemas are two tables; two of one identifier are
+  refused when the catalog loads. The renderer writes the table's own name. `Schema.getTable(String)`
+  is gone: `Tables.find(schema, identifier)` replaces it, and `Tables.find(schema, name)` is the table
+  of that name without a qualifier. `LinkResolver.getDialectTable` is `getTableIdentifier`.
+
 - Boolean literals `TRUE` and `FALSE` in KQL and IQL (`Expression.getBool`). They are typed BOOLEAN and
   written the way the other operand stores a boolean: 1/0 or 'Y'/'N' against an encoded column
   (`BooleanEncodings`), the keywords where the engine has them, 1/0 on SQL Server, SQLite and Oracle

@@ -18,7 +18,7 @@ Top-level container for a database schema.
 | `label` | `String` | Human-readable label |
 | `comment` | `String` | Short comment |
 | `description` | `String` | Long description |
-| `schemaPrefix` | `String` | Optional. The database schema the tables live in; the renderer writes it in front of every base table (`sales.customers`), never in front of a block. One name, not a path. Left out of the JSON when unset. |
+| `schemaPrefix` | `String` | Optional. The database schema the tables live in; the renderer writes it in front of every base table (`sales.customers`), never in front of a block. One name, not a path: the default for a table with no `qualifier` of its own. Left out of the JSON when unset. |
 | `tables` | `List<Table>` | All tables in the schema |
 | `relations` | `List<Relation>` | Foreign-key relations between tables |
 
@@ -27,7 +27,8 @@ A single database table.
 
 | Field | Type | Description |
 |---|---|---|
-| `name` | `String` | Table name |
+| `name` | `String` | The table's name in the database, unqualified. With a `qualifier` it is not the whole identity -- see below. |
+| `qualifier` | `List<String>` | Optional. The names in front of the table, outermost first (`["db", "schema"]`), each one exact stored name; a dot inside a part is part of the name. Absent: the table takes the schema's `schemaPrefix`. Empty: none. Which table is meant is a `TableIdentifier` (qualifier and name), made by `Tables.identifier(table)`; a table without a qualifier of its own is identified by its name, so a catalog without qualifiers is unchanged. The `schemaPrefix` is not part of it. Relations (`startQualifier`, `endQualifier`) and entities (`tableQualifier`) name their table the same way, next to the bare `startTable`, `endTable` and `table`. Two tables with one identifier are refused when the catalog loads. A dialect refuses more parts than it writes (`SqlDialect.maxQualifierParts`: Oracle, MariaDB and SQLite one, the others two). |
 | `label` | `String` | Human-readable label |
 | `comment` | `String` | Short comment |
 | `description` | `String` | Long description |
@@ -71,8 +72,10 @@ A foreign-key relationship between two tables.
 | `name` | `String` | Relation name |
 | `comment` | `String` | Short comment |
 | `description` | `String` | Long description |
-| `startTable` | `String` | Source table |
-| `endTable` | `String` | Target table |
+| `startTable` | `String` | Source table, its bare name |
+| `startQualifier` | `List<String>` | Optional. The own qualifier of the source table, as `Table.qualifier` says it; absent for a table with none |
+| `endTable` | `String` | Target table, its bare name |
+| `endQualifier` | `List<String>` | Optional. The own qualifier of the target table |
 | `symmetric` | `boolean` | Whether the relation is navigable in both directions |
 | `startColumns` | `List<String>` | Foreign key columns on the source side |
 | `endColumns` | `List<String>` | Referenced columns on the target side |
@@ -91,7 +94,8 @@ Top-level container for a domain model.
 |---|---|---|
 | `name` | `String` | Model identifier |
 | `label` | `String` | Human-readable label |
-| `table` | `String` | Default backing table |
+| `table` | `String` | Default backing table, its bare name |
+| `tableQualifier` | `List<String>` | Optional. The own qualifier of the backing table |
 | `comment` | `String` | Short comment |
 | `description` | `String` | Long description |
 | `entities` | `List<Entity>` | All entities in the model |

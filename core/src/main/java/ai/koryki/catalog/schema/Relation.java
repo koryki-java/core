@@ -26,6 +26,8 @@ public class Relation {
     private String description;
     private String startTable;
     private String endTable;
+    private List<String> startQualifier;
+    private List<String> endQualifier;
     private boolean symmetric;
 
     private List<String> startColumns;
@@ -92,6 +94,27 @@ public class Relation {
 
     public void setEndTable(String endTable) {
         this.endTable = endTable;
+    }
+
+    /**
+     * The own qualifier of the start table, as {@code Table.qualifier} says it; null for a table
+     * with none. {@link #getStartTable} is its bare name.
+     */
+    public List<String> getStartQualifier() {
+        return startQualifier;
+    }
+
+    public void setStartQualifier(List<String> startQualifier) {
+        this.startQualifier = startQualifier == null ? null : new ArrayList<>(startQualifier);
+    }
+
+    /** The own qualifier of the end table; see {@link #getStartQualifier}. */
+    public List<String> getEndQualifier() {
+        return endQualifier;
+    }
+
+    public void setEndQualifier(List<String> endQualifier) {
+        this.endQualifier = endQualifier == null ? null : new ArrayList<>(endQualifier);
     }
 
     public List<String> getStartColumns() {

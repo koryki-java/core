@@ -18,6 +18,7 @@ package ai.koryki.catalog;
 
 import ai.koryki.catalog.schema.Relation;
 import ai.koryki.catalog.schema.Schema;
+import ai.koryki.catalog.schema.TableIdentifier;
 import java.util.List;
 
 /** What can be asked of a {@link Schema}. */
@@ -27,17 +28,21 @@ public final class Schemas {
 
     /** The relations from one table to another, by name of the foreign key when it is given. */
     public static List<Relation> linkRelations(
-            Schema schema, String startTable, String endTable, String foreignKey) {
+            Schema schema,
+            TableIdentifier startTable,
+            TableIdentifier endTable,
+            String foreignKey) {
         return schema.getRelations().stream()
                 .filter(
                         r ->
-                                r.getStartTable().equals(startTable)
-                                        && r.getEndTable().equals(endTable)
+                                Tables.startIdentifier(r).equals(startTable)
+                                        && Tables.endIdentifier(r).equals(endTable)
                                         && (foreignKey == null || r.getName().equals(foreignKey)))
                 .toList();
     }
 
-    public static List<Relation> linkRelations(Schema schema, String startTable, String endTable) {
+    public static List<Relation> linkRelations(
+            Schema schema, TableIdentifier startTable, TableIdentifier endTable) {
         return linkRelations(schema, startTable, endTable, null);
     }
 }

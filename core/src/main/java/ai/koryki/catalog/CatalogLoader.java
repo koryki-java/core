@@ -128,6 +128,7 @@ public class CatalogLoader {
      */
     private static Schema checked(Schema schema) {
         new ConceptResolver(schema).check(new TypeDescriptorParser() {});
+        TableNames.check(schema);
         checkRelations(schema);
         return schema;
     }
@@ -156,8 +157,8 @@ public class CatalogLoader {
             } catch (IllegalArgumentException e) {
                 throw new KorykiaiException(where + e.getMessage());
             }
-            Table start = schema.getTable(r.getStartTable()).orElse(null);
-            Table end = schema.getTable(r.getEndTable()).orElse(null);
+            Table start = Tables.find(schema, Tables.startIdentifier(r)).orElse(null);
+            Table end = Tables.find(schema, Tables.endIdentifier(r)).orElse(null);
             if (start == null || end == null) {
                 throw new KorykiaiException(where + "unknown start or end table");
             }
