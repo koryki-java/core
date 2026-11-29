@@ -68,6 +68,11 @@ public class SnowflakeDialect implements SqlDialect {
     }
 
     @Override
+    public String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "DATEADD(MINUTE, " + minutes + ", " + timestampSql + ")";
+    }
+
+    @Override
     public String zoneShiftTimestamp(String valueSql, String fromZoneSql, String toZoneSql) {
         return "CONVERT_TIMEZONE(" + fromZoneSql + ", " + toZoneSql + ", " + valueSql + ")";
     }

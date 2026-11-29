@@ -452,6 +452,44 @@ public abstract class ModelZoneContract {
         }
     }
 
+    /**
+     * The repeated stretch of any zone is read as its first occurrence, whatever its length and
+     * wherever it falls: an hour in New York, Berlin, Dublin and Sydney (April, southern
+     * hemisphere), half an hour on Lord Howe Island. Engines pick the later occurrence or the
+     * earlier one by themselves, and differ on Lord Howe too.
+     */
+    @Test
+    public void aRepeatedStretchIsItsFirstOccurrenceInEveryZone() throws IOException {
+        String[][] cases = {
+            {"America/New_York", "2024-11-03T01:30:00"},
+            {"Europe/Berlin", "2024-10-27T02:30:00"},
+            {"Europe/Dublin", "2024-10-27T01:30:00"},
+            {"Australia/Sydney", "2024-04-07T02:30:00"},
+            {"Australia/Lord_Howe", "2024-04-07T01:45:00"},
+            {"Australia/Lord_Howe", "2024-04-07T01:15:00"}, // once only: before the repeat
+            {"Asia/Kolkata", "2024-07-01T12:00:00"}, // no daylight saving time at all
+        };
+        for (String[] c : cases) {
+            LocalDateTime wall = LocalDateTime.parse(c[1]);
+            LocalDateTime expected =
+                    wall.atZone(ZoneId.of(c[0]))
+                            .withEarlierOffsetAtOverlap()
+                            .withZoneSameInstant(UTC)
+                            .toLocalDateTime();
+            assertEquals(
+                    expected,
+                    wallClock(
+                            cell(
+                                    UTC,
+                                    "FIND check_temporal c FILTER c.nr = 1 FETCH to_utc(\""
+                                            + c[1].replace('T', ' ')
+                                            + "\", '"
+                                            + c[0]
+                                            + "') x")),
+                    c[1] + " in " + c[0]);
+        }
+    }
+
     // ------------------------------------------------------------------ differences
 
     /**

@@ -132,6 +132,7 @@ public class MssqlDialect implements SqlDialect {
                     java.util.Map.entry("Asia/Tehran", "Iran Standard Time"),
                     java.util.Map.entry("Asia/Riyadh", "Arab Standard Time"),
                     java.util.Map.entry("Asia/Taipei", "Taipei Standard Time"),
+                    java.util.Map.entry("Australia/Lord_Howe", "Lord Howe Standard Time"),
                     java.util.Map.entry("Australia/Sydney", "AUS Eastern Standard Time"),
                     java.util.Map.entry("Australia/Melbourne", "AUS Eastern Standard Time"),
                     java.util.Map.entry("Australia/Brisbane", "E. Australia Standard Time"),
@@ -331,6 +332,11 @@ public class MssqlDialect implements SqlDialect {
     @Override
     public String timestampPlusHours(String timestampSql, int hours) {
         return "DATEADD(HOUR, " + hours + ", " + timestampSql + ")";
+    }
+
+    @Override
+    public String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "DATEADD(MINUTE, " + minutes + ", " + timestampSql + ")";
     }
 
     /**

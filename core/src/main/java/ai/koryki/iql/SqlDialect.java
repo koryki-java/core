@@ -947,6 +947,44 @@ public interface SqlDialect {
     }
 
     /**
+     * A naive TIMESTAMP moved by {@code minutes} (negative: back): whole hours as {@link
+     * #timestampPlusHours}, anything else (Lord Howe Island's change is 30 minutes) as {@link
+     * #timestampPlusPartialHour}.
+     */
+    default String timestampPlusMinutes(String timestampSql, int minutes) {
+        return minutes % 60 == 0
+                ? timestampPlusHours(timestampSql, minutes / 60)
+                : timestampPlusPartialHour(timestampSql, minutes);
+    }
+
+    /** A timestamp moved by a number of minutes that is not a whole number of hours. */
+    default String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "("
+                + timestampSql
+                + (minutes < 0 ? " - " : " + ")
+                + "INTERVAL '"
+                + Math.abs(minutes)
+                + " minute')";
+    }
+
+    /**
+     * How long the clocks of {@code zone} repeat a stretch of time when they go back, in minutes:
+     * the largest fall-back among its recurring rules, or 0 for a zone that never goes back (no
+     * daylight saving time, or one whose rules only put the clocks forward).
+     */
+    static int repeatedMinutes(java.time.ZoneId zone) {
+        int minutes = 0;
+        for (java.time.zone.ZoneOffsetTransitionRule rule : zone.getRules().getTransitionRules()) {
+            int back =
+                    (rule.getOffsetBefore().getTotalSeconds()
+                                    - rule.getOffsetAfter().getTotalSeconds())
+                            / 60;
+            minutes = Math.max(minutes, back);
+        }
+        return minutes;
+    }
+
+    /**
      * A wall-clock value in zone {@code from} → the wall-clock of the same instant in zone {@code
      * to}, with one rule for the hour a DST change repeats.
      *
@@ -955,9 +993,9 @@ public interface SqlDialect {
      * and Oracle take the later (standard time), MariaDB the earlier, Trino either, by zone. So
      * the value is read as its <em>first</em> occurrence, the daylight-saving side, as {@code
      * java.time} reads it ({@code LocalDateTime.atZone}): the native conversion is made, and when
-     * the instant an hour before it has the same wall-clock in {@code from}, that earlier instant
-     * is taken. A value that occurs once is unaffected. Only zones with recurring DST rules pay
-     * for the check, and it assumes the change is one hour.
+     * the instant one repeated stretch before it (an hour, or 30 minutes on Lord Howe Island, from
+     * the zone's own rules) has the same wall-clock in {@code from}, that earlier instant is
+     * taken. A value that occurs once is unaffected. Only zones that go back pay for the check.
      *
      * <p>A wall-clock value that does not occur at all (02:30 on the night the clocks go forward)
      * is not data any zone-aware system writes, and stays the engine's own reading: DuckDB,
@@ -981,12 +1019,13 @@ public interface SqlDialect {
 
     private String shiftWallClock(
             String valueSql, java.time.ZoneId from, String fromSql, String toSql, boolean toUtc) {
-        if (from == null || from.getRules().getTransitionRules().isEmpty()) {
+        int repeated = from == null ? 0 : repeatedMinutes(from);
+        if (repeated == 0) {
             return zoneShiftTimestamp(valueSql, fromSql, toSql);
         }
         String utcSql = zoneNameSql(java.time.ZoneId.of("UTC"));
         String utc = zoneShiftTimestamp(valueSql, fromSql, utcSql);
-        String earlier = timestampPlusHours(utc, -1);
+        String earlier = timestampPlusMinutes(utc, -repeated);
         String chosen =
                 "(CASE WHEN "
                         + zoneShiftTimestamp(earlier, utcSql, fromSql)

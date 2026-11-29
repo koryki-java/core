@@ -13,16 +13,15 @@ All notable changes to this project are documented here.
   `TIMESTAMP_WALLCLOCK` column, a calendar result) is unchanged: a wall-clock difference in the model zone.
 - **The doubled hour of a wall-clock in a named zone is read as its first occurrence on every dialect.**
   `ts_new_york = 2024-11-03 01:30` is `05:30Z`. The engines' own conversions disagree (DuckDB, PostgreSQL and
-  Oracle take the later occurrence, MariaDB and Trino the earlier), so the conversion is made natively, made
-  again an hour earlier, and the earlier instant is kept when it comes back to the same wall-clock. This
-  applies to `TIMESTAMP_WALLCLOCK` columns and to `to_utc`, and only for a zone with daylight saving time and
-  a one-hour shift; a column declared in the model zone itself is not converted at all. The SQL for such a
+  Oracle take the later occurrence, MariaDB, Trino and Snowflake the earlier), so the conversion is made natively, made
+  again one repeat earlier (an hour, or 30 minutes on Lord Howe Island, from the zone's rules), and the earlier instant is kept when it comes back to the same wall-clock. This
+  applies to `TIMESTAMP_WALLCLOCK` columns and to `to_utc`, and only for a zone that goes back; a column declared in the model zone itself is not converted at all. The SQL for such a
   column is a `CASE` that repeats the conversion, several times as long as before. The nonexistent
   spring-forward hour is still the engine's own (three different answers among the five engines measured, one
   of them ORA-01878).
 - For dialect authors: `SqlDialect.wallClockToModelZone` is no longer overridden by the dialects; the default
   converts through the new `shiftWallClock`, which uses `zoneShiftTimestamp`, `zoneNameSql` and
-  `timestampPlusHours` (all with defaults). `wallClockToInstant` is a new hook for an engine that reads a
+  `timestampPlusHours` and `timestampPlusPartialHour` (all with defaults). `wallClockToInstant` is a new hook for an engine that reads a
   wall-clock next to an instant in its own zone (SQL Server).
 
 ### Fixed

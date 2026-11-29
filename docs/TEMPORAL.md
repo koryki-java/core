@@ -540,9 +540,10 @@ one doubled hour per year in a zone with DST.
   each one has: DuckDB, PostgreSQL and Oracle take the later occurrence (`06:30Z`),
   MariaDB, Trino and Snowflake the earlier — so the dialects convert natively, convert the
   result an hour earlier back, and keep the earlier instant when it lands on the same
-  wall-clock. The rule is written for a shift of one hour; the one zone with
-  another (Lord Howe Island, 30 minutes) keeps the engine's own choice, as does a zone
-  without daylight saving time, which gets no extra SQL at all. A column declared in
+  wall-clock. The length of the repeat is taken from the zone's own rules, so Lord Howe Island's
+  30 minutes work like New York's hour (measured natively there, DuckDB, PostgreSQL and Trino
+  took the later occurrence and MariaDB the earlier). A zone that never goes back gets no extra SQL
+  at all. A column declared in
   the model zone itself is not converted and needs none of this.
 * **The nonexistent hour (spring-forward)** is not repaired. `2024-03-10 02:30` in
   New York does not exist, and the engines answer differently: DuckDB,

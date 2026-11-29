@@ -82,6 +82,16 @@ public class TrinoDialect implements SqlDialect {
     }
 
     @Override
+    public String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "("
+                + timestampSql
+                + (minutes < 0 ? " - " : " + ")
+                + "INTERVAL '"
+                + Math.abs(minutes)
+                + "' MINUTE)";
+    }
+
+    @Override
     public String zoneShiftTimestamp(String valueSql, String fromZoneSql, String toZoneSql) {
         return "CAST(with_timezone("
                 + valueSql
