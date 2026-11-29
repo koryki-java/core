@@ -490,6 +490,42 @@ public abstract class ModelZoneContract {
         }
     }
 
+    /**
+     * A wall-clock in the stretch a zone skips when its clocks go forward is no instant. It is read
+     * as {@code java.time} reads it: shifted forward by the length of the skip, so 02:30 on the
+     * night New York goes from 02:00 to 03:00 is 03:30 daylight time. Engines on their own do
+     * three different things (shift it, move it to the instant of the change, refuse it).
+     */
+    @Test
+    public void aSkippedStretchIsShiftedForwardInEveryZone() throws IOException {
+        String[][] cases = {
+            {"America/New_York", "2024-03-10T02:30:00"},
+            {"Europe/Berlin", "2024-03-31T02:30:00"},
+            {"Australia/Sydney", "2024-10-06T02:30:00"},
+            {"Australia/Lord_Howe", "2024-10-06T02:15:00"}, // a 30 minute skip
+            {"America/New_York", "2024-03-10T01:59:00"}, // just before the skip: unchanged
+            {"America/New_York", "2024-03-10T03:00:00"}, // just after it: unchanged
+        };
+        for (String[] c : cases) {
+            LocalDateTime wall = LocalDateTime.parse(c[1]);
+            LocalDateTime expected =
+                    wall.atZone(ZoneId.of(c[0]))
+                            .withZoneSameInstant(UTC)
+                            .toLocalDateTime();
+            assertEquals(
+                    expected,
+                    wallClock(
+                            cell(
+                                    UTC,
+                                    "FIND check_temporal c FILTER c.nr = 1 FETCH to_utc(\""
+                                            + c[1].replace('T', ' ')
+                                            + "\", '"
+                                            + c[0]
+                                            + "') x")),
+                    c[1] + " in " + c[0]);
+        }
+    }
+
     // ------------------------------------------------------------------ differences
 
     /**

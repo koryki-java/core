@@ -545,14 +545,16 @@ one doubled hour per year in a zone with DST.
   took the later occurrence and MariaDB the earlier). A zone that never goes back gets no extra SQL
   at all. A column declared in
   the model zone itself is not converted and needs none of this.
-* **The nonexistent hour (spring-forward)** is not repaired. `2024-03-10 02:30` in
-  New York does not exist, and the engines answer differently: DuckDB,
-  PostgreSQL, Trino and Snowflake read it as `07:30Z` (`03:30` daylight time), MariaDB moves it
-  to the end of the gap (`07:00Z`), and Oracle refuses it with ORA-01878. Such a
-  value is bad data; it is **not portable**, and the query that reads it fails or
-  shifts by the engine's rule.
+* **The nonexistent hour (spring-forward)** is shifted forward by the length of the skip, as
+  `java.time` does: `2024-03-10 02:30` in New York is `03:30` daylight time, `07:30Z`. The
+  engines on their own do three different things — DuckDB, PostgreSQL, SQL Server, Snowflake and Trino
+  shift it, MariaDB moves it to the instant of the change (`07:00Z`), and Oracle refuses it with
+  ORA-01878 — so MariaDB reads such a value an interval of the skip earlier, where it exists, and adds
+  the skip, and Oracle finds the instant from the zone's offsets a day before and after the value
+  without ever asking Oracle to read the nonexistent wall-clock. The length comes from the zone's rules
+  (30 minutes on Lord Howe Island).
 
-The first rule costs SQL: a declared wall-clock column is written as a `CASE` that
+Both rules cost SQL: a declared wall-clock column is written as a `CASE` that
 repeats the conversion, so the statement for a `TIMESTAMP_WALLCLOCK` column is several
 times longer than the plain conversion. It is what makes the overlap hour portable, and
 it appears only for a zone that has one.

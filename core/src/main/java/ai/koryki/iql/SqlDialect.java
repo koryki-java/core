@@ -1017,14 +1017,50 @@ public interface SqlDialect {
                 to != null && isUtc(to));
     }
 
+    /**
+     * How far the clocks of {@code zone} jump forward when they go forward, in minutes: the
+     * largest spring-forward among its recurring rules, or 0 for a zone that never does.
+     */
+    static int skippedMinutes(java.time.ZoneId zone) {
+        int minutes = 0;
+        for (java.time.zone.ZoneOffsetTransitionRule rule : zone.getRules().getTransitionRules()) {
+            int forward =
+                    (rule.getOffsetAfter().getTotalSeconds()
+                                    - rule.getOffsetBefore().getTotalSeconds())
+                            / 60;
+            minutes = Math.max(minutes, forward);
+        }
+        return minutes;
+    }
+
+    /**
+     * A wall-clock value in zone {@code from} → the naive UTC timestamp of its instant, for a zone
+     * that skips time when the clocks go forward. A value in the skipped stretch (02:30 on the
+     * night New York goes from 02:00 to 03:00) is no instant; it is read as {@code java.time}
+     * reads it ({@code LocalDateTime.atZone}): shifted forward by the length of the skip, so
+     * 02:30 is 03:30 daylight time. DuckDB, PostgreSQL, SQL Server, Snowflake and Trino do that
+     * natively, which is why the default is the native conversion; MariaDB (the instant of the
+     * change) and Oracle (an error) override it.
+     *
+     * @param zone the zone, or {@code null} when only its SQL literal is known
+     */
+    default String wallClockToUtc(
+            String valueSql, java.time.ZoneId zone, String fromSql, String utcSql) {
+        return zoneShiftTimestamp(valueSql, fromSql, utcSql);
+    }
+
     private String shiftWallClock(
             String valueSql, java.time.ZoneId from, String fromSql, String toSql, boolean toUtc) {
         int repeated = from == null ? 0 : repeatedMinutes(from);
-        if (repeated == 0) {
+        int skipped = from == null ? 0 : skippedMinutes(from);
+        if (repeated == 0 && skipped == 0) {
             return zoneShiftTimestamp(valueSql, fromSql, toSql);
         }
         String utcSql = zoneNameSql(java.time.ZoneId.of("UTC"));
-        String utc = zoneShiftTimestamp(valueSql, fromSql, utcSql);
+        String utc = wallClockToUtc(valueSql, from, fromSql, utcSql);
+        if (repeated == 0) {
+            return toUtc ? utc : zoneShiftTimestamp(utc, utcSql, toSql);
+        }
         String earlier = timestampPlusMinutes(utc, -repeated);
         String chosen =
                 "(CASE WHEN "

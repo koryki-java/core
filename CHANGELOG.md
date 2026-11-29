@@ -17,8 +17,10 @@ All notable changes to this project are documented here.
   again one repeat earlier (an hour, or 30 minutes on Lord Howe Island, from the zone's rules), and the earlier instant is kept when it comes back to the same wall-clock. This
   applies to `TIMESTAMP_WALLCLOCK` columns and to `to_utc`, and only for a zone that goes back; a column declared in the model zone itself is not converted at all. The SQL for such a
   column is a `CASE` that repeats the conversion, several times as long as before. The nonexistent
-  spring-forward hour is still the engine's own (three different answers among the five engines measured, one
-  of them ORA-01878).
+  spring-forward hour (`02:30` on the night New York goes forward) is shifted forward by the length of the skip on
+  every dialect, as `java.time` does (`07:30Z`). DuckDB, PostgreSQL, SQL Server, Snowflake and Trino did that
+  already; MariaDB moved it to the instant of the change and Oracle refused it with ORA-01878, and now compute it
+  (`SqlDialect.wallClockToUtc`).
 - For dialect authors: `SqlDialect.wallClockToModelZone` is no longer overridden by the dialects; the default
   converts through the new `shiftWallClock`, which uses `zoneShiftTimestamp`, `zoneNameSql` and
   `timestampPlusHours` and `timestampPlusPartialHour` (all with defaults). `wallClockToInstant` is a new hook for an engine that reads a

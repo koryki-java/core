@@ -237,6 +237,34 @@ public class MariadbDialect implements SqlDialect {
     }
 
     /** UTC as an offset, which needs no time-zone tables; a named zone needs them loaded. */
+    /**
+     * MariaDB moves a value in the skipped stretch to the instant of the change (02:30 on the
+     * night New York goes forward is 03:00 daylight time). It is recognisable by not coming back
+     * to the same wall-clock; the value is then read an interval of the skip earlier, where it
+     * exists, and the skip added to the instant.
+     */
+    @Override
+    public String wallClockToUtc(
+            String valueSql, java.time.ZoneId zone, String fromSql, String utcSql) {
+        String native_ = zoneShiftTimestamp(valueSql, fromSql, utcSql);
+        int skipped = zone == null ? 0 : SqlDialect.skippedMinutes(zone);
+        if (skipped == 0) {
+            return native_;
+        }
+        String before = timestampPlusPartialHour("" + SqlDialect.atomic(valueSql), -skipped);
+        String shifted =
+                timestampPlusPartialHour(zoneShiftTimestamp(before, fromSql, utcSql), skipped);
+        return "(CASE WHEN "
+                + zoneShiftTimestamp(native_, utcSql, fromSql)
+                + " = "
+                + SqlDialect.atomic(valueSql)
+                + " THEN "
+                + native_
+                + " ELSE "
+                + shifted
+                + " END)";
+    }
+
     @Override
     public String zoneNameSql(java.time.ZoneId zone) {
         return SqlDialect.isUtc(zone) ? "'+00:00'" : "'" + zone.getId() + "'";

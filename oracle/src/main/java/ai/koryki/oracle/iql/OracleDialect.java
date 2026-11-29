@@ -190,6 +190,61 @@ public class OracleDialect implements SqlDialect {
                 + "' MINUTE)";
     }
 
+    /**
+     * Oracle refuses a value in the skipped stretch ({@code ORA-01878}), and a CASE cannot catch
+     * that, so the instant is found without asking Oracle to read the wall-clock in the zone: the
+     * zone's offset a day before and a day after the value (taken as a UTC instant, which is
+     * always convertible) gives two candidate instants, and the first whose wall-clock comes back
+     * as the value is the instant. The offset from before the change wins when both do (the
+     * repeated hour: its first occurrence) and when neither does (the skipped stretch: shifted
+     * forward, as {@code java.time} does).
+     */
+    @Override
+    public String wallClockToUtc(
+            String valueSql, java.time.ZoneId zone, String fromSql, String utcSql) {
+        if (zone == null
+                || (SqlDialect.skippedMinutes(zone) == 0 && SqlDialect.repeatedMinutes(zone) == 0)) {
+            return zoneShiftTimestamp(valueSql, fromSql, utcSql);
+        }
+        String v = "CAST(" + valueSql + " AS TIMESTAMP)";
+        String before = candidate(v, "- INTERVAL '1' DAY", fromSql);
+        String after = candidate(v, "+ INTERVAL '1' DAY", fromSql);
+        return "(CASE WHEN "
+                + zoneShiftTimestamp(before, utcSql, fromSql)
+                + " = "
+                + v
+                + " THEN "
+                + before
+                + " WHEN "
+                + zoneShiftTimestamp(after, utcSql, fromSql)
+                + " = "
+                + v
+                + " THEN "
+                + after
+                + " ELSE "
+                + before
+                + " END)";
+    }
+
+    /** {@code v} minus the zone's offset at the instant {@code v ± 1 day}, read as UTC. */
+    private static String candidate(String v, String dayShift, String zoneSql) {
+        String at =
+                "(FROM_TZ(("
+                        + v
+                        + " "
+                        + dayShift
+                        + "), 'UTC') AT TIME ZONE "
+                        + zoneSql
+                        + ")";
+        return "("
+                + v
+                + " - NUMTODSINTERVAL(EXTRACT(TIMEZONE_HOUR FROM "
+                + at
+                + ") * 60 + EXTRACT(TIMEZONE_MINUTE FROM "
+                + at
+                + "), 'MINUTE'))";
+    }
+
     @Override
     public String zoneShiftTimestamp(String valueSql, String fromZoneSql, String toZoneSql) {
         return "CAST(FROM_TZ(CAST("
