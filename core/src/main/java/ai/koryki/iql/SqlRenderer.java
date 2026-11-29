@@ -66,6 +66,15 @@ public interface SqlRenderer {
     FunctionRenderer getFunctionRenderer();
 
     /**
+     * The model zone this renderer transpiles for (docs/TEMPORAL.md), or {@code null} if it has
+     * none. {@code EngineBuilder} compares it with the database's own so that the two can never
+     * disagree about what a wall-clock value means.
+     */
+    default java.time.ZoneId getModelZone() {
+        return null;
+    }
+
+    /**
      * The dialect this renderer emits for, or {@code null} if it has none (renderers that are not
      * bound to a target). The analysis stage asks for it to run the dialect's own validators, so a
      * construct the target cannot express is rejected before the SQL is ever sent.

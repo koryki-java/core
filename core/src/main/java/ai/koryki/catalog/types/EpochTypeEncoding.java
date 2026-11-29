@@ -38,10 +38,28 @@ public final class EpochTypeEncoding implements TypeEncoding {
 
     public EpochTypeEncoding(ChronoUnit unit) {
         this.unit = Objects.requireNonNull(unit);
+        if (unit != ChronoUnit.SECONDS
+                && unit != ChronoUnit.MILLIS
+                && unit != ChronoUnit.MICROS
+                && unit != ChronoUnit.NANOS) {
+            // any other unit used to be accepted and then silently read as SECONDS, so a
+            // misspelling ("EPOCH:DAYS") shifted every value by a factor instead of failing
+            throw new IllegalArgumentException(
+                    "EPOCH unit must be SECONDS, MILLIS, MICROS or NANOS, not " + unit.name());
+        }
     }
 
     public static EpochTypeEncoding parse(String name) {
-        return new EpochTypeEncoding(ChronoUnit.valueOf(name.substring(PREFIX.length())));
+        String unit = name.substring(PREFIX.length());
+        try {
+            return new EpochTypeEncoding(ChronoUnit.valueOf(unit));
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage() != null && e.getMessage().startsWith("EPOCH unit")) {
+                throw e;
+            }
+            throw new IllegalArgumentException(
+                    "EPOCH unit must be SECONDS, MILLIS, MICROS or NANOS, not " + unit);
+        }
     }
 
     public ChronoUnit getUnit() {

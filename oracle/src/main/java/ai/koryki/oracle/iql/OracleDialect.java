@@ -162,14 +162,25 @@ public class OracleDialect implements SqlDialect {
         String model = "'" + modelZone.getId() + "'";
         String shifted =
                 "FROM_TZ(CAST(" + columnSql + " AS TIMESTAMP), " + decl + ") AT TIME ZONE " + model;
-        if (CoreTypeFamily.DATE.equals(enc.family())) {
-            // Oracle DATE carries a time-of-day, and CAST(<tstz> AS DATE) keeps the converted clock
-            // time
-            // (NY-midnight surfaces as 04:00 UTC); TRUNC drops it so a wall-clock DATE is a pure
-            // calendar day.
-            return "TRUNC(CAST(" + shifted + " AS DATE))";
-        }
         return "CAST(" + shifted + " AS TIMESTAMP)";
+    }
+
+    /**
+     * {@code AT TIME ZONE} re-expresses a {@code TIMESTAMP WITH TIME ZONE} in the zone; the cast to
+     * a plain {@code TIMESTAMP} then drops the zone and keeps the wall-clock.
+     */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "CAST((" + instantSql + " AT TIME ZONE '" + zone.getId() + "') AS TIMESTAMP)";
+    }
+
+    /**
+     * Oracle's {@code DATE} carries a time of day; {@code TRUNC} of the model-zone wall-clock is
+     * the calendar day, as a DATE.
+     */
+    @Override
+    public String currentDate(java.time.ZoneId zone) {
+        return "TRUNC(" + instantToWallClock(currentInstant(true), zone) + ")";
     }
 
     @Override
@@ -1586,7 +1597,7 @@ public class OracleDialect implements SqlDialect {
         }
         // EPOCH timestamp ± duration: materialize to a TIMESTAMP first (epoch-day stays inside
         // expand*)
-        leftSql = materializeEpochTimestampLeft(leftSql, leftType);
+        leftSql = materializeInstantLeft(leftSql, leftType, renderer.getModelZone());
         return expandOracleArithmetic(renderer, operator, leftSql, leftType, right, indent);
     }
 

@@ -66,15 +66,6 @@ public class TrinoDialect implements SqlDialect {
             String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
         String decl = "'" + enc.getZone().getId() + "'";
         String model = "'" + modelZone.getId() + "'";
-        if (CoreTypeFamily.DATE.equals(enc.family())) {
-            return "CAST(with_timezone(CAST("
-                    + columnSql
-                    + " AS TIMESTAMP), "
-                    + decl
-                    + ") AT TIME ZONE "
-                    + model
-                    + " AS DATE)";
-        }
         return "CAST(with_timezone("
                 + columnSql
                 + ", "
@@ -82,6 +73,19 @@ public class TrinoDialect implements SqlDialect {
                 + ") AT TIME ZONE "
                 + model
                 + " AS TIMESTAMP)";
+    }
+
+    /**
+     * {@code AT TIME ZONE} re-expresses a {@code timestamp with time zone} in the zone; the cast to
+     * {@code timestamp} drops the zone and keeps the wall-clock.
+     */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "CAST("
+                + SqlDialect.atomic(instantSql)
+                + " AT TIME ZONE '"
+                + zone.getId()
+                + "' AS TIMESTAMP)";
     }
 
     @Override
@@ -652,7 +656,7 @@ public class TrinoDialect implements SqlDialect {
                 && CoreTypeEncoding.DATE_FROM_EPOCH_DAY.equals(leftType.getTypeEncoding())) {
             leftSql = "date_add('day', " + leftSql + ", DATE '1970-01-01')";
         }
-        leftSql = materializeEpochTimestampLeft(leftSql, leftType);
+        leftSql = materializeInstantLeft(leftSql, leftType, renderer.getModelZone());
         Duration dur = right.getDuration();
         if (dur != null) {
             // Trino refuses to add a clock interval (hour/minute/second) to a DATE — promote the
@@ -695,6 +699,25 @@ public class TrinoDialect implements SqlDialect {
     @Override
     public String epochToTimestamp(String expr, java.time.temporal.ChronoUnit unit) {
         return "CAST(from_unixtime(" + SqlDialect.secondsFromEpoch(expr, unit) + ") AS TIMESTAMP)";
+    }
+
+    /**
+     * {@code from_unixtime} gives the instant in the <em>session</em> zone, so {@link
+     * #epochToTimestamp} is a UTC wall-clock only while the session is UTC. For another model zone
+     * the zone is named, which is the wall-clock there whatever the session says; the default's
+     * shift from UTC would count the zone twice.
+     */
+    @Override
+    public String epochToWallClock(
+            String expr, java.time.temporal.ChronoUnit unit, java.time.ZoneId zone) {
+        if (SqlDialect.isUtc(zone)) {
+            return epochToTimestamp(expr, unit);
+        }
+        return "CAST(from_unixtime("
+                + SqlDialect.secondsFromEpoch(expr, unit)
+                + ", '"
+                + zone.getId()
+                + "') AS TIMESTAMP)";
     }
 
     /**

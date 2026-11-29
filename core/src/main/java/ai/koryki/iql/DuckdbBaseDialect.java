@@ -67,13 +67,18 @@ public class DuckdbBaseDialect implements SqlDialect {
      * Wall-clock(zone) → model zone. DuckDB's two-arg {@code AT TIME ZONE} flips between a naive
      * timestamp and an instant: applying the declared zone reads the naive stored value as an
      * instant, then applying the model zone renders that instant back as a naive model-zone
-     * wall-clock value. A {@code DATE_WALLCLOCK} is converted at start-of-day in the declared zone
-     * and taken back to a date.
+     * wall-clock value.
      */
     @Override
     public String wallClockToModelZone(
             String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
         return SqlDialect.atTimeZoneToModelZone(columnSql, enc, modelZone);
+    }
+
+    /** {@code timezone(zone, timestamptz)} renders an instant as a naive wall-clock in the zone. */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "timezone('" + zone.getId() + "', " + instantSql + ")";
     }
 
     @Override
@@ -174,7 +179,6 @@ public class DuckdbBaseDialect implements SqlDialect {
         // same-named column alias — `SELECT CURRENT_DATE AS current_date` fails to bind — whereas
         // the
         // today() function call is unambiguous.
-        registry.override("today", "today()");
 
         // Uniform-surface translations for functions DuckDB spells differently or lacks.
         // Bare time()/timestamp() parse as the DuckDB type keyword — cast explicitly.

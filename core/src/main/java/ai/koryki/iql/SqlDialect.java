@@ -931,23 +931,12 @@ public interface SqlDialect {
     /**
      * The ANSI {@code AT TIME ZONE} two-step, for engines whose operator flips a naive timestamp to
      * an instant and back (DuckDB, PostgreSQL): read the stored value as declared-zone local, then
-     * render it as model-zone local. A {@code DATE_WALLCLOCK} converts at start-of-day and is taken
-     * back to a date.
+     * render it as model-zone local.
      */
     static String atTimeZoneToModelZone(
             String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String declared = enc.getZone().getId();
-        String model = modelZone.getId();
-        if (CoreTypeFamily.DATE.equals(enc.family())) {
-            return "CAST(((CAST("
-                    + columnSql
-                    + " AS TIMESTAMP) AT TIME ZONE '"
-                    + declared
-                    + "') AT TIME ZONE '"
-                    + model
-                    + "') AS DATE)";
-        }
-        return "((" + columnSql + " AT TIME ZONE '" + declared + "') AT TIME ZONE '" + model + "')";
+        return atTimeZoneShift(
+                columnSql, "'" + enc.getZone().getId() + "'", "'" + modelZone.getId() + "'");
     }
 
     /**
@@ -962,15 +951,96 @@ public interface SqlDialect {
                 "explicit zone conversion (at_zone / to_utc) is not supported by this dialect");
     }
 
-    /** The ANSI {@code AT TIME ZONE} two-step shift, shared by DuckDB and PostgreSQL. */
+    /**
+     * The ANSI {@code AT TIME ZONE} two-step shift, shared by DuckDB and PostgreSQL. The value is
+     * parenthesized unless it is atomic: {@code AT TIME ZONE} binds tighter than {@code +}, so an
+     * unparenthesized {@code a + INTERVAL '1' HOUR AT TIME ZONE ...} shifts only the interval.
+     */
     static String atTimeZoneShift(String valueSql, String fromZoneSql, String toZoneSql) {
         return "(("
-                + valueSql
+                + atomic(valueSql)
                 + " AT TIME ZONE "
                 + fromZoneSql
                 + ") AT TIME ZONE "
                 + toZoneSql
                 + ")";
+    }
+
+    /**
+     * {@code sql}, parenthesized unless it is already one operand: an identifier, a literal, a
+     * function call or something already wrapped in parentheses. A top-level space (outside quotes
+     * and parentheses) is the sign of an operator expression, which a postfix operator such as
+     * {@code AT TIME ZONE} would otherwise bind to only partly.
+     */
+    static String atomic(String sql) {
+        int depth = 0;
+        char quote = 0;
+        for (int i = 0; i < sql.length(); i++) {
+            char c = sql.charAt(i);
+            if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
+                }
+            } else if (c == '\'' || c == '"' || c == '`') {
+                quote = c;
+            } else if (c == '(' || c == '[') {
+                depth++;
+            } else if (c == ')' || c == ']') {
+                depth--;
+            } else if (depth == 0 && Character.isWhitespace(c)) {
+                return "(" + sql + ")";
+            }
+        }
+        return sql;
+    }
+
+    /** Whether {@code zone} is UTC (or a fixed zero offset), the model zone every default uses. */
+    static boolean isUtc(java.time.ZoneId zone) {
+        return zone.normalized().equals(java.time.ZoneOffset.UTC);
+    }
+
+    /**
+     * Rejects a model zone this dialect cannot honour. The default accepts any zone; SQLite, which
+     * ships no time-zone database, accepts UTC only. Called when a renderer or database is built,
+     * so the failure is at configuration time and not in the middle of a query.
+     */
+    default void checkModelZone(java.time.ZoneId zone) {}
+
+    /**
+     * The engine's own expression for the current point in time — a zone-aware value ({@code
+     * CURRENT_TIMESTAMP}, {@code statement_timestamp()}, {@code SYSDATETIMEOFFSET()}, ...), not yet
+     * a wall-clock. {@code statementFixed} asks for the value that is constant over one statement
+     * ({@code now}); {@code false} asks for the clock read at the moment of the call ({@code
+     * clock_now}), which only some engines distinguish.
+     */
+    default String currentInstant(boolean statementFixed) {
+        return "CURRENT_TIMESTAMP";
+    }
+
+    /**
+     * A zone-aware instant expression → the naive TIMESTAMP showing that instant's wall-clock in
+     * {@code zone}. This is the one primitive the model-zone semantics are built from: {@code
+     * now()} and {@code today()} are the current instant read through it, and an {@code INSTANT} or
+     * {@code EPOCH} value is brought to the model zone through it before a calendar operation. The
+     * result carries no zone, so it reads back identically whatever the JVM or session zone is.
+     *
+     * <p>The default rejects: a dialect without named-zone conversion cannot honour a model zone
+     * other than the one its engine already runs in.
+     */
+    default String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        throw new ai.koryki.antlr.KorykiaiException(
+                "converting an instant to a wall-clock in zone "
+                        + zone.getId()
+                        + " is not supported by this dialect");
+    }
+
+    /**
+     * The current date <em>in the model zone</em> — the day {@code today()} is. Built from {@link
+     * #instantToWallClock} so it follows the model zone and not the zone of whatever session
+     * happens to run the query; engines whose date type carries a time of day override.
+     */
+    default String currentDate(java.time.ZoneId zone) {
+        return "CAST(" + instantToWallClock(currentInstant(true), zone) + " AS DATE)";
     }
 
     default String renderEncodedArithmetic(
@@ -989,7 +1059,7 @@ public interface SqlDialect {
         return TimeEncodings.secondsArithmetic(renderer, leftSql, leftType, operator, right, indent)
                 .orElseGet(
                         () ->
-                                materializeTemporalLeft(leftSql, leftType)
+                                materializeTemporalLeft(leftSql, leftType, renderer.getModelZone())
                                         + " "
                                         + operator
                                         + " "
@@ -1003,25 +1073,44 @@ public interface SqlDialect {
      * Dialects that override {@link #renderEncodedArithmetic} call this (or their own equivalent)
      * for the same reason.
      */
-    default String materializeTemporalLeft(String leftSql, TypeDescriptor leftType) {
+    default String materializeTemporalLeft(
+            String leftSql, TypeDescriptor leftType, java.time.ZoneId modelZone) {
         if (leftType != null
                 && CoreTypeEncoding.DATE_FROM_EPOCH_DAY.equals(leftType.getTypeEncoding())) {
             return "(DATE '1970-01-01' + " + leftSql + ")";
         }
-        return materializeEpochTimestampLeft(leftSql, leftType);
+        return materializeInstantLeft(leftSql, leftType, modelZone);
     }
 
     /**
-     * Materialize an {@code EPOCH:<unit>} timestamp column to a TIMESTAMP via {@link
-     * #epochToTimestamp} (else pass through). The dialects that override {@link
-     * #renderEncodedArithmetic} call this for the epoch case — they keep their own
-     * DATE_FROM_EPOCH_DAY handling.
+     * Materialize an {@code INSTANT} or {@code EPOCH:<unit>} timestamp column to the model-zone
+     * TIMESTAMP it denotes, before a duration is applied (else pass through). Calendar arithmetic
+     * on a point in time is arithmetic on its wall-clock in the model zone — {@code + 1d} is the
+     * same time of day on the next date there — and the result is a plain TIMESTAMP, which is what
+     * its type says. The dialects that override {@link #renderEncodedArithmetic} call this for the
+     * instant case; they keep their own DATE_FROM_EPOCH_DAY handling.
      */
-    default String materializeEpochTimestampLeft(String leftSql, TypeDescriptor leftType) {
+    default String materializeInstantLeft(
+            String leftSql, TypeDescriptor leftType, java.time.ZoneId modelZone) {
         if (leftType != null && leftType.getTypeEncoding() instanceof EpochTypeEncoding e) {
-            return epochToTimestamp(leftSql, e.getUnit());
+            return epochToWallClock(leftSql, e.getUnit(), modelZone);
+        }
+        if (leftType != null && CoreTypeEncoding.INSTANT.equals(leftType.getTypeEncoding())) {
+            return instantToWallClock(leftSql, modelZone);
         }
         return leftSql;
+    }
+
+    /**
+     * An epoch count (in {@code unit}) → the naive TIMESTAMP showing that instant's wall-clock in
+     * the model zone. {@link #epochToTimestamp} yields the UTC wall-clock; for any other model zone
+     * that is shifted into the zone, so {@code epoch + 1d}, {@code date(epoch)} and the rest are
+     * calendar operations in the model zone, as they are for an {@code INSTANT} column.
+     */
+    default String epochToWallClock(
+            String expr, java.time.temporal.ChronoUnit unit, java.time.ZoneId zone) {
+        String utc = epochToTimestamp(expr, unit);
+        return isUtc(zone) ? utc : zoneShiftTimestamp(utc, "'UTC'", "'" + zone.getId() + "'");
     }
 
     /**
@@ -1076,14 +1165,16 @@ public interface SqlDialect {
             return null;
         }
         if (isTimestamp(leftType) && isTimestamp(rightType)) {
-            return epochSeconds(leftSql, leftType)
+            java.time.ZoneId zone = renderer.getModelZone();
+            return epochSeconds(leftSql, leftType, zone)
                     + " - "
-                    + epochSeconds(renderer.toSql(right, indent), rightType);
+                    + epochSeconds(renderer.toSql(right, indent), rightType, zone);
         }
         if (isDate(leftType) && isDate(rightType)) {
             return dateDiffDays(
-                    materializeTemporalLeft(leftSql, leftType),
-                    materializeTemporalLeft(renderer.toSql(right, indent), rightType));
+                    materializeTemporalLeft(leftSql, leftType, renderer.getModelZone()),
+                    materializeTemporalLeft(
+                            renderer.toSql(right, indent), rightType, renderer.getModelZone()));
         }
         return null;
     }
@@ -1157,15 +1248,26 @@ public interface SqlDialect {
     }
 
     /**
-     * Reduce a TIMESTAMP-family expression to integer epoch-seconds, honoring its storage encoding
-     * so that a difference is exact regardless of how each operand happens to be stored: an
-     * EPOCH:SECONDS column is already seconds, EPOCH:MILLIS is divided by 1000, and an INSTANT /
-     * wall-clock TIMESTAMP goes through {@code EXTRACT(EPOCH ...)}. Dialects without {@code
-     * EXTRACT(EPOCH ...)} override the timestamp branch via {@link #timestampToEpochSeconds}.
+     * Reduce a TIMESTAMP-family expression to integer seconds, so that a difference is the same
+     * whatever form each operand is stored in: an EPOCH:SECONDS column is already seconds,
+     * EPOCH:MILLIS is divided by 1000, and an INSTANT / naive TIMESTAMP goes through {@code
+     * EXTRACT(EPOCH ...)}. Dialects without {@code EXTRACT(EPOCH ...)} override the timestamp
+     * branch via {@link #timestampToEpochSeconds}.
+     *
+     * <p>The seconds are those of the model-zone <em>wall-clock</em> (docs/TEMPORAL.md: the algebra
+     * has no zone, so {@code −} is the difference of two wall-clock values). In a UTC model zone
+     * the wall-clock and the instant coincide and the stored value is used as it is. In any other
+     * zone an {@code INSTANT} or {@code EPOCH} operand is first brought to its model-zone
+     * wall-clock, so that it and a naive operand ({@code now()}, a model-zone column) are measured
+     * on the same clock — mixing the two would otherwise be wrong by the zone's offset.
      */
-    default String epochSeconds(String expr, TypeDescriptor type) {
+    default String epochSeconds(String expr, TypeDescriptor type, java.time.ZoneId modelZone) {
         var enc = type != null ? type.getTypeEncoding() : null;
         if (enc instanceof EpochTypeEncoding e) {
+            if (!isUtc(modelZone)) {
+                return timestampToEpochSeconds(
+                        epochToWallClock(expr, e.getUnit(), modelZone), false);
+            }
             return switch (e.getUnit()) {
                 case MILLIS -> "(" + expr + " / 1000)";
                 case MICROS -> "(" + expr + " / 1000000)";
@@ -1173,7 +1275,12 @@ public interface SqlDialect {
                 default -> expr; // SECONDS: already epoch-seconds
             };
         }
-        return timestampToEpochSeconds(unwrapOuterParens(expr), isInstant(enc));
+        if (isInstant(enc)) {
+            return isUtc(modelZone)
+                    ? timestampToEpochSeconds(unwrapOuterParens(expr), true)
+                    : timestampToEpochSeconds(instantToWallClock(expr, modelZone), false);
+        }
+        return timestampToEpochSeconds(unwrapOuterParens(expr), false);
     }
 
     // Strip one matching outer layer of parentheses so that function-call wrappers

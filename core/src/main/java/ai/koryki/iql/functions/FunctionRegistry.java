@@ -391,10 +391,19 @@ public class FunctionRegistry implements FunctionRenderer {
         StringBuilder b = new StringBuilder();
         b.append(function.getFunc());
         b.append("(");
+        java.util.function.Supplier<String> arguments =
+                () ->
+                        function.getArguments().stream()
+                                .map(a -> renderer.toSql(a, indent))
+                                .collect(Collectors.joining(", "));
+        // the same epoch handling as FunctionDefinition.render: hour(c.epoch) is the hour of an
+        // instant, so the column reaches the engine as a timestamp and not as its stored integer
+        java.util.List<ai.koryki.iql.query.Expression> temporal =
+                fn != null ? fn.temporalArguments(function) : java.util.List.of();
         b.append(
-                function.getArguments().stream()
-                        .map(a -> renderer.toSql(a, indent))
-                        .collect(Collectors.joining(", ")));
+                temporal.isEmpty()
+                        ? arguments.get()
+                        : renderer.withModelZoneArguments(temporal, arguments));
         b.append(")");
         b.append(
                 fn != null

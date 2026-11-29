@@ -18,6 +18,7 @@ package ai.koryki.iql.functions;
 
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.iql.SqlSelectRenderer;
+import ai.koryki.iql.query.Expression;
 import ai.koryki.iql.query.Function;
 
 /**
@@ -50,6 +51,12 @@ public class FunctionDefinition {
     private boolean unsupported;
     private boolean windowUnsupported;
     private boolean wholePartition;
+
+    /**
+     * Whether the function reads {@code INSTANT} and {@code EPOCH} arguments as stored and does the
+     * model-zone work itself, so the renderer must not materialize them first.
+     */
+    private boolean pointsInTimeAsStored;
 
     /**
      * Whether an argument that is a JSON value is rendered as the scalar it holds: the function
@@ -94,6 +101,7 @@ public class FunctionDefinition {
         this.unsupported = base.unsupported;
         this.windowUnsupported = base.windowUnsupported;
         this.wholePartition = base.wholePartition;
+        this.pointsInTimeAsStored = base.pointsInTimeAsStored;
         this.jsonScalarArguments = base.jsonScalarArguments;
         this.unsupportedHint = base.unsupportedHint;
         this.fixity = base.fixity;
@@ -203,7 +211,42 @@ public class FunctionDefinition {
     }
 
     public TypeDescriptor returnType(FunctionBinding binding) {
-        return returnType.infer(binding);
+        TypeDescriptor type = returnType.infer(binding);
+        // A function that returns its argument's type ({@code month_begin(c.ts)}) hands on the
+        // INSTANT or EPOCH storage declaration with it. But when the argument is such a column, the
+        // function was given the model-zone TIMESTAMP it denotes (see render), and what comes back
+        // is that timestamp — a plain wall-clock, not a point in time stored in some form.
+        if (type != null && isPointInTime(type) && readsPointInTimeColumn(binding)) {
+            return TypeDescriptor.TIMESTAMP;
+        }
+        return type;
+    }
+
+    private static boolean isPointInTime(TypeDescriptor type) {
+        ai.koryki.catalog.types.TypeEncoding enc = type.getTypeEncoding();
+        return ai.koryki.catalog.types.CoreTypeEncoding.INSTANT.equals(enc)
+                || enc instanceof ai.koryki.catalog.types.EpochTypeEncoding;
+    }
+
+    /** Whether a column argument at a temporal position is stored as a point in time. */
+    private boolean readsPointInTimeColumn(FunctionBinding binding) {
+        Function call = binding.getFunction();
+        if (call == null || signature == null || pointsInTimeAsStored) {
+            return false;
+        }
+        java.util.List<Expression> args = call.getArguments();
+        for (int i = 0; i < args.size() && i < binding.getOperandCount(); i++) {
+            ai.koryki.catalog.types.TypeFamily family = signature.familyAt(i);
+            TypeDescriptor operand = binding.getOperandType(i);
+            if (family != null
+                    && isTemporalFamily(family)
+                    && args.get(i).getField() != null
+                    && operand != null
+                    && isPointInTime(operand)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public SqlTemplate getTemplate() {
@@ -261,13 +304,18 @@ public class FunctionDefinition {
                     "function '" + name + "' does not support an OVER clause in this dialect");
         }
         checkArity(function);
+        java.util.List<Expression> temporalArguments = temporalArguments(function);
+        java.util.function.Supplier<String> rendering =
+                () ->
+                        temporalArguments.isEmpty()
+                                ? renderBody(renderer, function, indent)
+                                : renderer.withModelZoneArguments(
+                                        temporalArguments,
+                                        () -> renderBody(renderer, function, indent));
         String body =
                 jsonScalarArguments
-                        ? renderer.withJsonScalarArguments(
-                                function.getArguments(),
-                                name,
-                                () -> renderBody(renderer, function, indent))
-                        : renderBody(renderer, function, indent);
+                        ? renderer.withJsonScalarArguments(function.getArguments(), name, rendering)
+                        : rendering.get();
         if (body == null) {
             // fall back to FunctionRegistry.defaultRender, which appends the OVER clause itself
             return null;
@@ -275,6 +323,46 @@ public class FunctionDefinition {
         // the OVER clause belongs to the call, not the body: append it here so no
         // template or renderBody override can silently drop a window
         return body + windowClause(renderer, function, indent);
+    }
+
+    /**
+     * The arguments this call reads as a date or a timestamp: those at a position whose declared
+     * family accepts DATE or TIMESTAMP. An {@code EPOCH}-stored column among them is rendered as
+     * the model-zone TIMESTAMP it denotes (see {@code SqlSelectRenderer.withModelZoneArguments});
+     * any other argument is unaffected, so {@code min}/{@code max}/{@code count} and the like keep
+     * the stored integer. Empty for a legacy definition without a signature.
+     */
+    java.util.List<Expression> temporalArguments(Function function) {
+        if (signature == null || pointsInTimeAsStored) {
+            return java.util.List.of();
+        }
+        java.util.List<Expression> out = new java.util.ArrayList<>();
+        java.util.List<Expression> args = function.getArguments();
+        for (int i = 0; i < args.size(); i++) {
+            ai.koryki.catalog.types.TypeFamily family = signature.familyAt(i);
+            if (family != null && isTemporalFamily(family) && args.get(i).getField() != null) {
+                out.add(args.get(i));
+            }
+        }
+        return out;
+    }
+
+    private static boolean isTemporalFamily(ai.koryki.catalog.types.TypeFamily family) {
+        return family.equals(ai.koryki.catalog.types.Families.TEMPORAL)
+                || family.equals(ai.koryki.catalog.types.Families.TEMPORAL_OR_TEXT)
+                || family.equals(ai.koryki.catalog.types.CoreTypeFamily.TIMESTAMP)
+                || family.equals(ai.koryki.catalog.types.CoreTypeFamily.DATE);
+    }
+
+    /**
+     * Declares that the function reads {@code INSTANT} and {@code EPOCH} arguments as stored: it
+     * renders them by their own encoding (see {@code SqlDialect.epochSeconds}), so handing it the
+     * model-zone TIMESTAMP they denote would convert them twice. {@code calendar_distance} is the
+     * case.
+     */
+    public FunctionDefinition pointsInTimeAsStored() {
+        this.pointsInTimeAsStored = true;
+        return this;
     }
 
     /**

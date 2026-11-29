@@ -21,40 +21,43 @@ import java.time.ZoneId;
 import java.util.Objects;
 
 /**
- * Storage declaration "wall-clock(zone)" of docs/TEMPORAL.md: the column holds wall-clock values
- * written in a declared named zone (not the model zone).
+ * Storage declaration "wall-clock(zone)" of docs/TEMPORAL.md: the column holds timestamps written
+ * as wall-clock values in a declared named zone (not the model zone), spelled {@code
+ * "TIMESTAMP_WALLCLOCK:<zoneId>"} (e.g. {@code "TIMESTAMP_WALLCLOCK:America/New_York"}). Parsed and
+ * cached by {@link TypeEncodingRegistry}.
  *
- * <p>Family-tagged so every encoding binds to exactly one family: a wall-clock DATE (no
- * time-of-day) and a wall-clock TIMESTAMP read differently, so they are separate encodings spelled
- * {@code "DATE_WALLCLOCK:<zoneId>"} and {@code "TIMESTAMP_WALLCLOCK:<zoneId>"} (e.g. {@code
- * "DATE_WALLCLOCK:America/New_York"}). Parsed and cached by {@link TypeEncodingRegistry}.
+ * <p>There is deliberately no DATE counterpart: a date is a calendar day, not an instant, so it is
+ * never converted between zones — the same rule OrionBelt and Apache Ossie apply. A former {@code
+ * DATE_WALLCLOCK:<zoneId>} is rejected with a message that says so.
  */
 public final class WallClockEncoding implements TypeEncoding {
 
-    public static final String DATE_PREFIX = "DATE_WALLCLOCK:";
     public static final String TIMESTAMP_PREFIX = "TIMESTAMP_WALLCLOCK:";
 
-    private final TypeFamily family;
+    /** The spelling that existed before the removal; kept only to explain the rejection. */
+    private static final String REMOVED_DATE_PREFIX = "DATE_WALLCLOCK:";
+
     private final ZoneId zone;
 
-    public WallClockEncoding(TypeFamily family, ZoneId zone) {
-        this.family = Objects.requireNonNull(family);
+    public WallClockEncoding(ZoneId zone) {
         this.zone = Objects.requireNonNull(zone);
     }
 
-    /** Whether {@code name} is a wall-clock encoding (either family prefix). */
+    /** Whether {@code name} is a wall-clock encoding. */
     public static boolean matches(String name) {
-        return name.startsWith(DATE_PREFIX) || name.startsWith(TIMESTAMP_PREFIX);
+        return name.startsWith(TIMESTAMP_PREFIX) || name.startsWith(REMOVED_DATE_PREFIX);
     }
 
     public static WallClockEncoding parse(String name) {
-        if (name.startsWith(DATE_PREFIX)) {
-            return new WallClockEncoding(
-                    CoreTypeFamily.DATE, ZoneId.of(name.substring(DATE_PREFIX.length())));
+        if (name.startsWith(REMOVED_DATE_PREFIX)) {
+            throw new IllegalArgumentException(
+                    "DATE_WALLCLOCK is no longer supported: a DATE is a calendar day and is never "
+                            + "converted between time zones (docs/TEMPORAL.md). Declare the column as "
+                            + "a plain DATE, or as a TIMESTAMP if it holds an instant: "
+                            + name);
         }
         if (name.startsWith(TIMESTAMP_PREFIX)) {
-            return new WallClockEncoding(
-                    CoreTypeFamily.TIMESTAMP, ZoneId.of(name.substring(TIMESTAMP_PREFIX.length())));
+            return new WallClockEncoding(ZoneId.of(name.substring(TIMESTAMP_PREFIX.length())));
         }
         throw new IllegalArgumentException("Not a wall-clock encoding: " + name);
     }
@@ -65,25 +68,23 @@ public final class WallClockEncoding implements TypeEncoding {
 
     @Override
     public TypeFamily family() {
-        return family;
+        return CoreTypeFamily.TIMESTAMP;
     }
 
     @JsonValue
     @Override
     public String name() {
-        return (CoreTypeFamily.DATE.equals(family) ? DATE_PREFIX : TIMESTAMP_PREFIX) + zone.getId();
+        return TIMESTAMP_PREFIX + zone.getId();
     }
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof WallClockEncoding other
-                && family.equals(other.family)
-                && zone.equals(other.zone);
+        return o instanceof WallClockEncoding other && zone.equals(other.zone);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(family, zone);
+        return zone.hashCode();
     }
 
     @Override

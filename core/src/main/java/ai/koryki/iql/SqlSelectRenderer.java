@@ -1271,6 +1271,9 @@ public class SqlSelectRenderer {
             return dialect.durationLiteral(expression.getDuration());
         } else if (expression.getField() != null) {
             String col = toSql(expression.getField(), indent);
+            if (modelZoneArguments.contains(expression)) {
+                return modelZoneMaterialized(col, expression);
+            }
             return wallClockWrapped(col, expression);
         } else if (expression.isNull()) {
             return "NULL";
@@ -1632,6 +1635,58 @@ public class SqlSelectRenderer {
             return dialect.wallClockToModelZone(columnSql, wc, modelZone);
         }
         return columnSql;
+    }
+
+    /**
+     * The {@code INSTANT} and {@code EPOCH} columns that are being rendered as the argument of a
+     * function that reads a date or a timestamp. Identity-keyed, like {@link #declaredScalars}: the
+     * same column may appear elsewhere in the query — selected bare, compared, aggregated — where
+     * it stays the point in time it is stored as.
+     */
+    private final java.util.Set<Expression> modelZoneArguments =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * Renders the call that {@code body} produces with {@code arguments} that are {@code INSTANT}
+     * or {@code EPOCH} columns brought to a model-zone TIMESTAMP first. Both are a point in time;
+     * {@code hour(c.ts)} or {@code date(c.ts)} means the hour or day of that instant in the model
+     * zone. Handed the raw value the engine would read an {@code INSTANT} in whatever zone the
+     * value or the session carries, and reject an {@code EPOCH} integer outright ({@code No
+     * function matches 'hour(BIGINT)'}). Only the arguments themselves, not what is inside them.
+     */
+    public String withModelZoneArguments(
+            java.util.List<Expression> arguments, java.util.function.Supplier<String> body) {
+        java.util.List<Expression> added = new java.util.ArrayList<>();
+        for (Expression argument : arguments) {
+            if (modelZoneArguments.add(argument)) {
+                added.add(argument);
+            }
+        }
+        try {
+            return body.get();
+        } finally {
+            modelZoneArguments.removeAll(added);
+        }
+    }
+
+    /**
+     * An {@code INSTANT} or {@code EPOCH} column as the model-zone TIMESTAMP it denotes; any other
+     * column as {@link #wallClockWrapped} has it.
+     */
+    private String modelZoneMaterialized(String columnSql, Expression fieldExpr) {
+        TypeDescriptor t;
+        try {
+            t = resolveType(fieldExpr);
+        } catch (RuntimeException unresolved) {
+            return columnSql;
+        }
+        if (t != null) {
+            String materialized = dialect.materializeInstantLeft(columnSql, t, modelZone);
+            if (!materialized.equals(columnSql)) {
+                return materialized;
+            }
+        }
+        return wallClockWrapped(columnSql, fieldExpr);
     }
 
     public String toSqlPredicate(Expression expression, int indent) {

@@ -57,16 +57,20 @@ public class SnowflakeDialect implements SqlDialect {
             String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
         String decl = "'" + enc.getZone().getId() + "'";
         String model = "'" + modelZone.getId() + "'";
-        if (CoreTypeFamily.DATE.equals(enc.family())) {
-            return "CAST(CONVERT_TIMEZONE("
-                    + decl
-                    + ", "
-                    + model
-                    + ", CAST("
-                    + columnSql
-                    + " AS TIMESTAMP_NTZ)) AS DATE)";
-        }
         return "CONVERT_TIMEZONE(" + decl + ", " + model + ", " + columnSql + ")";
+    }
+
+    /**
+     * Two-argument {@code CONVERT_TIMEZONE(target, ts)} re-expresses an instant in the zone; the
+     * cast to {@code TIMESTAMP_NTZ} drops the zone and keeps the wall-clock.
+     */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "CAST(CONVERT_TIMEZONE('"
+                + zone.getId()
+                + "', "
+                + instantSql
+                + ") AS TIMESTAMP_NTZ)";
     }
 
     @Override

@@ -18,6 +18,7 @@ package ai.koryki.jdbc;
 
 import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.catalog.types.CoreTypeEncoding;
+import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
 import java.sql.*;
 import java.time.*;
@@ -48,6 +49,7 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
     }
 
     /** The model time zone (docs/TEMPORAL.md). */
+    @Override
     public ZoneId getModelZone() {
         return modelZone;
     }
@@ -137,7 +139,13 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
                 List<Object> row = new ArrayList<>();
                 for (int i = 0; i < columns; i++) {
                     ColumnInfo info = typed ? infos.get(i) : null;
-                    row.add(read(r, i + 1, meta.getColumnType(i + 1), info));
+                    row.add(
+                            read(
+                                    r,
+                                    i + 1,
+                                    meta.getColumnType(i + 1),
+                                    meta.getColumnTypeName(i + 1),
+                                    info));
                 }
 
                 if (!processor.append(row)) {
@@ -149,7 +157,8 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
         }
     }
 
-    private Object read(ResultSet rs, int i, int jdbcType, ColumnInfo info) throws SQLException {
+    private Object read(ResultSet rs, int i, int jdbcType, String typeName, ColumnInfo info)
+            throws SQLException {
 
         // An INSTANT column is an absolute point in time. The JDBC type the driver reports for it
         // is NOT a reliable discriminator (pgjdbc and MariaDB both report Types.TIMESTAMP yet need
@@ -158,6 +167,18 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
         // java.time.Instant; LocaleFormat renders it in the model zone (UTC), JVM-zone-independent.
         TypeDescriptor instTd = info != null ? info.getTypeDescriptor() : null;
         if (instTd != null && CoreTypeEncoding.INSTANT.equals(instTd.getTypeEncoding())) {
+            Instant inst = readInstant(rs, i, jdbcType);
+            return inst == null ? null : decoder.decode(inst, info);
+        }
+
+        // A TIMESTAMP the engine returns zone-aware — an INSTANT column plus a duration, a bare
+        // timestamptz expression — is a point in time, not a wall-clock. getTimestamp().
+        // toLocalDateTime() below would bake the JVM's zone into it (pgjdbc reports timestamptz as
+        // Types.TIMESTAMP), so read it as the instant it is; the decoder shows it in the model
+        // zone.
+        if (instTd != null
+                && CoreTypeFamily.TIMESTAMP.equals(instTd.getTypeFamily())
+                && isZoneAware(jdbcType, typeName)) {
             Instant inst = readInstant(rs, i, jdbcType);
             return inst == null ? null : decoder.decode(inst, info);
         }
@@ -220,6 +241,29 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
         else if (v instanceof Timestamp ts) v = ts.toLocalDateTime(); // wall-clock, zone-neutral
 
         return decoder.decode(v, info);
+    }
+
+    /**
+     * Whether the column's native type carries a zone: {@code timestamptz}, {@code TIMESTAMP WITH
+     * TIME ZONE}, {@code datetimeoffset}, Snowflake's {@code TIMESTAMP_TZ}/{@code TIMESTAMP_LTZ}.
+     * The JDBC type is no reliable discriminator (pgjdbc reports {@code timestamptz} as {@link
+     * Types#TIMESTAMP}), so the engine's type name is consulted as well. MariaDB's {@code
+     * TIMESTAMP}, which the session shows as a wall-clock in its own zone, and SQLite's text are
+     * deliberately not zone-aware here.
+     */
+    protected boolean isZoneAware(int jdbcType, String typeName) {
+        if (jdbcType == Types.TIMESTAMP_WITH_TIMEZONE) {
+            return true;
+        }
+        if (typeName == null) {
+            return false;
+        }
+        String t = typeName.toLowerCase(java.util.Locale.ROOT);
+        return t.contains("with time zone")
+                || t.equals("timestamptz")
+                || t.equals("timestamp_tz")
+                || t.equals("timestamp_ltz")
+                || t.equals("datetimeoffset");
     }
 
     /**

@@ -78,12 +78,14 @@ public class SqlQueryRenderer implements SqlRenderer {
         this.identifier = identifier;
         this.dialect = dialect;
         this.modelZone = Objects.requireNonNull(modelZone, "modelZone");
+        dialect.checkModelZone(modelZone);
     }
 
     /**
      * The model zone this renderer transpiles for (docs/TEMPORAL.md), threaded to the select
      * renderers.
      */
+    @Override
     public ZoneId getModelZone() {
         return modelZone;
     }

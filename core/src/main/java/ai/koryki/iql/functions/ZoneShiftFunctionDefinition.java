@@ -57,6 +57,8 @@ public class ZoneShiftFunctionDefinition extends FunctionDefinition {
     @Override
     protected String renderBody(SqlSelectRenderer renderer, Function function, int indent) {
         List<Expression> args = function.getArguments();
+        // `value` is declared a temporal family, so an INSTANT or EPOCH column arrives here already
+        // as the model-zone wall-clock the shift is defined on (see FunctionDefinition.render)
         String valueSql = renderer.toSql(args.get(0), indent);
         String namedZoneSql =
                 renderer.toSql(args.get(1), indent); // SQL-quoted, e.g. 'Europe/Berlin'

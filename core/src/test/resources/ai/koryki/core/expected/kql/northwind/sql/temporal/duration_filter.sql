@@ -5,4 +5,4 @@ SELECT
 FROM
  orders o
 WHERE
-  o.order_date >= CURRENT_TIMESTAMP - INTERVAL '30 day'
+  o.order_date >= timezone('UTC', CURRENT_TIMESTAMP) - INTERVAL '30 day'

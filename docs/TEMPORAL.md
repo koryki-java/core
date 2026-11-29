@@ -7,11 +7,11 @@ order: 3
 # Temporal Types
 
 This document is **normative**: it defines what KQL promises about temporal
-types, independent of any SQL dialect. Dialects implement these semantics ; 
-where a dialect cannot, the function
-or operation is rejected at validation time — never silently approximated.
+types, independent of any SQL dialect. Dialects implement these semantics;
+where a dialect cannot, the function or operation is rejected at validation
+time — never silently approximated.
 
-The design goal familiarity for non-SQL experts: arithmetic just works.
+The design goal is familiarity for non-SQL experts: arithmetic just works.
 
 ## Types
 
@@ -21,6 +21,11 @@ The design goal familiarity for non-SQL experts: arithmetic just works.
 | `TIME`      | time of day, no date, no zone             | `"14:30:00"`           |
 | `TIMESTAMP` | calendar day + time of day, no zone       | `"2024-01-31 14:30:00"`|
 | `DURATION`  | amount of time, as a list of components   | `2d4h`, `1y2mo15d`     |
+
+None of these types carries a zone. Where a stored value was written, and which
+zone a calendar question is answered in, are the business of the catalog and the
+model zone (see *Time zones* and *Catalogs*); a `DATE` or a `TIME` is never
+converted between zones.
 
 `DURATION` is the user-facing name of the internal `INTERVAL` type family.
 A duration is an ordered list of `(value, unit)` components and is **never
@@ -57,7 +62,7 @@ combination not listed is a **validation error** .
 | `TIME`      | ±  | `DURATION`  | `TIME`      | wraps around midnight (mod 24h); duration must be clock units (`h m s ms`); `d` and calendar units are a validation error                                                      |
 | `DATE`      | +  | `TIME`      | `TIMESTAMP` | composition: day + time of day                                                                                                                                                 |
 | `DATE`      | −  | `DATE`      | `DURATION`  | signed, in whole days (see *Distances and Boundaries*)                                                                                                                         |
-| `TIMESTAMP` | −  | `TIMESTAMP` | `DURATION`  | signed **exact elapsed span** in clock units (`h m s ms`), never calendar `d mo q y` — a 50-hour span is `50h`, not `2d2h`; for the calendar breakdown use `calendar_distance` |
+| `TIMESTAMP` | −  | `TIMESTAMP` | `DURATION`  | signed **elapsed span** in clock units (`h m s ms`), never calendar `d mo q y` — a 50-hour span is `50h`, not `2d2h`; exact in a model zone without DST, a wall-clock span in one with (see *Daylight saving time*); for the calendar breakdown use `calendar_distance` |
 | `TIME`      | −  | `TIME`      | `DURATION`  | signed, in `h m s`; may be negative — it does **not** wrap                                                                                                                     |
 | `DURATION`  | ±  | `DURATION`  | `DURATION`  | component-wise merge, no cross-class normalization                                                                                                                             |
 
@@ -123,7 +128,10 @@ The same split governs the **difference between two timestamps**, which has two
 legitimate meanings KQL keeps apart. `TIMESTAMP − TIMESTAMP` (the `−` operator)
 is the **exact elapsed span**: fixed, in clock units, independent of any anchor
 and of how each operand is stored, and never expressed in calendar `d mo q y`
-(`50h`, not `2d2h`) — for the same reason `DATE − DATE` is never months. When the
+(`50h`, not `2d2h`) — for the same reason `DATE − DATE` is never months. It is
+measured on the model-zone wall-clock, so it is exact elapsed time whenever the model
+zone has no DST (UTC, the default); across a transition of a DST model zone it is the
+wall-clock difference (see *Daylight saving time*). When the
 **calendar breakdown** is the question — years, months and days plus a clock
 remainder, *anchored on the start* and end-of-month clamped — that is the
 dedicated function `calendar_distance(start, end)`, the inverse of duration
@@ -190,17 +198,12 @@ a `TIMESTAMP` stays a `TIMESTAMP` (time becomes `00:00:00`):
 `x_end(value)` returns the last **day** of the unit and **always returns a `DATE`**.
 "End of a unit" as a timestamp has no precision-independent value (`23:59:59`? `.999`?),
 so `end` answers the business question ("which day?") rather than committing to a last instant.
+The names pair, the return types do not — and that is on purpose.
 
     month_end("2024-03-17")     =  2024-03-31
     month_end("2024-02-10")     =  2024-02-29    (leap year)
     quarter_end("2024-05-20")   =  2024-06-30
     year_end("2024-05-20")      =  2024-12-31
-
-**Note the deliberate asymmetry**: `begin` preserves the input type, but `end`                                                                                                                                                                                                                           
-always returns a `DATE`. "End of a unit" as a timestamp has no                                                                                                                                                                                                                                           
-precision-independent value (`23:59:59`? `.999`? depends on the column), so                                                                                                                                                                                                                              
-`end` answers the business question ("which day?") rather than picking a last                                                                                                                                                                                                                            
-instant. The names pair, the return types do not — and that is on purpose.
 
 Because `end` always returns a `DATE`, `ts <= month_end(...)` is a trap: the `DATE` promotes
 to midnight, cutting off everything after `00:00:00` on the last day. Use a half-open interval:
@@ -319,107 +322,195 @@ step; it is never rewritten to `2mo`, `61d`, or anything else.
 All KQL temporal values are **wall-clock values without a zone**. The algebra
 above is zone-free by design: `+ 1d` means one **calendar** day — the same
 wall-clock time on the next date — not a fixed 24-hour span. Adding a day never
-changes the time-of-day digits; that is the deliberate promise, and
-the next section is where the variable-length day earns it.
+changes the time-of-day digits; that is the deliberate promise.
 
-Time zones are handled at the **storage boundary**, not in the language:
+Time zones are handled at the **storage boundary**, not in the language, and a
+query crosses a zone only explicitly. Two settings say what a zone means, and
+they are kept apart:
 
-* Every temporal column carries one of three **storage declarations**
-  (type encodings, the same mechanism as the TIME encodings). UTC storage is
-  *not* required — declarations state what is actually in the column:
+* the **catalog** says how each column *stores* time — naive, an instant, or a
+  wall-clock in a named zone (chapter *Catalogs* below);
+* the **model zone** says in which zone every calendar question is *answered*.
 
-  | declaration        | meaning                                              | boundary conversion        |
-  |--------------------|------------------------------------------------------|----------------------------|
-  | *naive* (default)  | wall-clock in the model zone                         | none                       |
-  | *instant*          | an absolute instant (`timestamptz` or epoch integer) | instant → model zone       |
-  | *wall-clock(zone)* | wall-clock in a declared named zone                  | declared zone → model zone |
+### The model zone
 
-  The **model zone** (default UTC) is configurable per model. The algebra is
-  identical in all cases: by the time an expression is evaluated, every value
-  is a model-zone wall-clock value — columns with different storage zones are
-  therefore directly comparable.
+The model zone (default `UTC`) is the zone of the calendar. It decides
 
-  Spelled as type encodings: *naive* is the **absence** of an encoding,
-  *instant* is `INSTANT` or `EPOCH:<unit>`, and *wall-clock(zone)* is
-  `DATE_WALLCLOCK:<zone>` or `TIMESTAMP_WALLCLOCK:<zone>` — each encoding binds to
-  exactly one family, which the schema parser checks against the column's
-  declared family.
+* which **day, week, month or hour** an instant falls in — `to_date(o.created_at)`,
+  `hour(o.created_at)`, `month_begin(o.created_at)`, grouping by day;
+* what **today** is, and what the wall-clock of **now()** reads (see *The current
+  time*);
+* the zone in which a timestamp **literal** is written: `"2024-04-13 00:00:00"` is
+  midnight in the model zone, so it names a different instant under every model
+  zone;
+* the zone a result **shows**: a bare instant column comes back as the model-zone
+  wall-clock.
 
-  *instant* has **two physical storage forms** of the one declaration: a
-  `timestamptz`-style column (`INSTANT`) and an integer count since 1970
-  (`EPOCH:<unit>`, e.g. seconds or milliseconds). They are decoded identically —
-  both yield the same model-zone wall-clock value — so the same instant stored
-  either way compares and subtracts as equal; the choice is storage, not meaning.
+The model zone is **not a catalog property**: the catalog describes the data, the
+model zone describes who is asking. It is a setting of the engine, and it is given
+**twice**, because two parties need it — the database connection, which pins the
+session time zone so that engine-side clocks and zone-aware reads behave the same
+for every client, and the SQL renderer, which writes the zone into the statement:
 
-  > **Implementation status.** *naive* and *instant* are wired: an `INSTANT` (and its `EPOCH:<unit>`
-  > storage form) is read-normalized to a model-zone wall-clock value at the boundary. Still **not
-  > wired**: *wall-clock(zone)* (`DATE_WALLCLOCK` / `TIMESTAMP_WALLCLOCK`) is parsed and family-checked
-  > but its declared-zone → model-zone conversion is an inert marker. It must be done **SQL-side** (so the
-  > column is in the model zone *before* arithmetic): a wall-clock column is stored naive/local, so doing
-  > the conversion only at the read boundary would convert a bare column but not `col + 1h` (computed in
-  > SQL on the raw local value), and across a DST transition add-then-convert ≠ convert-then-add for clock
-  > units. The SQL-side conversion is **wired** for DuckDB and PostgreSQL (`AT TIME ZONE` two-step),
-  > MariaDB, Oracle (`FROM_TZ … AT TIME ZONE`, DATE truncated), Trino (`with_timezone …`), and Snowflake
-  > (`CONVERT_TIMEZONE`) — applied at every column reference so bare output and arithmetic stay consistent
-  > and DST-correct. A dialect without named-zone conversion **rejects** wall-clock(zone) (the default
-  > hook): SQLite. SQL Server uses `AT TIME ZONE` with Windows zone names, which needs CLR enabled on the
-  > instance. Oracle, DuckDB, MariaDB and SQLite specifics are collected in the appendix. Engines disagree on the DST-ambiguous overlap hour, so that
-  > case is not portable across dialects. The literal-side conversion is **wired for `EPOCH:<unit>` /
-  > `DATE_FROM_EPOCH_DAY` columns** (literal rendered as an epoch count in the model zone), and for an
-  > `INSTANT` (`timestamptz`) column the literal is reconciled to its absolute instant and rendered as each
-  > dialect's instant literal (a `DATETIMEOFFSET` literal on SQL Server, a correctly-formatted `TIMESTAMP`
-  > on Trino), so the comparison no longer relies on implicit string coercion. The explicit `at_zone()` /
-  > `to_utc()` functions are **wired** too (same per-engine shift and the same SQLite/SQL Server limits).
-* For comparisons against literals, the conversion is applied to the
-  **literal, not the column** (computed at transpile time via `java.time`),
-  so filters stay index-friendly. SQL-side conversion is only needed for
-  column-to-column comparisons across zones and for output.
-* Wall-clock storage inherits the inherent DST ambiguity (one nonexistent and
-  one doubled hour per year); resolution is delegated to the conversion
-  mechanism and pinned by the conformance tests. Dialects without named-zone
-  conversion reject *wall-clock(zone)* columns at validation time.
-* The engine pins the session time zone on every connection. `now()` and
-  zone-aware reads are reproducible across clients.
-* Crossing zones is always **explicit**: `at_zone(ts, 'Europe/Berlin')`
-  converts an instant to a wall-clock value in a named zone (this is the
-  function to use before day-bucketing: `date(at_zone(o.ts, 'Europe/Berlin'))`
-  is "the order day in Berlin"). `to_utc(...)` is the inverse. There is no
-  implicit conversion anywhere.
+    ZoneId zone = ZoneId.of("Europe/Berlin");
+    Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine =
+            EngineBuilder.headers(
+                            new PostgresqlDatabase<>("demo", connection, zone),  // pins the session
+                            resolver,
+                            () -> new SqlQueryRenderer(zone))                   // writes the zone
+                    .build();
+
+`EngineBuilder.build()` **refuses** a database and a renderer in different zones.
+Such an engine would answer with dates and wall-clocks that are wrong by the
+difference, with no error anywhere else. A dialect that cannot honour a zone
+refuses it when the database or renderer is built, not in the middle of a query
+(SQLite accepts UTC only, see the appendix).
+
+### Storage declarations
+
+Every temporal column carries one of these. They are the type encodings (the same
+mechanism as the TIME encodings). UTC storage is *not* required — a declaration
+states what is actually in the column:
+
+| declaration                  | meaning                                                      | conversion                                                     |
+|------------------------------|--------------------------------------------------------------|----------------------------------------------------------------|
+| *naive* (no encoding)        | wall-clock in the model zone                                 | none                                                           |
+| `INSTANT`                    | an absolute instant: `timestamptz`, `datetimeoffset`, …      | instant → model zone, where a calendar operation reads it      |
+| `EPOCH:<unit>`               | an integer count since 1970-01-01T00:00:00Z, in `SECONDS`, `MILLIS`, `MICROS` or `NANOS` | as `INSTANT`   |
+| `TIMESTAMP_WALLCLOCK:<zone>` | wall-clock in a declared named zone                          | declared zone → model zone, SQL-side at every column reference |
+
+`INSTANT` and `EPOCH:<unit>` are two physical forms of one declaration: the same
+instant stored either way compares, buckets and subtracts as equal. The choice is
+storage, not meaning.
+
+A `DATE` or a `TIME` has no zone declaration at all, for the reason in the next
+section.
+
+### DATE and TIME are never converted
+
+A `DATE` names a calendar day and a `TIME` a time of day. Neither is a point in
+time, so there is nothing to convert: whichever model zone is set, and wherever
+the data was written, a `DATE` column shows the day it stores.
+
+    FETCH c.order_date          -- 2024-03-15, in every model zone
+
+The only way to turn an *instant* into a day is a calendar operation on the
+instant (`to_date(o.created_at)` is the day in the model zone) or on an explicit
+zone (`to_date(at_zone(o.created_at, 'Europe/Berlin'))`). A day is never produced
+by shifting a stored day.
+
+This is the rule OrionBelt and Apache Ossie follow, and the reason there is no
+`DATE_WALLCLOCK`. An earlier version of KQL accepted `DATE_WALLCLOCK:<zone>`, which
+read a stored day as a midnight in that zone and moved it into the model zone — so
+a date could change day with the model zone. It was removed; a catalog that still
+declares it fails to load with an error that names this rule.
+
+### Instants are points in time until a calendar operation reads them
+
+An `INSTANT` or `EPOCH` column stays a point in time as long as the query only
+orders, compares or aggregates it. It is turned into a model-zone wall-clock at
+the moment a *calendar* operation reads it:
+
+| what the query does with the column                     | on what                                   | result                         |
+|---------------------------------------------------------|-------------------------------------------|--------------------------------|
+| `FETCH c.created_at`                                    | the instant; shown as the model-zone wall-clock | the instant              |
+| `=`, `<`, `BETWEEN`, `ORDER`, `min`, `max`, `GROUP` on the raw column | the stored instant; a literal is turned into an instant | —  |
+| a date part (`hour`, `day`, …), `to_date`, `x_begin`, `x_end`, `x_add` | the model-zone wall-clock | plain `TIMESTAMP` / `DATE`     |
+| `+` / `−` a duration                                    | the model-zone wall-clock                 | plain `TIMESTAMP`              |
+| `ts − ts`                                               | model-zone wall-clocks                    | `DURATION`, see *Daylight saving time* |
+| `at_zone`, `to_utc`                                     | see *Explicit crossings*                  | plain `TIMESTAMP`              |
+
+A value derived by a calendar operation is a **plain `TIMESTAMP`**: a model-zone
+wall-clock, no longer an instant. `o.created_at + 1h` is not typed `INSTANT`, and
+is read back as a wall-clock in the model zone whatever the machine's zone is.
+
+A comparison against a **literal** reads the literal as an instant in the model
+zone — rendered as the dialect's instant literal, or cast by the pinned session
+zone where the engine does that itself — and leaves the column alone, so a filter
+on an `INSTANT` or `EPOCH` column stays index-friendly. A `TIMESTAMP_WALLCLOCK`
+column is converted SQL-side at the column, because its stored value is a local
+wall-clock and cannot be compared in place.
+
+### The current time
+
+`now()`, `clock_now()` and `today()` follow the model zone like everything else:
+
+* `now()` — the current instant as a `TIMESTAMP`: the wall-clock in the model
+  zone. Fixed for the statement on engines that distinguish it (PostgreSQL,
+  MariaDB).
+* `clock_now()` — the clock read at the moment of the call where the engine has one
+  (`clock_timestamp()`, `SYSDATE()`); on the other engines it is `now()`.
+* `today()` — the **date in the model zone**: `now()` cast to a `DATE`.
+
+At 23:30 UTC it is already 13:30 on the *next* date in `Pacific/Kiritimati`
+(UTC+14) and still the same day in `Pacific/Pago_Pago` (UTC−11): `today()` answers
+for the model zone. An engine's own `CURRENT_DATE` answers for the *server's* zone,
+which differs between machines — and, on SQL Server, `GETDATE()` and
+`CURRENT_TIMESTAMP` do the same. KQL therefore never renders them.
+
+What each dialect renders for model zone `UTC`; for another zone the zone is
+named instead (`timezone('Europe/Berlin', …)`, `AT TIME ZONE 'W. Europe Standard
+Time'`, `CONVERT_TIMEZONE('Europe/Berlin', …)`):
+
+| dialect    | `now()`                                                              | `today()`                                  |
+|------------|----------------------------------------------------------------------|--------------------------------------------|
+| DuckDB     | `timezone('UTC', CURRENT_TIMESTAMP)`                                 | `CAST(now AS DATE)`                        |
+| PostgreSQL | `timezone('UTC', statement_timestamp())`                             | `CAST(now AS DATE)`                        |
+| Oracle     | `CAST((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AS TIMESTAMP)`          | `TRUNC(now)`                               |
+| SQL Server | `CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+00:00') AS datetime2)`     | `CAST(now AS DATE)`                        |
+| MariaDB    | `CONVERT_TZ(CURRENT_TIMESTAMP, @@session.time_zone, '+00:00')`       | `CAST(now AS DATE)`                        |
+| Trino      | `CAST(CURRENT_TIMESTAMP AT TIME ZONE 'UTC' AS TIMESTAMP)`            | `CAST(now AS DATE)`                        |
+| Snowflake  | `CAST(CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP) AS TIMESTAMP_NTZ)`  | `CAST(now AS DATE)`                        |
+| SQLite     | `CURRENT_TIMESTAMP` (UTC only)                                       | `CURRENT_DATE` (UTC only)                  |
+
+### Explicit crossings
+
+Crossing zones is always **explicit**; there is no implicit conversion anywhere.
+
+* `at_zone(ts, 'Europe/Berlin')` — `ts` is a model-zone wall-clock (an `INSTANT`
+  column is read as one); the result is the same instant as a wall-clock in Berlin.
+  This is the function to use before day-bucketing:
+  `to_date(at_zone(o.created_at, 'Europe/Berlin'))` is "the order day in Berlin",
+  whatever the model zone is.
+* `to_utc(ts, 'Europe/Berlin')` — the inverse: `ts` is a wall-clock in Berlin; the
+  result is the same instant as a model-zone wall-clock (UTC in the default model).
+
+Both work on a compound value (`at_zone(c.ts + 10h, 'UTC')`). SQLite rejects
+them: it has no time-zone database.
 
 ### Daylight saving time: where the 23- and 25-hour days went
 
-In zones that observe DST, one calendar day per year has 23 wall-clock hours
-and one has 25. The variable-length day is exactly what lets KQL handle them
-without surprising the user:
+In zones that observe DST, one calendar day per year has 23 wall-clock hours and
+one has 25. A zone-free algebra can only deal with that one way, and KQL does:
+**all temporal arithmetic is wall-clock arithmetic in the model zone.**
 
-* `d` is a **calendar** unit: `+ 1d` means "the same wall-clock time on the
-  next date" (`java.time` `plusDays`), rendered as a calendar interval — **not**
-  a fixed 24-hour span. So `+ 1d` and `+ 24h` are different operations. They
-  coincide on a naive value, but on a zone-normalized column (an *instant* or
-  *wall-clock(zone)* storage, below) in a DST model zone, `+ 1d` preserves the
-  time of day while `+ 24h` shifts it by the transition. A fixed-length day
-  would silently change the clock digits across those two nights a year; the
-  calendar day never does.
-* DST enters only at the storage boundary. When *instant* or
-  *wall-clock(zone)* columns are normalized into a model zone that observes
-  DST, the converted values live on a timeline with one skipped and one
-  doubled hour per year. A difference between two such values is a
-  **wall-clock difference**: across a transition it deviates from physically
-  elapsed time by the DST shift — 24 elapsed hours read as 25 wall-clock
-  hours across the spring-forward night, and as 23 across fall-back.
+* `d` is a **calendar** unit: `+ 1d` means "the same wall-clock time on the next
+  date" (`java.time` `plusDays`). On the wall-clock timeline a day is 24 hours, so
+  `+ 1d` and `+ 24h` give the same result, on every kind of column. Neither means
+  "physically 24 hours later" across a transition: that distinction does not exist
+  in a wall-clock algebra, so there is no way to write it by accident.
+* A difference between two timestamps is a **wall-clock difference**. Two instants
+  that are 24 elapsed hours apart across the spring-forward night differ by `25h`
+  on the wall-clock of a DST model zone, and by `23h` across fall-back.
+* An instant that is *stored* is exact. It is the **calendar reading** of it that
+  lives in the model zone: ordering and comparing the raw column is
+  chronological, whatever the zone.
 
-Which behavior you get is the model-zone setting, chosen per model:
+Which behaviour you get is the model-zone setting:
 
-* model zone **UTC** (the default) or any fixed-offset zone: no DST anywhere
-  — differences are exact elapsed time, day-bucketing follows UTC days.
-* model zone = a **business zone** (e.g. `Europe/Berlin`): day-bucketing
-  matches the business calendar — differences spanning the two transition
-  nights per year are wall-clock, not elapsed time.
+* model zone **UTC** (the default), or any fixed-offset zone: no DST anywhere —
+  differences are exact elapsed time, day-bucketing follows UTC days.
+* model zone = a **business zone** (e.g. `Europe/Berlin`): day-bucketing matches
+  the business calendar; differences spanning the two transition nights per year
+  are wall-clock, not elapsed time.
 
-If exact physical elapsed time across DST transitions matters in a
-business-zone model, that is an explicit function on instant-encoded columns
-(elapsed seconds between two instants) — deliberately not expressible in the
-wall-clock algebra.
+There is no function for exact elapsed time across a DST transition inside a
+business-zone model. If it matters, ask that question in a model whose zone is UTC.
+
+Wall-clock storage also inherits the inherent DST ambiguity: one nonexistent and
+one doubled hour per year. The resolution is delegated to the conversion mechanism
+of the engine, and engines disagree on the overlap hour, so that case is **not
+portable** across dialects.
 
 ### Presentation and localization are a separate layer
 
@@ -435,16 +526,103 @@ of SQL generation, and it must stay that way:
   is identical for every user; only the presentation of the result set
   differs. That keeps transpilation deterministic and tests meaningful.
 
-### Prerequisite: catalog and schema quality
+## Catalogs: declaring how time is stored
 
-This whole approach stands on the schema description being right. The
-encoding of a column (instant vs. wall-clock timestamp, the TIME encodings) 
-is **declared metadata** — KQL trusts it and
-cannot detect a wrong declaration. A `timestamptz` column described as a
-naive `TIMESTAMP` silently shifts values by the session offset; that failure
-mode is the reason this section exists. Treat the type descriptors in the
-schema as carefully as the data itself: they are the contract that makes
-zone-free semantics safe.
+KQL trusts the catalog. The **storage declaration** of a column is metadata that
+the engine cannot check: a wrong one gives wrong values and no error. This chapter
+is for whoever writes or generates a catalog.
+
+### Where the declaration lives
+
+In the schema (`db.json`), on the `concept` of each column. Three fields matter:
+
+    {
+      "name": "created_at",
+      "concept": {
+        "typeFamily": "TIMESTAMP",        // the KQL type: DATE, TIME, TIMESTAMP
+        "dialectType": "TIMESTAMPTZ",     // what the database calls it
+        "typeEncoding": "INSTANT"         // how the value is stored; absent = naive
+      }
+    }
+
+`typeFamily` is what the column *is* to a query; `typeEncoding` is how it is
+*stored*. Each encoding binds to exactly one family, and the schema parser checks
+that against the declared family: `INSTANT` on a `DATE` column is an error.
+
+### Choosing the declaration
+
+Ask what the column holds, not what the database calls it:
+
+| the column holds                                  | typical database types                                                                                   | declare                       |
+|---------------------------------------------------|----------------------------------------------------------------------------------------------------------|-------------------------------|
+| a calendar day                                    | `DATE`                                                                                                   | `DATE`, no encoding           |
+| a time of day                                     | `TIME`                                                                                                   | `TIME`, no encoding           |
+| a timestamp written in the model zone             | PostgreSQL `timestamp`, Oracle `TIMESTAMP`, SQL Server `datetime2`, MariaDB `DATETIME`, Snowflake `TIMESTAMP_NTZ`, DuckDB `TIMESTAMP` | `TIMESTAMP`, no encoding (naive) |
+| a timestamp written in **another** zone           | the same types, loaded by a system that writes local time                                                | `TIMESTAMP_WALLCLOCK:<zone>`  |
+| an absolute instant                               | PostgreSQL `timestamptz`, Oracle `TIMESTAMP WITH TIME ZONE`, SQL Server `datetimeoffset`, Snowflake `TIMESTAMP_TZ` / `TIMESTAMP_LTZ`, Trino `timestamp with time zone`, DuckDB `TIMESTAMPTZ`, **MariaDB `TIMESTAMP`** | `INSTANT`                     |
+| an instant as a number                            | an integer: Unix seconds, Java milliseconds                                                              | `EPOCH:SECONDS`, `EPOCH:MILLIS`, `EPOCH:MICROS` or `EPOCH:NANOS` |
+| a day as a number                                 | an integer of days since 1970-01-01                                                                      | `DATE_FROM_EPOCH_DAY`         |
+
+A *time of day* stored other than as `TIME` has its own encodings, none of which
+involve a zone: `TIME_SECONDS_FROM_MIDNIGHT`, `TIME_FROM_INTEGER` (`HHMMSS`),
+`TIME_FROM_STRING` (`'HH:MM:SS'`), `TIME_FROM_TIMESTAMP`, `TIME_FROM_DATE`.
+
+Two cases need care:
+
+* **Naive means "in the model zone"**, not "in UTC". A catalog whose naive columns
+  were written in UTC is correct for the default model zone and for no other. If
+  the data's zone and the model zone differ, declare the column
+  `TIMESTAMP_WALLCLOCK:<the zone it was written in>`; the engine then converts it
+  into the model zone, and the column stays comparable with every other column.
+* **MariaDB's `TIMESTAMP` is an instant**, converted to the session zone on every
+  read and write; a wall-clock belongs in a `DATETIME`. Because the session is
+  pinned to the model zone, a wall-clock kept in a `TIMESTAMP` moves with it.
+
+### What the catalog refuses
+
+A catalog is checked when it is read, so a wrong spelling fails there:
+
+* `DATE_WALLCLOCK:<zone>` — removed. *"A DATE is a calendar day and is never
+  converted between time zones."* Declare the column as a plain `DATE`, or as a
+  `TIMESTAMP` if it holds an instant.
+* `EPOCH:<unit>` with a unit other than `SECONDS`, `MILLIS`, `MICROS` or `NANOS`
+  (`EPOCH:DAYS`, `EPOCH:MINUTES`, a misspelling). Any other unit used to be accepted
+  and read as seconds, which shifted every value by a factor instead of failing.
+* a zone name that is not a valid time-zone identifier.
+
+### A wrong declaration is silent
+
+* A `timestamptz` declared as a naive `TIMESTAMP` is read as though it were
+  already a model-zone wall-clock: values shift by the session offset.
+* A naive column written in New York, left naive in a UTC model, is wrong by four
+  or five hours, and a day boundary is wrong for those hours of every day.
+* A column declared `INSTANT` whose backend type has lost the instant (Trino over a
+  connector that exposes a naive `timestamp`) cannot be brought back by any model
+  zone.
+
+The test that finds all of these is cheap: query the column under two model zones
+far apart (`Pacific/Kiritimati` and `Pacific/Pago_Pago` are 25 hours apart, so they
+are never on the same date). A **naive or wall-clock** column shows the same text in
+both. An **instant** shows the same instant, 25 hours apart on the wall-clock. A
+`DATE` shows the same day. A column that behaves differently from its declaration is
+declared wrongly. The shared test `ModelZoneContract` in `koryki-testkit` runs
+exactly these cases against a catalog.
+
+### Coming from another semantic layer
+
+| OrionBelt                                   | Apache Ossie     | KQL catalog                                                              |
+|---------------------------------------------|------------------|--------------------------------------------------------------------------|
+| `queryTimezone`                             | —                | the **model zone**: a setting of the engine, not of the catalog          |
+| `defaultTimezone` (the zone naive timestamps were written in) | — | `TIMESTAMP_WALLCLOCK:<zone>` on each such column, when it differs from the model zone |
+| `date`                                      | `Date`           | `DATE`. Never converted                                                  |
+| `time`                                      | `Time`           | `TIME`. Never converted                                                  |
+| `timestamp`                                 | `DateTime`       | `TIMESTAMP`, naive                                                       |
+| `timestamp_tz`                              | `DateTimeTz`     | `TIMESTAMP` with `INSTANT`                                               |
+| `time_tz`                                   | —                | no equivalent: a time of day with an offset is not an instant            |
+
+The one rule all three share is the one that makes a mapping safe: **a date and a
+time of day are never converted between zones; an instant is read in the zone of
+the query.**
 
 # Appendix: dialect implementation notes
 
@@ -462,6 +640,13 @@ literal form:
 ### TIME
 
 Oracle has no `TIME` type; use `DATE` or `TIMESTAMP`.
+
+### Time zones
+
+Zones are converted with `AT TIME ZONE` and region names (`'Europe/Berlin'`).
+`now()` is `CURRENT_TIMESTAMP` — a value in the *session* zone — moved into the
+model zone and cast to `TIMESTAMP`; `today()` truncates it. An *instant* column is
+a `TIMESTAMP WITH TIME ZONE`, a naive one a `TIMESTAMP`.
 
 ## DUCKDB
 
@@ -497,23 +682,68 @@ engine and is therefore **dialect-defined, not portable**.
 
 MariaDB has no `timestamptz`. An *instant* column is a plain `TIMESTAMP`, which
 MariaDB stores as UTC and converts to the **session** time zone on every read
-and write. koryki pins the session zone on each connection with a **numeric
-offset** (`SET time_zone = '+00:00'`) rather than a named zone — that works
-without the server's `mysql.time_zone*` tables being loaded and keeps instant
-reads reproducible. Because the value the driver returns is therefore already
-the model-zone wall-clock value, the `readInstant` hook reads it as a **naive
-model-zone** timestamp and applies no further shift. (The base
-`getObject(OffsetDateTime.class)` would re-stamp that wall-clock with the JVM
-offset and move the instant — hence the override.)
+and write. koryki pins the session zone on each connection to the model zone: a
+**numeric offset** (`SET time_zone = '+00:00'`) for UTC and fixed-offset zones,
+which works without the server's `mysql.time_zone*` tables being loaded, and the
+zone's name for a region zone (`'Europe/Berlin'`), which needs them. Because the
+value the driver returns is therefore already the model-zone wall-clock value, the
+`readInstant` hook reads it as a **naive model-zone** timestamp and applies no
+further shift. (The base `getObject(OffsetDateTime.class)` would re-stamp that
+wall-clock with the JVM offset and move the instant — hence the override.)
+
+`now()` and `today()` read `CURRENT_TIMESTAMP` (`SYSDATE()` for `clock_now()`) in the
+session zone and move it into the model zone with
+`CONVERT_TZ(…, @@session.time_zone, '<model zone>')`; `FROM_UNIXTIME` of an `EPOCH`
+column likewise shows the instant in the session zone.
+
+### Naive columns are DATETIME
+
+A `TIMESTAMP` is an instant that follows the session zone; a **wall-clock** does
+not. A wall-clock kept in a `TIMESTAMP` — `*_WALLCLOCK` or naive — therefore moves
+with the model zone, because the session is pinned to it: `2024-03-15 14:30:50`
+loaded under UTC reads back as `10:30:50` under `America/New_York`. Declare
+wall-clock and naive columns as `DATETIME`, and only instants as `TIMESTAMP`. Under
+a UTC model zone the two behave alike, which is how a wrong table survives until the
+first non-UTC model.
 
 #### Named-zone (wall-clock) conversion
 
-Declared-zone → model-zone conversion for a `*_WALLCLOCK` column is done
+Declared-zone → model-zone conversion for a `TIMESTAMP_WALLCLOCK` column is done
 SQL-side with `CONVERT_TZ(col, '<declared>', '<model>')` at every column
-reference (a `DATE` column is `CAST` to `DATETIME` for the call and back to
-`DATE` afterwards). `CONVERT_TZ` with **named** zones requires the server's
-time-zone tables (`mysql.time_zone*`) to be populated; the numeric-offset
-session pinning above does not.
+reference. `CONVERT_TZ` with **named** zones requires the server's time-zone tables
+(`mysql.time_zone*`) to be populated; the numeric-offset session pinning above does
+not.
+
+## SQL SERVER
+
+SQL Server converts zones with `AT TIME ZONE`, which takes **Windows** zone names
+(`Eastern Standard Time`), not IANA identifiers. The dialect carries a table from
+IANA to Windows names, and a zone it does not list — as a model zone or in a
+`TIMESTAMP_WALLCLOCK` declaration — is **refused** with an error that names the
+zone, never guessed. `UTC` needs no name (`SWITCHOFFSET(…, '+00:00')`).
+
+An *instant* column is a `datetimeoffset`. `now()` is `SYSDATETIMEOFFSET()` moved
+into the model zone; `GETDATE()` and `CURRENT_TIMESTAMP` are a `datetime` in the
+**server's** zone, so they are not used. The temporal column types are `datetime2`
+for naive values and `datetimeoffset` for instants.
+
+## SNOWFLAKE
+
+Zones are named by IANA identifier. `now()` is
+`CONVERT_TIMEZONE('<model zone>', CURRENT_TIMESTAMP)` cast to `TIMESTAMP_NTZ`. A
+naive column is `TIMESTAMP_NTZ`; an instant is `TIMESTAMP_TZ` or `TIMESTAMP_LTZ`.
+
+## TRINO
+
+An *instant* is only an instant if the Trino type is `timestamp with time zone`.
+Trino federates, and a connector whose backend has no zone-aware timestamp (the
+MariaDB connector, for one) exposes a naive `timestamp`: the instant is gone before
+the engine sees it, and no model zone can bring it back. Such a column is read as
+the wall-clock the connector shows. Zone-aware backends (PostgreSQL, Oracle, SQL
+Server) keep the type.
+
+An `EPOCH` column is read with `from_unixtime(x, '<model zone>')`, which names the
+zone, so the result does not depend on the Trino session.
 
 ## SQLITE
 
@@ -522,15 +752,18 @@ session pinning above does not.
 SQLite has no date/time types and **no time-zone database**. The consequences
 run through the whole temporal layer:
 
-* *wall-clock(zone)* storage (`DATE_WALLCLOCK` / `TIMESTAMP_WALLCLOCK`) is
-  **rejected at validation time** — there is no named-zone conversion to apply.
+* the **model zone must be UTC**: building a renderer or a database for any other
+  zone fails at once, with the zone in the message. `now()` and `today()` are
+  `CURRENT_TIMESTAMP` and `CURRENT_DATE`, which are UTC;
+* *wall-clock(zone)* storage (`TIMESTAMP_WALLCLOCK`) is **rejected at validation
+  time** — there is no named-zone conversion to apply.
   The explicit `at_zone()` / `to_utc()` functions are rejected for the same
-  reason. Wall-clock fixtures therefore `ignore` SQLite.
+  reason. Wall-clock fixtures therefore `ignore` SQLite;
 * *instant* columns come back as ISO-8601 **text** carrying an explicit UTC
   suffix (`2024-01-31 14:30:00+00`); the `readInstant` hook normalizes that to
-  an absolute `Instant`.
+  an absolute `Instant`;
 * temporal **literals** are emitted as plain quoted strings (`'2024-01-31'`,
-  `'2024-01-31 14:30:00'`) — SQLite has no ANSI typed literals (`DATE '…'`).
+  `'2024-01-31 14:30:00'`) — SQLite has no ANSI typed literals (`DATE '…'`);
 * duration arithmetic uses SQLite's `date()` / `datetime()` modifiers — with
   explicit **end-of-month clamping** for month steps, since `'+N months'`
   overflows (`2025-12-31 +2mo` → `2027-03-03`) — rather than a native

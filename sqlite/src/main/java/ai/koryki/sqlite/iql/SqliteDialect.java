@@ -59,6 +59,34 @@ public class SqliteDialect implements SqlDialect {
 
     private SqliteDialect() {}
 
+    /**
+     * SQLite ships no time-zone database: {@code CURRENT_TIMESTAMP}, {@code datetime('now')} and
+     * the stored text instants are all UTC, and its {@code 'localtime'} modifier follows the
+     * machine, not a named zone. A model zone other than UTC therefore has no honest rendering, and
+     * is refused when the renderer or database is built rather than answered wrongly.
+     */
+    @Override
+    public void checkModelZone(java.time.ZoneId zone) {
+        if (!SqlDialect.isUtc(zone)) {
+            throw new ai.koryki.antlr.KorykiaiException(
+                    "SQLite has no time-zone database, so its model zone must be UTC, not "
+                            + zone.getId());
+        }
+    }
+
+    /** UTC is the only model zone, and every SQLite instant already is UTC. */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        checkModelZone(zone);
+        return instantSql;
+    }
+
+    @Override
+    public String currentDate(java.time.ZoneId zone) {
+        checkModelZone(zone);
+        return "CURRENT_DATE";
+    }
+
     // A parenthesized compound operand is a syntax error, so a branch with a LIMIT is a derived
     // table
     @Override
@@ -604,7 +632,7 @@ public class SqliteDialect implements SqlDialect {
                                 && CoreTypeEncoding.DATE_FROM_EPOCH_DAY.equals(
                                         leftType.getTypeEncoding())
                         ? "date('1970-01-01', '+' || " + leftSql + " || ' days')"
-                        : materializeEpochTimestampLeft(leftSql, leftType);
+                        : materializeInstantLeft(leftSql, leftType, renderer.getModelZone());
 
         // A TIMESTAMP base (e.g. an EPOCH-materialized column, or a wall-clock timestamp) keeps its
         // time-of-day even for a date-only shift, so render through datetime() not date().

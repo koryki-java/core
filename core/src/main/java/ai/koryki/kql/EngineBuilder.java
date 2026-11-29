@@ -136,7 +136,31 @@ public final class EngineBuilder<I extends ColumnInfo, C extends ResultConsumer<
         return this;
     }
 
+    /**
+     * The database pins its session to a model zone and the renderer writes SQL for one; they are
+     * two constructor arguments and nothing else ties them together. A mismatch is not a
+     * configuration that means anything — SQL rendered for one zone read under a session of another
+     * gives dates and wall-clock values that are wrong by the difference, with no error — so it is
+     * refused here, at build time.
+     */
+    private void checkModelZones() {
+        java.time.ZoneId databaseZone = database.getModelZone();
+        if (databaseZone == null) {
+            return;
+        }
+        java.time.ZoneId rendererZone = renderers.get().getModelZone();
+        if (rendererZone != null && !rendererZone.normalized().equals(databaseZone.normalized())) {
+            throw new ai.koryki.antlr.KorykiaiException(
+                    "the database runs in model zone "
+                            + databaseZone.getId()
+                            + " but the renderer writes SQL for "
+                            + rendererZone.getId()
+                            + "; build both with the same zone");
+        }
+    }
+
     public Engine<I, C> build() {
+        checkModelZones();
         return new Engine<>(database, resolver, renderers, info, valueFormat, signature);
     }
 }

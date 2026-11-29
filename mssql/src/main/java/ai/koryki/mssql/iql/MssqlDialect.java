@@ -66,7 +66,9 @@ public class MssqlDialect implements SqlDialect {
                     java.util.Map.entry("Europe/Paris", "Romance Standard Time"),
                     java.util.Map.entry("Asia/Tokyo", "Tokyo Standard Time"),
                     java.util.Map.entry("Asia/Kolkata", "India Standard Time"),
-                    java.util.Map.entry("Australia/Sydney", "AUS Eastern Standard Time"));
+                    java.util.Map.entry("Australia/Sydney", "AUS Eastern Standard Time"),
+                    java.util.Map.entry("Pacific/Kiritimati", "Line Islands Standard Time"),
+                    java.util.Map.entry("Pacific/Pago_Pago", "UTC-11"));
 
     private static String windowsZone(java.time.ZoneId zone) {
         String win = WINDOWS_ZONE.get(zone.getId());
@@ -95,8 +97,35 @@ public class MssqlDialect implements SqlDialect {
                         + decl
                         + ") AT TIME ZONE "
                         + model;
-        String target = CoreTypeFamily.DATE.equals(enc.family()) ? "DATE" : "datetime2";
-        return "CAST((" + shifted + ") AS " + target + ")";
+        return "CAST((" + shifted + ") AS datetime2)";
+    }
+
+    /**
+     * T-SQL has no CURRENT_TIMESTAMP in a zone-aware type: {@code CURRENT_TIMESTAMP} and {@code
+     * GETDATE()} are a {@code datetime} in the <em>server's</em> zone, so {@code now()} used to
+     * depend on where SQL Server runs. {@code SYSDATETIMEOFFSET()} carries the offset.
+     */
+    @Override
+    public String currentInstant(boolean statementFixed) {
+        return "SYSDATETIMEOFFSET()";
+    }
+
+    /**
+     * {@code SWITCHOFFSET} to {@code +00:00} (UTC, no tz database needed) or {@code AT TIME ZONE}
+     * (Windows names) re-expresses a {@code datetimeoffset}; the cast to {@code datetime2} drops
+     * the offset and keeps the wall-clock.
+     */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        String inZone =
+                SqlDialect.isUtc(zone)
+                        ? "SWITCHOFFSET(" + instantSql + ", '+00:00')"
+                        : "("
+                                + SqlDialect.atomic(instantSql)
+                                + " AT TIME ZONE '"
+                                + windowsZone(zone)
+                                + "')";
+        return "CAST(" + inZone + " AS datetime2)";
     }
 
     /**
@@ -571,8 +600,6 @@ public class MssqlDialect implements SqlDialect {
         registry.override("to_integer", "CAST(ROUND({0}, 0) AS INT)"); // bare CAST truncates
         registry.override("to_bigint", "CAST(ROUND({0}, 0) AS BIGINT)");
         registry.override("to_smallint", "CAST(ROUND({0}, 0) AS SMALLINT)");
-        // T-SQL has no CURRENT_DATE; today() produced invalid SQL.
-        registry.override("today", "CAST(GETDATE() AS DATE)");
         registry.override("to_boolean", "CAST({0} AS BIT)");
         registry.override("to_double", "CAST({0} AS FLOAT)");
         registry.override("to_timestamp", "CAST({0} AS DATETIME2)");
@@ -907,7 +934,7 @@ public class MssqlDialect implements SqlDialect {
                 && CoreTypeEncoding.DATE_FROM_EPOCH_DAY.equals(leftType.getTypeEncoding())) {
             base = "DATEADD(DAY, " + leftSql + ", " + dateLiteral(LocalDate.of(1970, 1, 1)) + ")";
         }
-        base = materializeEpochTimestampLeft(base, leftType);
+        base = materializeInstantLeft(base, leftType, renderer.getModelZone());
         Duration dur = right.getDuration();
         if (dur != null) {
             // SQL Server refuses a clock-unit DATEADD on a DATE; promote the date base to DATETIME2

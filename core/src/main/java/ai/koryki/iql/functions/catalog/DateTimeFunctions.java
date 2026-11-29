@@ -24,6 +24,7 @@ import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeFamily;
 import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.SqlSelectRenderer;
+import ai.koryki.iql.functions.CurrentTimeFunctionDefinition;
 import ai.koryki.iql.functions.FunctionCategory;
 import ai.koryki.iql.functions.FunctionDefinition;
 import ai.koryki.iql.functions.FunctionRegistry;
@@ -47,26 +48,36 @@ public final class DateTimeFunctions {
     private DateTimeFunctions() {}
 
     public static void register(FunctionRegistry r) {
+        // The current moment is read in the MODEL zone, not the session's: now() and clock_now()
+        // are model-zone wall-clock TIMESTAMPs and today() is the model-zone calendar day
+        // (docs/TEMPORAL.md, "The current time"). A static CURRENT_TIMESTAMP / CURRENT_DATE
+        // template leaves the zone to whoever runs the query, so these render through the dialect's
+        // instantToWallClock instead (CurrentTimeFunctionDefinition).
         r.register(
-                def("now", ReturnTypes.TIMESTAMP)
-                        .args()
-                        .template("CURRENT_TIMESTAMP")
+                new CurrentTimeFunctionDefinition(
+                                "now",
+                                ReturnTypes.TIMESTAMP,
+                                CurrentTimeFunctionDefinition.Kind.NOW)
+                        .category(FunctionCategory.DATETIME)
                         .doc(
-                                "Statement timestamp — fixed for the whole statement "
-                                        + "(PostgreSQL `statement_timestamp()`, otherwise `CURRENT_TIMESTAMP`)."));
+                                "Statement timestamp as a wall-clock in the model zone — fixed for the whole "
+                                        + "statement (PostgreSQL `statement_timestamp()`, otherwise `CURRENT_TIMESTAMP`)."));
         r.register(
-                def("clock_now", ReturnTypes.TIMESTAMP)
-                        .args()
-                        .template("CURRENT_TIMESTAMP")
+                new CurrentTimeFunctionDefinition(
+                                "clock_now",
+                                ReturnTypes.TIMESTAMP,
+                                CurrentTimeFunctionDefinition.Kind.CLOCK_NOW)
+                        .category(FunctionCategory.DATETIME)
                         .doc(
-                                "Wall-clock timestamp read at the moment of the call. Unlike `now`, it may advance "
-                                        + "within a single statement on dialects that distinguish the two (PostgreSQL "
-                                        + "`clock_timestamp()`, MySQL/MariaDB `SYSDATE()`); elsewhere it equals `now`."));
+                                "Wall-clock timestamp in the model zone, read at the moment of the call. Unlike `now`, "
+                                        + "it may advance within a single statement on dialects that distinguish the two "
+                                        + "(PostgreSQL `clock_timestamp()`, MySQL/MariaDB `SYSDATE()`); elsewhere it "
+                                        + "equals `now`."));
         r.register(
-                def("today", ReturnTypes.DATE)
-                        .args()
-                        .template("CURRENT_DATE")
-                        .doc("Current date."));
+                new CurrentTimeFunctionDefinition(
+                                "today", ReturnTypes.DATE, CurrentTimeFunctionDefinition.Kind.TODAY)
+                        .category(FunctionCategory.DATETIME)
+                        .doc("Current date in the model zone."));
         for (String name : List.of("year", "month", "day", "hour", "minute", "second")) {
             r.register(
                     def(name, ReturnTypes.INTEGER)
@@ -250,13 +261,18 @@ public final class DateTimeFunctions {
                         Expression end = function.getArguments().get(1);
                         String s =
                                 d.epochSeconds(
-                                        renderer.toSql(start, indent), renderer.resolveType(start));
+                                        renderer.toSql(start, indent),
+                                        renderer.resolveType(start),
+                                        renderer.getModelZone());
                         String e =
                                 d.epochSeconds(
-                                        renderer.toSql(end, indent), renderer.resolveType(end));
+                                        renderer.toSql(end, indent),
+                                        renderer.resolveType(end),
+                                        renderer.getModelZone());
                         return d.pairText(s, e);
                     }
-                }.args(
+                }.pointsInTimeAsStored()
+                        .args(
                                 arg("start", TEMPORAL, "the start of the span"),
                                 arg("end", TEMPORAL, "the end of the span"))
                         .category(FunctionCategory.DATETIME)
