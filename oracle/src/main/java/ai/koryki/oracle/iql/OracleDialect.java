@@ -1477,6 +1477,42 @@ public class OracleDialect implements SqlDialect {
         registry.unsupportedVariadic(
                 "count_distinct",
                 ai.koryki.iql.functions.catalog.AggregateFunctions.COUNT_DISTINCT_HINT);
+        registry.override("contains", "(INSTR({0}, {1}) > 0)");
+        registry.override("ends_with", "(SUBSTR({0}, LENGTH({0}) - LENGTH({1}) + 1) = {1})");
+        // No RADIANS or DEGREES; ACOS(-1) is pi.
+        registry.override("radians", "(({0}) * ACOS(-1) / 180)");
+        registry.override("degrees", "(({0}) * 180 / ACOS(-1))");
+        registry.override(
+                "approx_percentile", "APPROX_PERCENTILE({1}) WITHIN GROUP (ORDER BY {0})");
+
+        // DEFAULT NULL ON CONVERSION ERROR is Oracle 12.2. The text is read with an explicit mask:
+        // a
+        // number with the decimal point, whatever NLS_NUMERIC_CHARACTERS the session has (a German
+        // one reads '3.5' as an error), and a date or timestamp in ISO, as to_date does.
+        // a number is read with TO_NUMBER and its mask first (20 digits before the point, 16 after:
+        // a longer one is a blank; TM9 is a mask of TO_CHAR only), then converted to the type; a
+        // format on the CAST itself is for NUMBER only and would turn every integer into a blank
+        String number =
+                "TO_NUMBER({0} DEFAULT NULL ON CONVERSION ERROR,"
+                        + " '99999999999999999999.9999999999999999',"
+                        + " 'NLS_NUMERIC_CHARACTERS=''.,''')";
+        registry.override(
+                "try_to_integer", "CAST({0} AS INTEGER DEFAULT NULL ON CONVERSION ERROR)");
+        registry.override(
+                "try_to_bigint", "CAST({0} AS NUMBER(19) DEFAULT NULL ON CONVERSION ERROR)");
+        registry.override(
+                "try_to_smallint", "CAST({0} AS SMALLINT DEFAULT NULL ON CONVERSION ERROR)");
+        registry.override("try_to_float", "CAST(" + number + " AS FLOAT)");
+        registry.override("try_to_double", "CAST(" + number + " AS BINARY_DOUBLE)");
+        registry.override(
+                "try_to_decimal",
+                "CAST(" + number + " AS DECIMAL({1}, {2}) DEFAULT NULL ON CONVERSION ERROR)");
+        registry.override(
+                "try_to_date", "TO_DATE({0} DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD')");
+        registry.override(
+                "try_to_timestamp",
+                "TO_TIMESTAMP({0} DEFAULT NULL ON CONVERSION ERROR, 'YYYY-MM-DD HH24:MI:SS')");
+
         return registry;
     }
 

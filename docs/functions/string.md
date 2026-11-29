@@ -9,9 +9,9 @@ order: 5
 # String Functions
 
 String functions operate on text values (`TEXT` / `VARCHAR`). Character positions and the `start` of
-a substring are **1-based**, and length is measured in **characters** (`char_length`, `length`) — use
+a substring are **1-based**, and length is measured in **characters** (`char_length`) — use
 `octet_length` or `bit_length` for byte- and bit-oriented sizes. The catalog covers length, case
-conversion, trimming and padding, substring extraction and search, concatenation, replacement, and a
+conversion, trimming and padding, substring extraction and search (`position`, `contains`, `starts_with`, `ends_with`), concatenation, replacement, and a
 few encoding helpers (`ascii`, `chr`, `to_hex`, `md5`).
 
 ## Where the databases disagree
@@ -878,6 +878,99 @@ The remaining dialects differ only in this expression:
 | oracle | `(SUBSTR(c.company_name, 1, LENGTH('A')) = 'A') AS is_a` |
 | snowflake | `STARTSWITH(c.company_name, 'A') AS is_a` |
 | sqlite | `(substr(c.company_name, 1, length('A')) = 'A') AS is_a` |
+
+
+## ends_with
+
+`ends_with(string: TEXT, suffix: TEXT)` → BOOLEAN
+
+True if the string ends with *suffix*.
+
+| Argument | Type | Description |
+|---|---|---|
+| string | TEXT | the text to test |
+| suffix | TEXT | the suffix to look for |
+
+Sample query:
+
+```kql
+// ends_with: does the company name end with "Ltd."?
+FIND suppliers s
+FETCH s.supplier_id ASC, ends_with(s.company_name, 'Ltd.') is_ltd
+```
+
+### Generated SQL
+
+**duckdb**
+
+```sql
+-- ends_with: does the company name end with "Ltd."?
+SELECT
+  s.supplier_id
+, ends_with(s.company_name, 'Ltd.') AS is_ltd
+FROM
+ suppliers s
+ORDER BY
+  s.supplier_id ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mariadb | `, (RIGHT(s.company_name, CHAR_LENGTH('Ltd.')) = 'Ltd.') AS is_ltd` |
+| mssql | `, CAST(CASE WHEN (RIGHT(s.company_name, LEN('Ltd.')) = 'Ltd.') THEN 1 ELSE 0 END AS BIT) AS is_ltd` |
+| oracle | `, (SUBSTR(s.company_name, LENGTH(s.company_name) - LENGTH('Ltd.') + 1) = 'Ltd.') AS is_ltd` |
+| postgresql | `, (RIGHT(s.company_name, LENGTH('Ltd.')) = 'Ltd.') AS is_ltd` |
+| snowflake | `, ENDSWITH(s.company_name, 'Ltd.') AS is_ltd` |
+| sqlite | `, (substr(s.company_name, length(s.company_name) - length('Ltd.') + 1) = 'Ltd.') AS is_ltd` |
+| trino | `, (SUBSTR(s.company_name, -LENGTH('Ltd.')) = 'Ltd.') AS is_ltd` |
+
+
+## contains
+
+`contains(string: TEXT, substring: TEXT)` → BOOLEAN
+
+True if *substring* occurs anywhere in the string. Case matters; for a pattern use `like`.
+
+| Argument | Type | Description |
+|---|---|---|
+| string | TEXT | the text to search |
+| substring | TEXT | the text to look for |
+
+Sample query:
+
+```kql
+// contains: does the company name have "Market" anywhere in it?
+FIND customers c
+FETCH c.customer_id ASC, contains(c.company_name, 'Market') has_market
+```
+
+### Generated SQL
+
+**duckdb · snowflake**
+
+```sql
+-- contains: does the company name have "Market" anywhere in it?
+SELECT
+  c.customer_id
+, contains(c.company_name, 'Market') AS has_market
+FROM
+ customers c
+ORDER BY
+  c.customer_id ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mariadb | `, (LOCATE('Market', c.company_name) > 0) AS has_market` |
+| mssql | `, CAST(CASE WHEN (CHARINDEX('Market', c.company_name) > 0) THEN 1 ELSE 0 END AS BIT) AS has_market` |
+| oracle | `, (INSTR(c.company_name, 'Market') > 0) AS has_market` |
+| postgresql | `, (POSITION('Market' IN c.company_name) > 0) AS has_market` |
+| sqlite | `, (instr(c.company_name, 'Market') > 0) AS has_market` |
+| trino | `, (STRPOS(c.company_name, 'Market') > 0) AS has_market` |
 
 
 ## split_part

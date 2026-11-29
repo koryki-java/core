@@ -27,6 +27,23 @@ the same query gives the same number everywhere.
 work on one and fail on the next. For a text layout that is not ISO, use `parse_date`,
 `parse_time` or `parse_timestamp` with an explicit mask; that is what they are for.
 
+## When the text may be wrong: `try_to_*`
+
+A plain conversion of a text that is not a number stops the query. For data that may hold anything —
+a postal code, an imported column — the `try_to_` family gives a **blank** instead:
+
+    try_to_integer(c.postal_code)       12209 → 12209,  'WA1 1DP' → blank
+
+There is one for `integer`, `bigint`, `smallint`, `float`, `double`, `decimal`, `date` and
+`timestamp`. They read **text only**, and what counts as valid is the database's own, so keep to the
+plain form of the type: whitespace, a sign, an exponent or a fraction in an integer text may pass on
+one engine and not on another. There is none for booleans (`to_boolean` reads numbers, not words) or
+times of day.
+
+MariaDB and SQLite cannot offer them: their `CAST` never fails, a text that is no number reads as
+`0`, so there is nothing to tell a blank from. PostgreSQL needs version 16 or later (it asks
+`pg_input_is_valid` first), Oracle 12.2 or later (`DEFAULT NULL ON CONVERSION ERROR`).
+
 ## Where you must say how wide
 
 Two conversions take a size, and it is not pedantry:

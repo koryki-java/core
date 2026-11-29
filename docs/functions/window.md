@@ -8,8 +8,9 @@ order: 12
 
 # Window Functions
 
-Seven functions that answer "where does this row sit among those rows": `row_number`, `rank`,
-`dense_rank`, `percent_rank`, `ntile`, `lag` and `lead`. Unlike an aggregate, a window function
+Eleven functions that answer "where does this row sit among those rows" and "what is in the other
+rows": `row_number`, `rank`, `dense_rank`, `percent_rank`, `cume_dist`, `ntile`, `lag`, `lead`,
+`first_value`, `last_value` and `nth_value`. Unlike an aggregate, a window function
 leaves the rows alone — every row keeps its identity and gains an answer about its neighbours.
 
 ## The OVER clause says which rows, and in what order
@@ -21,8 +22,11 @@ inside each group. KQL writes both without `BY`, matching how the rest of the la
 
 **Ranking without an order is refused.** `rank()` with nothing to rank by would give an arbitrary
 answer that changes between runs, so the query is rejected with a message saying so, rather than
-answered. `percent_rank` carries the same requirement. The one deliberate exception is
-`row_number`: numbering the rows of an unordered partition is a legitimate thing to ask for.
+answered. `percent_rank`, `cume_dist`, `ntile`, `lag`, `lead`, `first_value`, `last_value` and
+`nth_value` carry the same requirement. The one deliberate exception is `row_number`: numbering the
+rows of an unordered partition is a legitimate thing to ask for.
+
+**`first_value`, `last_value` and `nth_value` read the whole partition.** Every row of a partition gets the same answer, on every engine: the call says the frame out loud where an engine's default would stop at the current row. SQL Server has no `nth_value`.
 
 Aggregates take an `OVER` clause too — `sum(...) OVER (...)` is a running total, and that is where
 most window queries actually start. Two of them cannot on every engine; the *Aggregate Functions*
@@ -180,6 +184,151 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+
+## cume_dist
+
+`cume_dist()` → FLOAT
+
+The share of rows of the window that come at or before this one in the window's ordering, from just above 0 to 1. Ties share a value, the one of the last of them: unlike `percent_rank`, the first row is not 0.
+
+Sample query:
+
+```kql
+// cume_dist: the share of orders to France that were no heavier in freight than this one.
+FIND orders o
+FILTER o.ship_country = 'France'
+FETCH o.order_id, o.freight, round(cume_dist() OVER (ORDER o.freight), 4) freight_share
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · mssql · mariadb · sqlite · trino**
+
+```sql
+-- cume_dist: the share of orders to France that were no heavier in freight than this one.
+SELECT
+  o.order_id
+, o.freight
+, round(cume_dist() OVER ( ORDER BY o.freight), 4) AS freight_share
+FROM
+ orders o
+WHERE
+  o.ship_country = 'France'
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| postgresql | `, round(CAST(cume_dist() OVER ( ORDER BY o.freight) AS numeric), 4) AS freight_share` |
+
+
+## first_value
+
+`first_value(value: any)` → argument-dependent
+
+The value of the first row of the partition in the window's ordering. Every row of a partition gets the same value.
+
+Operands: any type.
+
+Sample query:
+
+```kql
+// first_value: the lightest freight shipped to France, next to each order.
+FIND orders o
+FILTER o.ship_country = 'France'
+FETCH o.order_id, o.freight, first_value(o.freight) OVER (ORDER o.freight, o.order_id) lightest
+```
+
+### Generated SQL
+
+**all dialects**
+
+```sql
+-- first_value: the lightest freight shipped to France, next to each order.
+SELECT
+  o.order_id
+, o.freight
+, first_value(o.freight) OVER ( ORDER BY o.freight, o.order_id) AS lightest
+FROM
+ orders o
+WHERE
+  o.ship_country = 'France'
+```
+
+
+## last_value
+
+`last_value(value: any)` → argument-dependent
+
+The value of the last row of the partition in the window's ordering. The call reads the whole partition, not the rows up to the current one, so every row of a partition gets the same value.
+
+Operands: any type.
+
+Sample query:
+
+```kql
+// last_value: the heaviest freight shipped to France, next to each order.
+FIND orders o
+FILTER o.ship_country = 'France'
+FETCH o.order_id, o.freight, last_value(o.freight) OVER (ORDER o.freight, o.order_id) heaviest
+```
+
+### Generated SQL
+
+**all dialects**
+
+```sql
+-- last_value: the heaviest freight shipped to France, next to each order.
+SELECT
+  o.order_id
+, o.freight
+, last_value(o.freight) OVER ( ORDER BY o.freight, o.order_id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS heaviest
+FROM
+ orders o
+WHERE
+  o.ship_country = 'France'
+```
+
+
+## nth_value
+
+`nth_value(value: any, n: numeric)` → argument-dependent
+
+The value of the *n*-th row of the partition in the window's ordering, counting from 1, blank when the partition has fewer rows. The call reads the whole partition, so every row of it gets the same value.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | any | the value to read |
+| n | numeric | which row of the frame, counting from 1 |
+
+Sample query:
+
+```kql
+// nth_value: the second lightest freight shipped to France, next to each order.
+FIND orders o
+FILTER o.ship_country = 'France'
+FETCH o.order_id, o.freight, nth_value(o.freight, 2) OVER (ORDER o.freight, o.order_id) second_lightest
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · postgresql · mariadb · sqlite · trino**
+
+```sql
+-- nth_value: the second lightest freight shipped to France, next to each order.
+SELECT
+  o.order_id
+, o.freight
+, nth_value(o.freight, 2) OVER ( ORDER BY o.freight, o.order_id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS second_lightest
+FROM
+ orders o
+WHERE
+  o.ship_country = 'France'
+```
+
+Unsupported: **mssql**
 
 
 ## ntile

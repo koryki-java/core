@@ -239,6 +239,20 @@ public final class StringFunctions {
                                 arg("prefix", TEXT, "the prefix to look for"))
                         .doc("True if the string begins with *prefix*."));
         r.register(
+                def("ends_with", ReturnTypes.BOOLEAN)
+                        .args(
+                                arg("string", TEXT, "the text to test"),
+                                arg("suffix", TEXT, "the suffix to look for"))
+                        .doc("True if the string ends with *suffix*."));
+        r.register(
+                def("contains", ReturnTypes.BOOLEAN)
+                        .args(
+                                arg("string", TEXT, "the text to search"),
+                                arg("substring", TEXT, "the text to look for"))
+                        .doc(
+                                "True if *substring* occurs anywhere in the string. Case matters; for a "
+                                        + "pattern use `like`."));
+        r.register(
                 def("split_part", ReturnTypes.TEXT)
                         .args(
                                 arg("string", TEXT, "the text to split"),

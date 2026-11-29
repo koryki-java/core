@@ -29,10 +29,13 @@ What is specific to trino: the rendering column is filled in only where this dia
 | abs | math | scalar | standard |  |  |
 | acos | math | scalar | standard |  |  |
 | add | arithmetic | scalar | standard |  |  |
+| approx_count_distinct | aggregate | aggregate | overridden | `APPROX_DISTINCT(value)` |  |
+| approx_percentile | aggregate | aggregate | standard |  |  |
 | ascii | string | scalar | overridden | `codepoint(cast(substr(character, 1, 1) as varchar(1)))` |  |
 | asin | math | scalar | standard |  |  |
 | at_zone | datetime | scalar | standard |  |  |
 | atan | math | scalar | standard |  |  |
+| atan2 | math | scalar | standard |  |  |
 | avg | aggregate | aggregate | overridden | `avg(CAST(value AS DOUBLE))` |  |
 | bit_length | string | scalar | overridden | `length(to_utf8(string)) * 8` |  |
 | calendar_distance | datetime | scalar | standard |  |  |
@@ -44,9 +47,11 @@ What is specific to trino: the rendering column is filled in only where this dia
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | overridden | `concat_ws('', value)` |  |
 | concat_ws | string | scalar | standard |  |  |
+| contains | string | scalar | overridden | `(STRPOS(string, substring) > 0)` |  |
 | cos | math | scalar | standard |  |  |
 | count | aggregate | aggregate | standard |  |  |
 | count_distinct | aggregate | aggregate | standard |  |  |
+| cume_dist | window | window | standard |  |  |
 | date_trunc | datetime | scalar | standard |  |  |
 | day | datetime | scalar | standard |  |  |
 | day_add | datetime | scalar | overridden | `date_add('day', n, value)` |  |
@@ -54,15 +59,19 @@ What is specific to trino: the rendering column is filled in only where this dia
 | dayofweek | datetime | scalar | overridden | `day_of_week(value)` |  |
 | dayofyear | datetime | scalar | overridden | `day_of_year(value)` |  |
 | days_between | datetime | scalar | overridden | `(date_diff('second', CAST(start AS TIMESTAMP), CAST(end AS TIMESTAMP)) / 86400)` |  |
+| degrees | math | scalar | standard |  |  |
 | dense_rank | window | window | standard |  |  |
 | divide | arithmetic | scalar | standard |  |  |
+| ends_with | string | scalar | overridden | `(SUBSTR(string, -LENGTH(suffix)) = suffix)` |  |
 | exp | math | scalar | standard |  |  |
+| first_value | window | window | standard |  |  |
 | floor | math | scalar | standard |  |  |
 | greatest | math | scalar | standard |  |  |
 | hour | datetime | scalar | standard |  |  |
 | hour_begin | datetime | scalar | standard |  |  |
 | initcap | string | scalar | unsupported | `—` |  |
 | lag | window | window | standard |  |  |
+| last_value | window | window | standard |  |  |
 | lead | window | window | standard |  |  |
 | least | math | scalar | standard |  |  |
 | left | string | scalar | overridden | `substr(string, 1, n)` |  |
@@ -107,6 +116,7 @@ What is specific to trino: the rendering column is filled in only where this dia
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
 | now | datetime | scalar | standard |  |  |
+| nth_value | window | window | standard |  |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |
 | octet_length | string | scalar | overridden | `length(to_utf8(string))` |  |
@@ -123,6 +133,7 @@ What is specific to trino: the rendering column is filled in only where this dia
 | quarter | datetime | scalar | standard |  |  |
 | quarter_begin | datetime | scalar | standard |  |  |
 | quarter_end | datetime | scalar | overridden | `last_day_of_month(date_trunc('quarter', value) + INTERVAL '2' MONTH)` |  |
+| radians | math | scalar | standard |  |  |
 | random | math | scalar | standard |  |  |
 | rank | window | window | standard |  |  |
 | regexp_count | pattern_matching | scalar | standard |  |  |
@@ -143,6 +154,8 @@ What is specific to trino: the rendering column is filled in only where this dia
 | split_part | string | scalar | standard |  |  |
 | sqrt | math | scalar | standard |  |  |
 | starts_with | string | scalar | standard |  |  |
+| stddev_pop | aggregate | aggregate | standard |  |  |
+| stddev_samp | aggregate | aggregate | standard |  |  |
 | string_agg | aggregate | aggregate | overridden | `array_join(array_agg(value), separator)`<br>`array_join(array_agg(value ORDER BY order_by), separator)` | no OVER clause |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
@@ -167,8 +180,18 @@ What is specific to trino: the rendering column is filled in only where this dia
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | standard |  |  |
 | trunc | math | scalar | overridden | `truncate(value)`<br>`truncate(CAST(value AS DECIMAL(38,10)), scale)` |  |
+| try_to_bigint | conversion | scalar | standard |  |  |
+| try_to_date | conversion | scalar | standard |  |  |
+| try_to_decimal | conversion | scalar | standard |  |  |
+| try_to_double | conversion | scalar | standard |  |  |
+| try_to_float | conversion | scalar | overridden | `TRY_CAST(value AS REAL)` |  |
+| try_to_integer | conversion | scalar | standard |  |  |
+| try_to_smallint | conversion | scalar | standard |  |  |
+| try_to_timestamp | conversion | scalar | standard |  |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
+| var_pop | aggregate | aggregate | standard |  |  |
+| var_samp | aggregate | aggregate | standard |  |  |
 | week | datetime | scalar | standard |  |  |
 | week_begin | datetime | scalar | standard |  |  |
 | week_end | datetime | scalar | overridden | `CAST(date_trunc('week', value) + INTERVAL '6' DAY AS DATE)` |  |

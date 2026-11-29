@@ -80,6 +80,7 @@ public final class ConversionFunctions {
                                         + "return `1`/`0` instead. The truth value is the same, the notation is not — "
                                         + "so compare the result rather than matching it against the text `'true'`."));
         registerToText(r);
+        registerTryCasts(r);
         r.register(
                 cast("to_float", ReturnTypes.FLOAT, "FLOAT", Families.CASTABLE)
                         .doc(
@@ -143,6 +144,72 @@ public final class ConversionFunctions {
                         .doc(
                                 "Converts *value* to a variable-length string with an explicit maximum length — "
                                         + "useful when the target column has a defined width."));
+    }
+
+    /**
+     * The conversions that give a blank where {@code to_*} would fail: {@code try_to_integer},
+     * {@code try_to_date} and the rest. They read <em>text</em> — a number that is too large for
+     * its type is a different failure, and the engines that have no conversion-with-default
+     * (Snowflake's {@code TRY_CAST} reads strings only) agree on nothing else. Each renders {@code
+     * TRY_CAST(value AS type)}, which DuckDB, Trino, SQL Server and Snowflake have; the dialects
+     * that spell it otherwise override the template, and MariaDB and SQLite, whose {@code CAST}
+     * never fails, mark the functions unsupported.
+     *
+     * <p>No {@code try_to_boolean} or {@code try_to_time}: {@code to_boolean} reads numbers, not
+     * words, and the engines disagree on what a time of day looks like.
+     */
+    private static void registerTryCasts(FunctionRegistry r) {
+        tryCast(r, "try_to_integer", "to_integer", ReturnTypes.INTEGER, "INTEGER");
+        tryCast(r, "try_to_bigint", "to_bigint", ReturnTypes.BIGINT, "BIGINT");
+        tryCast(r, "try_to_smallint", "to_smallint", ReturnTypes.SMALLINT, "SMALLINT");
+        tryCast(r, "try_to_float", "to_float", ReturnTypes.FLOAT, "FLOAT");
+        tryCast(r, "try_to_double", "to_double", ReturnTypes.DOUBLE, "DOUBLE");
+        tryCast(r, "try_to_date", "to_date", ReturnTypes.DATE, "DATE");
+        tryCast(r, "try_to_timestamp", "to_timestamp", ReturnTypes.TIMESTAMP, "TIMESTAMP");
+        r.register(
+                new FunctionDefinition("try_to_decimal", ReturnTypes.DECIMAL_CAST)
+                        .category(FunctionCategory.CONVERSION)
+                        .args(
+                                arg(
+                                        "value",
+                                        CoreTypeFamily.TEXT,
+                                        "the text to convert to a decimal"),
+                                arg(
+                                        "precision",
+                                        CoreTypeFamily.INTEGER,
+                                        "total number of significant digits"),
+                                arg(
+                                        "scale",
+                                        CoreTypeFamily.INTEGER,
+                                        "number of digits after the decimal point"))
+                        .template("TRY_CAST({0} AS DECIMAL({1}, {2}))")
+                        .doc(
+                                "Like `to_decimal`, but a text that is not a number, or a number that does not "
+                                        + "fit *precision* and *scale*, gives a blank instead of failing the query."));
+    }
+
+    private static void tryCast(
+            FunctionRegistry r,
+            String name,
+            String plain,
+            ReturnTypeInference type,
+            String sqlType) {
+        r.register(
+                new FunctionDefinition(name, type)
+                        .category(FunctionCategory.CONVERSION)
+                        .args(arg("value", CoreTypeFamily.TEXT, "the text to convert"))
+                        .template("TRY_CAST({0} AS " + sqlType + ")")
+                        .doc(
+                                "Like `"
+                                        + plain
+                                        + "`, but a text that is not a valid "
+                                        + sqlType
+                                        + " gives a blank instead of failing the query. Only text is read: "
+                                        + "a number or a date that does not fit is the business of `"
+                                        + plain
+                                        + "`. What counts as valid is the database's own — whitespace, "
+                                        + "a sign or an exponent may pass on one and not on another — so keep "
+                                        + "to the plain form of the type."));
     }
 
     /**

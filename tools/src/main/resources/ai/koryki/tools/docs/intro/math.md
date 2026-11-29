@@ -1,6 +1,6 @@
 
 The everyday numeric toolkit: rounding, roots and powers, logarithms, and the row-wise `greatest` /
-`least`. Operators (`+`, `-`, `*`, `/`) live on the *Arithmetic Operators* page; everything here is
+`least`, and the angle helpers `atan2`, `radians` and `degrees` next to the trigonometric functions. Operators (`+`, `-`, `*`, `/`) live on the *Arithmetic Operators* page; everything here is
 written as a function call, deliberately — `mod(x, 2)` reads better than `x % 2` for an audience that
 reads `%` as "percent".
 

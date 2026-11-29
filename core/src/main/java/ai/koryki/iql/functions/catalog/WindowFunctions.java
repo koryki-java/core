@@ -74,6 +74,40 @@ public final class WindowFunctions {
                                         + "an undefined division. Unlike `rank`, ties still share the same value, "
                                         + "but the scale runs 0 to 1 rather than counting positions."));
         r.register(
+                def("cume_dist", ReturnTypes.FLOAT)
+                        .signature(FunctionSignature.of())
+                        .doc(
+                                "The share of rows of the window that come at or before this one in the "
+                                        + "window's ordering, from just above 0 to 1. Ties share a value, the "
+                                        + "one of the last of them: unlike `percent_rank`, the first row is not 0."));
+        r.register(
+                def("first_value", ReturnTypes.ARG0)
+                        .args(arg("value", Families.ANY, "the value to read"))
+                        .doc(
+                                "The value of the first row of the partition in the window's ordering. "
+                                        + "Every row of a partition gets the same value."));
+        r.register(
+                def("last_value", ReturnTypes.ARG0)
+                        .args(arg("value", Families.ANY, "the value to read"))
+                        .wholePartition()
+                        .doc(
+                                "The value of the last row of the partition in the window's ordering. "
+                                        + "The call reads the whole partition, not the rows up to the current "
+                                        + "one, so every row of a partition gets the same value."));
+        r.register(
+                def("nth_value", ReturnTypes.ARG0)
+                        .args(
+                                arg("value", Families.ANY, "the value to read"),
+                                arg(
+                                        "n",
+                                        Families.NUMERIC,
+                                        "which row of the frame, counting from 1"))
+                        .wholePartition()
+                        .doc(
+                                "The value of the *n*-th row of the partition in the window's ordering, "
+                                        + "counting from 1, blank when the partition has fewer rows. The call "
+                                        + "reads the whole partition, so every row of it gets the same value."));
+        r.register(
                 def("ntile", ReturnTypes.BIGINT)
                         .args(
                                 arg(

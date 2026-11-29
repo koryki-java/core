@@ -29,10 +29,13 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | abs | math | scalar | standard |  |  |
 | acos | math | scalar | standard |  |  |
 | add | arithmetic | scalar | standard |  |  |
+| approx_count_distinct | aggregate | aggregate | standard |  |  |
+| approx_percentile | aggregate | aggregate | overridden | `APPROX_PERCENTILE_CONT(fraction) WITHIN GROUP (ORDER BY value)` |  |
 | ascii | string | scalar | standard |  |  |
 | asin | math | scalar | standard |  |  |
 | at_zone | datetime | scalar | standard |  |  |
 | atan | math | scalar | standard |  |  |
+| atan2 | math | scalar | overridden | `ATN2(y, x)` |  |
 | avg | aggregate | aggregate | standard |  |  |
 | bit_length | string | scalar | overridden | `(DATALENGTH(string) * 8)` |  |
 | calendar_distance | datetime | scalar | standard |  |  |
@@ -44,9 +47,11 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | standard |  |  |
 | concat_ws | string | scalar | standard |  |  |
+| contains | string | scalar | overridden | `contains(…) — dialect-specific rendering` |  |
 | cos | math | scalar | standard |  |  |
 | count | aggregate | aggregate | standard |  |  |
 | count_distinct | aggregate | aggregate | overridden | `COUNT(DISTINCT value)`<br>`count_distinct(value, more) — unsupported` | no OVER clause |
+| cume_dist | window | window | standard |  |  |
 | date_trunc | datetime | scalar | overridden | `date_trunc(…) — dialect-specific rendering` |  |
 | day | datetime | scalar | standard |  |  |
 | day_add | datetime | scalar | overridden | `DATEADD(DAY, n, value)` |  |
@@ -54,15 +59,19 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | dayofweek | datetime | scalar | overridden | `((DATEDIFF(day, '19000101', value) % 7) + 1)` |  |
 | dayofyear | datetime | scalar | overridden | `DATEPART(dayofyear, value)` |  |
 | days_between | datetime | scalar | overridden | `(DATEDIFF_BIG(second, start, end) / 86400)` |  |
+| degrees | math | scalar | overridden | `DEGREES(CAST(radians AS FLOAT))` |  |
 | dense_rank | window | window | standard |  |  |
 | divide | arithmetic | scalar | standard |  |  |
+| ends_with | string | scalar | overridden | `ends_with(…) — dialect-specific rendering` |  |
 | exp | math | scalar | standard |  |  |
+| first_value | window | window | standard |  |  |
 | floor | math | scalar | standard |  |  |
 | greatest | math | scalar | standard |  |  |
 | hour | datetime | scalar | overridden | `DATEPART(HOUR, value)` |  |
 | hour_begin | datetime | scalar | overridden | `DATEADD(HOUR, DATEDIFF(HOUR, 0, value), 0)` |  |
 | initcap | string | scalar | unsupported | `—` |  |
 | lag | window | window | standard |  |  |
+| last_value | window | window | standard |  |  |
 | lead | window | window | standard |  |  |
 | least | math | scalar | standard |  |  |
 | left | string | scalar | standard |  |  |
@@ -107,6 +116,7 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
 | now | datetime | scalar | standard |  |  |
+| nth_value | window | window | unsupported | `—` |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |
 | octet_length | string | scalar | overridden | `DATALENGTH(string)` |  |
@@ -123,6 +133,7 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | quarter | datetime | scalar | overridden | `DATEPART(quarter, value)` |  |
 | quarter_begin | datetime | scalar | overridden | `DATEADD(QUARTER, DATEDIFF(QUARTER, 0, value), 0)` |  |
 | quarter_end | datetime | scalar | overridden | `EOMONTH(DATEADD(QUARTER, DATEDIFF(QUARTER, 0, value), 0), 2)` |  |
+| radians | math | scalar | overridden | `RADIANS(CAST(degrees AS FLOAT))` |  |
 | random | math | scalar | overridden | `RAND(CHECKSUM(NEWID()))` |  |
 | rank | window | window | standard |  |  |
 | regexp_count | pattern_matching | scalar | unsupported | `—` |  |
@@ -143,6 +154,8 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | split_part | string | scalar | overridden | `(SELECT value FROM STRING_SPLIT(string, delimiter, 1) WHERE ordinal = n)` |  |
 | sqrt | math | scalar | standard |  |  |
 | starts_with | string | scalar | overridden | `starts_with(…) — dialect-specific rendering` |  |
+| stddev_pop | aggregate | aggregate | overridden | `STDEVP(value)` |  |
+| stddev_samp | aggregate | aggregate | overridden | `STDEV(value)` |  |
 | string_agg | aggregate | aggregate | overridden | `string_agg(value, separator)`<br>`STRING_AGG(value, separator) WITHIN GROUP (ORDER BY order_by)` | no OVER clause |
 | substring | string | scalar | overridden | `substring(…) — dialect-specific rendering` |  |
 | sum | aggregate | aggregate | standard |  |  |
@@ -167,8 +180,18 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | overridden | `trim(…) — dialect-specific rendering` |  |
 | trunc | math | scalar | overridden | `ROUND(value, 0, 1)`<br>`ROUND(value, scale, 1)` |  |
+| try_to_bigint | conversion | scalar | overridden | `TRY_CAST(ROUND(TRY_CAST(value AS FLOAT), 0) AS BIGINT)` |  |
+| try_to_date | conversion | scalar | standard |  |  |
+| try_to_decimal | conversion | scalar | standard |  |  |
+| try_to_double | conversion | scalar | overridden | `TRY_CAST(value AS FLOAT)` |  |
+| try_to_float | conversion | scalar | standard |  |  |
+| try_to_integer | conversion | scalar | overridden | `TRY_CAST(ROUND(TRY_CAST(value AS FLOAT), 0) AS INT)` |  |
+| try_to_smallint | conversion | scalar | overridden | `TRY_CAST(ROUND(TRY_CAST(value AS FLOAT), 0) AS SMALLINT)` |  |
+| try_to_timestamp | conversion | scalar | overridden | `TRY_CAST(value AS DATETIME2)` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
+| var_pop | aggregate | aggregate | overridden | `VARP(value)` |  |
+| var_samp | aggregate | aggregate | overridden | `VAR(value)` |  |
 | week | datetime | scalar | overridden | `DATEPART(iso_week, value)` |  |
 | week_begin | datetime | scalar | overridden | `DATEADD(day, -(DATEDIFF(day, 0, value) % 7), CAST(value AS DATE))` |  |
 | week_end | datetime | scalar | overridden | `DATEADD(day, 6 - (DATEDIFF(day, 0, value) % 7), CAST(value AS DATE))` |  |

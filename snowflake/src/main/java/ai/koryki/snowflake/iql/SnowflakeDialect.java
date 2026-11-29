@@ -634,6 +634,8 @@ public class SnowflakeDialect implements SqlDialect {
         // constructor with a compile error, so it sides with MariaDB rather than with the base.
         registry.override("count_distinct", 2, "COUNT(DISTINCT {*})");
 
+        registry.override("ends_with", "ENDSWITH({0}, {1})");
+
         return registry;
     }
 
