@@ -11,16 +11,16 @@ koryki-northwind = "0.5.1"
 
 duckdb = "1.5.5.0"
 h2database = "2.5.252"
-postgresql = "42.7.14"
+postgresql = "42.7.15"
 snowflake = "4.4.1"
 oracle = "23.26.4.0.0"
 trino = "484"
 mariadb = "4.0.0"
 # 13.4.0 is the newest stable; 13.5.0 exists only as -preview
-mssql = "13.6.2.jre11"
+mssql = "13.6.3.jre11"
 sqlite = "3.54.1.0"
 
-spotless = "8.11.0"
+spotless = "8.12.0"
 # Writes the SBOM (CycloneDX) that ships next to every published artifact.
 cyclonedx = "3.6.1"
 google-java-format = "1.36.1"
