@@ -49,6 +49,7 @@ public class FunctionDefinition {
     private SqlTemplate template;
     private boolean unsupported;
     private boolean windowUnsupported;
+    private boolean wholePartition;
 
     /**
      * Whether an argument that is a JSON value is rendered as the scalar it holds: the function
@@ -92,6 +93,7 @@ public class FunctionDefinition {
         this.template = base.template;
         this.unsupported = base.unsupported;
         this.windowUnsupported = base.windowUnsupported;
+        this.wholePartition = base.wholePartition;
         this.jsonScalarArguments = base.jsonScalarArguments;
         this.unsupportedHint = base.unsupportedHint;
         this.fixity = base.fixity;
@@ -272,7 +274,32 @@ public class FunctionDefinition {
         }
         // the OVER clause belongs to the call, not the body: append it here so no
         // template or renderBody override can silently drop a window
-        return body + renderer.toSql(function.getWindow(), indent);
+        return body + windowClause(renderer, function, indent);
+    }
+
+    /**
+     * Declares that the function reads the whole partition. SQL's default frame stops at the
+     * current row, Snowflake's does not, and KQL gives these functions no frame of their own, so
+     * the call says the frame out loud and every engine answers the same.
+     */
+    public FunctionDefinition wholePartition() {
+        this.wholePartition = true;
+        return this;
+    }
+
+    /** The {@code OVER (…)} clause that follows the call. */
+    protected String windowClause(SqlSelectRenderer renderer, Function function, int indent) {
+        ai.koryki.iql.query.Window w = function.getWindow();
+        if (wholePartition && w != null && w.getLower() == null && w.getUpper() == null) {
+            ai.koryki.iql.query.Window whole = new ai.koryki.iql.query.Window();
+            whole.setPartition(w.getPartition());
+            whole.setOrder(w.getOrder());
+            whole.setOrderDesc(w.isOrderDesc());
+            whole.setLower(ai.koryki.iql.query.Limit.UNBOUNDED_PRECEDING());
+            whole.setUpper(ai.koryki.iql.query.Limit.UNBOUNDED_FOLLOWING());
+            return renderer.toSql(whole, indent);
+        }
+        return renderer.toSql(w, indent);
     }
 
     /**

@@ -568,6 +568,14 @@ public class PostgreSqlDialect implements SqlDialect {
         // (2026-09-27). quantile_cont/quantile_disc already render this way by default and need no
         // override here.
         registry.override("median", "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY {0})");
+        // No contains() and, before version 15, no ends_with(): spelled out, the way starts_with
+        // is.
+        registry.override("contains", "(POSITION({1} IN {0}) > 0)");
+        registry.override("ends_with", "(RIGHT({0}, LENGTH({1})) = {1})");
+        // No approximate aggregates in core PostgreSQL; the sketches (hll, tdigest) are extensions.
+        registry.unsupported("approx_count_distinct");
+        registry.unsupported("approx_percentile");
+
         return registry;
     }
 

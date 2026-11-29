@@ -128,6 +128,74 @@ public final class AggregateFunctions {
                 def("max", ReturnTypes.ARG0)
                         .args(arg("value", Families.ANY, "the values to take the maximum of"))
                         .doc("Maximum input value."));
+        // The statistical aggregates, in the four names every engine but one agrees on. Ossie also
+        // writes stddev and variance for the sample forms; those are the names of the sample
+        // functions, not further functions.
+        r.register(
+                def("stddev_samp", ReturnTypes.FLOAT)
+                        .args(
+                                arg(
+                                        "value",
+                                        Families.NUMERIC,
+                                        "the numbers to measure the spread of"))
+                        .doc(
+                                "Sample standard deviation: the spread of the values around their average, "
+                                        + "dividing by one less than the number of values. Blank for fewer than "
+                                        + "two values."));
+        r.register(
+                def("stddev_pop", ReturnTypes.FLOAT)
+                        .args(
+                                arg(
+                                        "value",
+                                        Families.NUMERIC,
+                                        "the numbers to measure the spread of"))
+                        .doc(
+                                "Population standard deviation: like `stddev_samp`, but dividing by the number "
+                                        + "of values, for when the rows are all there is rather than a sample."));
+        r.register(
+                def("var_samp", ReturnTypes.FLOAT)
+                        .args(
+                                arg(
+                                        "value",
+                                        Families.NUMERIC,
+                                        "the numbers to measure the spread of"))
+                        .doc("Sample variance: the square of `stddev_samp`."));
+        r.register(
+                def("var_pop", ReturnTypes.FLOAT)
+                        .args(
+                                arg(
+                                        "value",
+                                        Families.NUMERIC,
+                                        "the numbers to measure the spread of"))
+                        .doc("Population variance: the square of `stddev_pop`."));
+        r.register(
+                def("approx_count_distinct", ReturnTypes.BIGINT)
+                        .args(
+                                arg(
+                                        "value",
+                                        Families.ANY,
+                                        "the values whose distinct occurrences are counted"))
+                        .doc(
+                                "Approximate number of distinct non-null values, by a probabilistic sketch: "
+                                        + "far cheaper than `count_distinct` on a large table, and typically within "
+                                        + "a few percent. Which sketch is the engine's own, so the same query may "
+                                        + "give slightly different numbers on another database."));
+        r.register(
+                def("approx_percentile", ReturnTypes.FLOAT)
+                        .args(
+                                arg(
+                                        "value",
+                                        Families.NUMERIC,
+                                        "the numbers to take the percentile of"),
+                                arg(
+                                        "fraction",
+                                        Families.NUMERIC,
+                                        "where in the sorted values to read, from 0 to 1; 0.5 is the median"))
+                        .doc(
+                                "Approximate value at *fraction* of the way through the sorted inputs, by a "
+                                        + "sketch: cheaper than `quantile_cont` on a large table, and within about "
+                                        + "a percent. Note the order of the arguments: the values come first, as "
+                                        + "in Ossie's `APPROX_PERCENTILE`, unlike `quantile_cont`."));
         r.register(
                 def("string_agg", ReturnTypes.TEXT)
                         .args(

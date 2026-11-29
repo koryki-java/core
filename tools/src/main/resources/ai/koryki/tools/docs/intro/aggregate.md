@@ -1,6 +1,8 @@
 
-Ten functions that turn many rows into one: `count`, `count_distinct`, `sum`, `avg`, `min`, `max`,
-`string_agg`, `median`, `quantile_cont` and `quantile_disc`. You never write `GROUP BY` — using one
+Sixteen functions that turn many rows into one: `count`, `count_distinct`, `sum`, `avg`, `min`,
+`max`, `string_agg`, `median`, `quantile_cont`, `quantile_disc`, the spread functions `stddev_samp`,
+`stddev_pop`, `var_samp` and `var_pop`, and the approximate `approx_count_distinct` and
+`approx_percentile`. You never write `GROUP BY` — using one
 of these in a projection is what makes the query grouped, and the columns you also fetch become the
 grouping key.
 
@@ -93,3 +95,16 @@ falls between them, so the result need not be one of the inputs — `quantile_co
 `median(x)`. `quantile_disc(fraction, x)` never interpolates: the result is always one of the
 actual input values, which is also why it, alone among the three, keeps its argument's own type
 rather than always coming back fractional.
+
+## Spread and approximation
+
+`stddev_samp` and `var_samp` divide by one less than the number of values, for a sample;
+`stddev_pop` and `var_pop` divide by the number of values, for rows that are everything there is.
+All four come back fractional whatever the input, and a sample of one value is blank. SQLite has
+none of them.
+
+`approx_count_distinct(x)` and `approx_percentile(x, fraction)` trade exactness for speed with a
+sketch: cheaper than `count_distinct` and `quantile_cont` on a large table, typically within a few
+percent. Which sketch is the engine's own, so the same query can give slightly different numbers on
+another database. PostgreSQL, MariaDB and SQLite have neither approximate function; the query is
+refused before it runs, with a message naming the function.

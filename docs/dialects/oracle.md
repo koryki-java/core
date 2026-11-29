@@ -29,10 +29,13 @@ What is specific to oracle: the rendering column is filled in only where this di
 | abs | math | scalar | standard |  |  |
 | acos | math | scalar | standard |  |  |
 | add | arithmetic | scalar | standard |  |  |
+| approx_count_distinct | aggregate | aggregate | standard |  |  |
+| approx_percentile | aggregate | aggregate | overridden | `APPROX_PERCENTILE(fraction) WITHIN GROUP (ORDER BY value)` |  |
 | ascii | string | scalar | standard |  |  |
 | asin | math | scalar | standard |  |  |
 | at_zone | datetime | scalar | standard |  |  |
 | atan | math | scalar | standard |  |  |
+| atan2 | math | scalar | standard |  |  |
 | avg | aggregate | aggregate | standard |  |  |
 | bit_length | string | scalar | overridden | `LENGTHB(string) * 8` |  |
 | calendar_distance | datetime | scalar | standard |  |  |
@@ -44,9 +47,11 @@ What is specific to oracle: the rendering column is filled in only where this di
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | standard |  |  |
 | concat_ws | string | scalar | unsupported | `—` |  |
+| contains | string | scalar | overridden | `(INSTR(string, substring) > 0)` |  |
 | cos | math | scalar | standard |  |  |
 | count | aggregate | aggregate | standard |  |  |
 | count_distinct | aggregate | aggregate | overridden | `COUNT(DISTINCT value)`<br>`count_distinct(value, more) — unsupported` |  |
+| cume_dist | window | window | standard |  |  |
 | date_trunc | datetime | scalar | overridden | `date_trunc(…) — dialect-specific rendering` |  |
 | day | datetime | scalar | overridden | `EXTRACT(DAY FROM value)` |  |
 | day_add | datetime | scalar | overridden | `(value + NUMTODSINTERVAL(n, 'DAY'))` |  |
@@ -54,15 +59,19 @@ What is specific to oracle: the rendering column is filled in only where this di
 | dayofweek | datetime | scalar | overridden | `(TRUNC(value) - TRUNC(value, 'IW') + 1)` |  |
 | dayofyear | datetime | scalar | overridden | `TO_NUMBER(TO_CHAR(value, 'DDD'))` |  |
 | days_between | datetime | scalar | overridden | `TRUNC(CAST(end AS DATE) - CAST(start AS DATE))` |  |
+| degrees | math | scalar | overridden | `((radians) * 180 / ACOS(-1))` |  |
 | dense_rank | window | window | standard |  |  |
 | divide | arithmetic | scalar | standard |  |  |
+| ends_with | string | scalar | overridden | `(SUBSTR(string, LENGTH(string) - LENGTH(suffix) + 1) = suffix)` |  |
 | exp | math | scalar | standard |  |  |
+| first_value | window | window | standard |  |  |
 | floor | math | scalar | standard |  |  |
 | greatest | math | scalar | standard |  |  |
 | hour | datetime | scalar | overridden | `EXTRACT(HOUR FROM value)` |  |
 | hour_begin | datetime | scalar | overridden | `TRUNC(CAST(value AS DATE), 'HH')` |  |
 | initcap | string | scalar | standard |  |  |
 | lag | window | window | standard |  |  |
+| last_value | window | window | standard |  |  |
 | lead | window | window | standard |  |  |
 | least | math | scalar | standard |  |  |
 | left | string | scalar | overridden | `SUBSTR(string, 1, n)` |  |
@@ -107,6 +116,7 @@ What is specific to oracle: the rendering column is filled in only where this di
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
 | now | datetime | scalar | standard |  |  |
+| nth_value | window | window | standard |  |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |
 | octet_length | string | scalar | overridden | `LENGTHB(string)` |  |
@@ -123,6 +133,7 @@ What is specific to oracle: the rendering column is filled in only where this di
 | quarter | datetime | scalar | overridden | `TO_NUMBER(TO_CHAR(value, 'Q'))` |  |
 | quarter_begin | datetime | scalar | overridden | `TRUNC(value, 'Q')` |  |
 | quarter_end | datetime | scalar | overridden | `LAST_DAY(ADD_MONTHS(TRUNC(value, 'Q'), 2))` |  |
+| radians | math | scalar | overridden | `((degrees) * ACOS(-1) / 180)` |  |
 | random | math | scalar | overridden | `DBMS_RANDOM.VALUE` |  |
 | rank | window | window | standard |  |  |
 | regexp_count | pattern_matching | scalar | standard |  |  |
@@ -143,6 +154,8 @@ What is specific to oracle: the rendering column is filled in only where this di
 | split_part | string | scalar | unsupported | `—` |  |
 | sqrt | math | scalar | standard |  |  |
 | starts_with | string | scalar | overridden | `(SUBSTR(string, 1, LENGTH(prefix)) = prefix)` |  |
+| stddev_pop | aggregate | aggregate | standard |  |  |
+| stddev_samp | aggregate | aggregate | standard |  |  |
 | string_agg | aggregate | aggregate | overridden | `LISTAGG(value, separator) WITHIN GROUP (ORDER BY value)`<br>`LISTAGG(value, separator) WITHIN GROUP (ORDER BY order_by)` | no OVER clause |
 | substring | string | scalar | overridden | `SUBSTR(string, start, length)` |  |
 | sum | aggregate | aggregate | standard |  |  |
@@ -170,6 +183,8 @@ What is specific to oracle: the rendering column is filled in only where this di
 | trunc | math | scalar | standard |  |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
+| var_pop | aggregate | aggregate | standard |  |  |
+| var_samp | aggregate | aggregate | standard |  |  |
 | week | datetime | scalar | overridden | `TO_NUMBER(TO_CHAR(value, 'IW'))` |  |
 | week_begin | datetime | scalar | overridden | `TRUNC(value, 'IW')` |  |
 | week_end | datetime | scalar | overridden | `(TRUNC(value, 'IW') + 6)` |  |

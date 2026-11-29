@@ -9,7 +9,7 @@ order: 4
 # Mathematical Functions
 
 The everyday numeric toolkit: rounding, roots and powers, logarithms, and the row-wise `greatest` /
-`least`. Operators (`+`, `-`, `*`, `/`) live on the *Arithmetic Operators* page; everything here is
+`least`, and the angle helpers `atan2`, `radians` and `degrees` next to the trigonometric functions. Operators (`+`, `-`, `*`, `/`) live on the *Arithmetic Operators* page; everything here is
 written as a function call, deliberately — `mod(x, 2)` reads better than `x % 2` for an audience that
 reads `%` as "percent".
 
@@ -1139,6 +1139,184 @@ The remaining dialects differ only in this expression:
 | mssql | `OFFSET 0 ROWS FETCH NEXT 20 ROWS ONLY` |
 | postgresql | `, round(CAST(atan(0) AS numeric), 6) AS arctangent_of_zero` |
 | sqlite | `LIMIT 20` |
+
+
+## atan2
+
+`atan2(y: numeric, x: numeric)` → FLOAT
+
+Angle in radians of the point (*x*, *y*) seen from the origin, from -π to π: the arc tangent of *y* / *x* with the quadrant taken from the signs of both. *y* comes first.
+
+| Argument | Type | Description |
+|---|---|---|
+| y | numeric | the vertical component |
+| x | numeric | the horizontal component |
+
+Sample query:
+
+```kql
+// atan2: the angle in radians of the point (unit price, quantity) of each order line.
+FIND order_details od
+FETCH od.order_id ASC, od.product_id ASC, round(atan2(od.quantity, od.unit_price), 4) angle
+LIMIT 20
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · mariadb · trino**
+
+```sql
+-- atan2: the angle in radians of the point (unit price, quantity) of each order line.
+SELECT
+  od.order_id
+, od.product_id
+, round(atan2(od.quantity, od.unit_price), 4) AS angle
+FROM
+ order_details od
+ORDER BY
+  od.order_id ASC
+, od.product_id ASC
+FETCH FIRST 20 ROWS ONLY
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| postgresql | `, round(CAST(atan2(od.quantity, od.unit_price) AS numeric), 4) AS angle` |
+| sqlite | `LIMIT 20` |
+
+**mssql**
+
+```sql
+-- atan2: the angle in radians of the point (unit price, quantity) of each order line.
+SELECT
+  od.order_id
+, od.product_id
+, round(ATN2(od.quantity, od.unit_price), 4) AS angle
+FROM
+ order_details od
+ORDER BY
+  od.order_id ASC
+, od.product_id ASC
+OFFSET 0 ROWS FETCH NEXT 20 ROWS ONLY
+```
+
+
+## radians
+
+`radians(degrees: numeric)` → FLOAT
+
+Converts degrees to radians.
+
+| Argument | Type | Description |
+|---|---|---|
+| degrees | numeric | the angle in degrees |
+
+Sample query:
+
+```kql
+// radians: 180 degrees are pi radians.
+FIND orders o
+FETCH o.order_id ASC, round(radians(180), 4) half_turn
+LIMIT 20
+```
+
+### Generated SQL
+
+**duckdb · snowflake · mariadb · trino**
+
+```sql
+-- radians: 180 degrees are pi radians.
+SELECT
+  o.order_id
+, round(radians(180), 4) AS half_turn
+FROM
+ orders o
+ORDER BY
+  o.order_id ASC
+FETCH FIRST 20 ROWS ONLY
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| oracle | `, round(((180) * ACOS(-1) / 180), 4) AS half_turn` |
+| postgresql | `, round(CAST(radians(180) AS numeric), 4) AS half_turn` |
+| sqlite | `LIMIT 20` |
+
+**mssql**
+
+```sql
+-- radians: 180 degrees are pi radians.
+SELECT
+  o.order_id
+, round(RADIANS(CAST(180 AS FLOAT)), 4) AS half_turn
+FROM
+ orders o
+ORDER BY
+  o.order_id ASC
+OFFSET 0 ROWS FETCH NEXT 20 ROWS ONLY
+```
+
+
+## degrees
+
+`degrees(radians: numeric)` → FLOAT
+
+Converts radians to degrees.
+
+| Argument | Type | Description |
+|---|---|---|
+| radians | numeric | the angle in radians |
+
+Sample query:
+
+```kql
+// degrees: pi radians are 180 degrees.
+FIND orders o
+FETCH o.order_id ASC, round(degrees(pi()), 4) half_turn
+LIMIT 20
+```
+
+### Generated SQL
+
+**duckdb · snowflake · mariadb · trino**
+
+```sql
+-- degrees: pi radians are 180 degrees.
+SELECT
+  o.order_id
+, round(degrees(pi()), 4) AS half_turn
+FROM
+ orders o
+ORDER BY
+  o.order_id ASC
+FETCH FIRST 20 ROWS ONLY
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| oracle | `, round(((ACOS(-1)) * 180 / ACOS(-1)), 4) AS half_turn` |
+| postgresql | `, round(CAST(degrees(pi()) AS numeric), 4) AS half_turn` |
+| sqlite | `LIMIT 20` |
+
+**mssql**
+
+```sql
+-- degrees: pi radians are 180 degrees.
+SELECT
+  o.order_id
+, round(DEGREES(CAST(pi() AS FLOAT)), 4) AS half_turn
+FROM
+ orders o
+ORDER BY
+  o.order_id ASC
+OFFSET 0 ROWS FETCH NEXT 20 ROWS ONLY
+```
 
 
 ## pi

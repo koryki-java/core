@@ -29,10 +29,13 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | abs | math | scalar | standard |  |  |
 | acos | math | scalar | standard |  |  |
 | add | arithmetic | scalar | standard |  |  |
+| approx_count_distinct | aggregate | aggregate | unsupported | `—` |  |
+| approx_percentile | aggregate | aggregate | unsupported | `—` |  |
 | ascii | string | scalar | standard |  |  |
 | asin | math | scalar | standard |  |  |
 | at_zone | datetime | scalar | standard |  |  |
 | atan | math | scalar | standard |  |  |
+| atan2 | math | scalar | standard |  |  |
 | avg | aggregate | aggregate | standard |  |  |
 | bit_and | other | aggregate | native | `bit_and(…)` |  |
 | bit_length | string | scalar | standard |  |  |
@@ -47,9 +50,11 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | standard |  |  |
 | concat_ws | string | scalar | standard |  |  |
+| contains | string | scalar | overridden | `(POSITION(substring IN string) > 0)` |  |
 | cos | math | scalar | standard |  |  |
 | count | aggregate | aggregate | standard |  |  |
 | count_distinct | aggregate | aggregate | standard |  | no OVER clause |
+| cume_dist | window | window | standard |  |  |
 | date_trunc | datetime | scalar | standard |  |  |
 | day | datetime | scalar | overridden | `EXTRACT(DAY FROM value)` |  |
 | day_add | datetime | scalar | overridden | `(value + n * INTERVAL '1 day')` |  |
@@ -57,9 +62,12 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | dayofweek | datetime | scalar | overridden | `EXTRACT(ISODOW FROM value)` |  |
 | dayofyear | datetime | scalar | overridden | `EXTRACT(DOY FROM value)` |  |
 | days_between | datetime | scalar | overridden | `CAST(trunc(EXTRACT(EPOCH FROM (CAST(end AS timestamp) - CAST(start AS timestamp))) / 86400.0) AS INTEGER)` |  |
+| degrees | math | scalar | standard |  |  |
 | dense_rank | window | window | standard |  |  |
 | divide | arithmetic | scalar | standard |  |  |
+| ends_with | string | scalar | overridden | `(RIGHT(string, LENGTH(suffix)) = suffix)` |  |
 | exp | math | scalar | standard |  |  |
+| first_value | window | window | standard |  |  |
 | floor | math | scalar | standard |  |  |
 | format | other | scalar | native | `format(…)` |  |
 | greatest | math | scalar | standard |  |  |
@@ -67,6 +75,7 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | hour_begin | datetime | scalar | standard |  |  |
 | initcap | string | scalar | standard |  |  |
 | lag | window | window | standard |  |  |
+| last_value | window | window | standard |  |  |
 | lead | window | window | standard |  |  |
 | least | math | scalar | standard |  |  |
 | left | string | scalar | standard |  |  |
@@ -111,6 +120,7 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
 | now | datetime | scalar | overridden | `statement_timestamp()` |  |
+| nth_value | window | window | standard |  |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |
 | octet_length | string | scalar | standard |  |  |
@@ -127,6 +137,7 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | quarter | datetime | scalar | overridden | `EXTRACT(QUARTER FROM value)` |  |
 | quarter_begin | datetime | scalar | standard |  |  |
 | quarter_end | datetime | scalar | overridden | `CAST(date_trunc('quarter', value) + INTERVAL '3 months - 1 day' AS DATE)` |  |
+| radians | math | scalar | standard |  |  |
 | random | math | scalar | standard |  |  |
 | rank | window | window | standard |  |  |
 | regexp_count | pattern_matching | scalar | standard |  |  |
@@ -148,6 +159,8 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | split_part | string | scalar | standard |  |  |
 | sqrt | math | scalar | standard |  |  |
 | starts_with | string | scalar | standard |  |  |
+| stddev_pop | aggregate | aggregate | standard |  |  |
+| stddev_samp | aggregate | aggregate | standard |  |  |
 | string_agg | aggregate | aggregate | standard |  |  |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
@@ -174,6 +187,8 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | trunc | math | scalar | overridden | `trunc(value)`<br>`trunc(CAST(value AS numeric), scale)` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
+| var_pop | aggregate | aggregate | standard |  |  |
+| var_samp | aggregate | aggregate | standard |  |  |
 | week | datetime | scalar | overridden | `EXTRACT(WEEK FROM value)` |  |
 | week_begin | datetime | scalar | standard |  |  |
 | week_end | datetime | scalar | overridden | `CAST(date_trunc('week', value) + INTERVAL '6 days' AS DATE)` |  |

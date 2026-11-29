@@ -383,10 +383,11 @@ public class FunctionRegistry implements FunctionRenderer {
             String rendered = fn.render(renderer, function, indent);
             if (rendered != null) return rendered;
         }
-        return defaultRender(renderer, function, indent);
+        return defaultRender(renderer, function, indent, fn);
     }
 
-    private String defaultRender(SqlSelectRenderer renderer, Function function, int indent) {
+    private String defaultRender(
+            SqlSelectRenderer renderer, Function function, int indent, FunctionDefinition fn) {
         StringBuilder b = new StringBuilder();
         b.append(function.getFunc());
         b.append("(");
@@ -395,7 +396,10 @@ public class FunctionRegistry implements FunctionRenderer {
                         .map(a -> renderer.toSql(a, indent))
                         .collect(Collectors.joining(", ")));
         b.append(")");
-        b.append(renderer.toSql(function.getWindow(), indent));
+        b.append(
+                fn != null
+                        ? fn.windowClause(renderer, function, indent)
+                        : renderer.toSql(function.getWindow(), indent));
         return b.toString();
     }
 }

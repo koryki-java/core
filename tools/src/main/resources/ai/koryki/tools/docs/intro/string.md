@@ -1,7 +1,7 @@
 String functions operate on text values (`TEXT` / `VARCHAR`). Character positions and the `start` of
-a substring are **1-based**, and length is measured in **characters** (`char_length`, `length`) — use
+a substring are **1-based**, and length is measured in **characters** (`char_length`) — use
 `octet_length` or `bit_length` for byte- and bit-oriented sizes. The catalog covers length, case
-conversion, trimming and padding, substring extraction and search, concatenation, replacement, and a
+conversion, trimming and padding, substring extraction and search (`position`, `contains`, `starts_with`, `ends_with`), concatenation, replacement, and a
 few encoding helpers (`ascii`, `chr`, `to_hex`, `md5`).
 
 ## Where the databases disagree

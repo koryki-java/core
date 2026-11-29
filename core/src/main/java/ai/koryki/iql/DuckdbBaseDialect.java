@@ -452,6 +452,12 @@ public class DuckdbBaseDialect implements SqlDialect {
                         .template(
                                 "to_years({0}) + to_months({1}) + to_days({2}) + to_hours({3}) + to_minutes({4}) + to_seconds({5})"));
 
+        // Ossie's statistical and string additions: stddev_samp, var_pop, approx_count_distinct,
+        // atan2, radians, degrees, contains, ends_with and the window functions are native under
+        // their own names; only the approximate percentile is spelled differently.
+        // approx_quantile of a DECIMAL answers a whole number, so the values go in as DOUBLE.
+        registry.override("approx_percentile", "approx_quantile(CAST({0} AS DOUBLE), {1})");
+
         return registry;
     }
 

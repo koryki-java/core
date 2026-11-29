@@ -1477,6 +1477,14 @@ public class OracleDialect implements SqlDialect {
         registry.unsupportedVariadic(
                 "count_distinct",
                 ai.koryki.iql.functions.catalog.AggregateFunctions.COUNT_DISTINCT_HINT);
+        registry.override("contains", "(INSTR({0}, {1}) > 0)");
+        registry.override("ends_with", "(SUBSTR({0}, LENGTH({0}) - LENGTH({1}) + 1) = {1})");
+        // No RADIANS or DEGREES; ACOS(-1) is pi.
+        registry.override("radians", "(({0}) * ACOS(-1) / 180)");
+        registry.override("degrees", "(({0}) * 180 / ACOS(-1))");
+        registry.override(
+                "approx_percentile", "APPROX_PERCENTILE({1}) WITHIN GROUP (ORDER BY {0})");
+
         return registry;
     }
 

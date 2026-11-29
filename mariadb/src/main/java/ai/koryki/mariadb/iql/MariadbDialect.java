@@ -578,6 +578,12 @@ public class MariadbDialect implements SqlDialect {
         for (String fn : List.of("median", "quantile_cont", "quantile_disc")) {
             registry.unsupported(fn);
         }
+        registry.override("contains", "(LOCATE({1}, {0}) > 0)");
+        registry.override("ends_with", "(RIGHT({0}, CHAR_LENGTH({1})) = {1})");
+        // No approximate aggregates.
+        registry.unsupported("approx_count_distinct");
+        registry.unsupported("approx_percentile");
+
         return registry;
     }
 

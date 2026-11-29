@@ -29,10 +29,13 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | abs | math | scalar | standard |  |  |
 | acos | math | scalar | standard |  |  |
 | add | arithmetic | scalar | standard |  |  |
+| approx_count_distinct | aggregate | aggregate | unsupported | `—` |  |
+| approx_percentile | aggregate | aggregate | unsupported | `—` |  |
 | ascii | string | scalar | standard |  |  |
 | asin | math | scalar | standard |  |  |
 | at_zone | datetime | scalar | standard |  |  |
 | atan | math | scalar | standard |  |  |
+| atan2 | math | scalar | standard |  |  |
 | avg | aggregate | aggregate | standard |  |  |
 | bit_length | string | scalar | standard |  |  |
 | calendar_distance | datetime | scalar | standard |  |  |
@@ -44,9 +47,11 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | overridden | `concat_ws('', value)` |  |
 | concat_ws | string | scalar | standard |  |  |
+| contains | string | scalar | overridden | `(LOCATE(substring, string) > 0)` |  |
 | cos | math | scalar | standard |  |  |
 | count | aggregate | aggregate | standard |  |  |
 | count_distinct | aggregate | aggregate | overridden | `COUNT(DISTINCT value)`<br>`COUNT(DISTINCT value, more)` | no OVER clause |
+| cume_dist | window | window | standard |  |  |
 | date_trunc | datetime | scalar | overridden | `date_trunc(…) — dialect-specific rendering` |  |
 | day | datetime | scalar | standard |  |  |
 | day_add | datetime | scalar | standard |  |  |
@@ -54,15 +59,19 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | dayofweek | datetime | scalar | overridden | `(WEEKDAY(value) + 1)` |  |
 | dayofyear | datetime | scalar | standard |  |  |
 | days_between | datetime | scalar | overridden | `TIMESTAMPDIFF(DAY, start, end)` |  |
+| degrees | math | scalar | standard |  |  |
 | dense_rank | window | window | standard |  |  |
 | divide | arithmetic | scalar | standard |  |  |
+| ends_with | string | scalar | overridden | `(RIGHT(string, CHAR_LENGTH(suffix)) = suffix)` |  |
 | exp | math | scalar | standard |  |  |
+| first_value | window | window | standard |  |  |
 | floor | math | scalar | standard |  |  |
 | greatest | math | scalar | standard |  |  |
 | hour | datetime | scalar | standard |  |  |
 | hour_begin | datetime | scalar | overridden | `CAST(DATE_FORMAT(value, '%Y-%m-%d %H:00:00') AS DATETIME)` |  |
 | initcap | string | scalar | unsupported | `—` |  |
 | lag | window | window | overridden | `lag(value, offset)`<br>`lag(value, offset, default) — unsupported` |  |
+| last_value | window | window | standard |  |  |
 | lead | window | window | overridden | `lead(value, offset)`<br>`lead(value, offset, default) — unsupported` |  |
 | least | math | scalar | standard |  |  |
 | left | string | scalar | standard |  |  |
@@ -107,6 +116,7 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
 | now | datetime | scalar | standard |  |  |
+| nth_value | window | window | standard |  |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |
 | octet_length | string | scalar | standard |  |  |
@@ -123,6 +133,7 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | quarter | datetime | scalar | standard |  |  |
 | quarter_begin | datetime | scalar | overridden | `(MAKEDATE(YEAR(value), 1) + INTERVAL (QUARTER(value) - 1) * 3 MONTH)` |  |
 | quarter_end | datetime | scalar | overridden | `LAST_DAY(MAKEDATE(YEAR(value), 1) + INTERVAL (QUARTER(value) * 3 - 1) MONTH)` |  |
+| radians | math | scalar | standard |  |  |
 | random | math | scalar | overridden | `RAND()` |  |
 | rank | window | window | standard |  |  |
 | regexp_count | pattern_matching | scalar | unsupported | `—` |  |
@@ -143,6 +154,8 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | split_part | string | scalar | overridden | `SUBSTRING_INDEX(SUBSTRING_INDEX(string, delimiter, n), delimiter, -1)` |  |
 | sqrt | math | scalar | standard |  |  |
 | starts_with | string | scalar | overridden | `(LEFT(string, CHAR_LENGTH(prefix)) = prefix)` |  |
+| stddev_pop | aggregate | aggregate | standard |  |  |
+| stddev_samp | aggregate | aggregate | standard |  |  |
 | string_agg | aggregate | aggregate | overridden | `GROUP_CONCAT(value SEPARATOR separator)`<br>`GROUP_CONCAT(value ORDER BY order_by SEPARATOR separator)` | no OVER clause |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
@@ -169,6 +182,8 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | trunc | math | scalar | overridden | `TRUNCATE(value, 0)`<br>`TRUNCATE(value, scale)` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
+| var_pop | aggregate | aggregate | standard |  |  |
+| var_samp | aggregate | aggregate | standard |  |  |
 | week | datetime | scalar | overridden | `WEEKOFYEAR(value)` |  |
 | week_begin | datetime | scalar | overridden | `(DATE(value) - INTERVAL WEEKDAY(value) DAY)` |  |
 | week_end | datetime | scalar | overridden | `(DATE(value) - INTERVAL WEEKDAY(value) DAY + INTERVAL 6 DAY)` |  |

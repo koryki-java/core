@@ -1,6 +1,7 @@
 
-Seven functions that answer "where does this row sit among those rows": `row_number`, `rank`,
-`dense_rank`, `percent_rank`, `ntile`, `lag` and `lead`. Unlike an aggregate, a window function
+Eleven functions that answer "where does this row sit among those rows" and "what is in the other
+rows": `row_number`, `rank`, `dense_rank`, `percent_rank`, `cume_dist`, `ntile`, `lag`, `lead`,
+`first_value`, `last_value` and `nth_value`. Unlike an aggregate, a window function
 leaves the rows alone — every row keeps its identity and gains an answer about its neighbours.
 
 ## The OVER clause says which rows, and in what order
@@ -12,8 +13,11 @@ inside each group. KQL writes both without `BY`, matching how the rest of the la
 
 **Ranking without an order is refused.** `rank()` with nothing to rank by would give an arbitrary
 answer that changes between runs, so the query is rejected with a message saying so, rather than
-answered. `percent_rank` carries the same requirement. The one deliberate exception is
-`row_number`: numbering the rows of an unordered partition is a legitimate thing to ask for.
+answered. `percent_rank`, `cume_dist`, `ntile`, `lag`, `lead`, `first_value`, `last_value` and
+`nth_value` carry the same requirement. The one deliberate exception is `row_number`: numbering the
+rows of an unordered partition is a legitimate thing to ask for.
+
+**`first_value`, `last_value` and `nth_value` read the whole partition.** Every row of a partition gets the same answer, on every engine: the call says the frame out loud where an engine's default would stop at the current row. SQL Server has no `nth_value`.
 
 Aggregates take an `OVER` clause too — `sum(...) OVER (...)` is a running total, and that is where
 most window queries actually start. Two of them cannot on every engine; the *Aggregate Functions*

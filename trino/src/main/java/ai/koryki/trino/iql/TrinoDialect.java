@@ -572,6 +572,11 @@ public class TrinoDialect implements SqlDialect {
         for (String fn : List.of("median", "quantile_cont", "quantile_disc")) {
             registry.unsupported(fn);
         }
+        // contains() of Trino is the array function; ends_with does not exist.
+        registry.override("contains", "(STRPOS({0}, {1}) > 0)");
+        registry.override("ends_with", "(SUBSTR({0}, -LENGTH({1})) = {1})");
+        registry.override("approx_count_distinct", "APPROX_DISTINCT({0})");
+
         return registry;
     }
 

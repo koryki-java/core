@@ -399,6 +399,19 @@ public class SqliteDialect implements SqlDialect {
         for (String fn : List.of("median", "quantile_cont", "quantile_disc")) {
             r.unsupported(fn);
         }
+        r.override("contains", "(instr({0}, {1}) > 0)");
+        r.override("ends_with", "(substr({0}, length({0}) - length({1}) + 1) = {1})");
+        // No statistical or approximate aggregates at all.
+        for (String fn :
+                List.of(
+                        "stddev_samp",
+                        "stddev_pop",
+                        "var_samp",
+                        "var_pop",
+                        "approx_count_distinct",
+                        "approx_percentile")) {
+            r.unsupported(fn);
+        }
         return r;
     }
 

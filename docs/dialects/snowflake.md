@@ -29,10 +29,13 @@ What is specific to snowflake: the rendering column is filled in only where this
 | abs | math | scalar | standard |  |  |
 | acos | math | scalar | standard |  |  |
 | add | arithmetic | scalar | standard |  |  |
+| approx_count_distinct | aggregate | aggregate | standard |  |  |
+| approx_percentile | aggregate | aggregate | standard |  |  |
 | ascii | string | scalar | standard |  |  |
 | asin | math | scalar | standard |  |  |
 | at_zone | datetime | scalar | standard |  |  |
 | atan | math | scalar | standard |  |  |
+| atan2 | math | scalar | standard |  |  |
 | avg | aggregate | aggregate | standard |  |  |
 | bit_length | string | scalar | standard |  |  |
 | calendar_distance | datetime | scalar | standard |  |  |
@@ -44,9 +47,11 @@ What is specific to snowflake: the rendering column is filled in only where this
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | overridden | `ARRAY_TO_STRING(ARRAY_CONSTRUCT_COMPACT(value), '')` |  |
 | concat_ws | string | scalar | overridden | `ARRAY_TO_STRING(ARRAY_CONSTRUCT_COMPACT(), separator)` |  |
+| contains | string | scalar | standard |  |  |
 | cos | math | scalar | standard |  |  |
 | count | aggregate | aggregate | standard |  |  |
 | count_distinct | aggregate | aggregate | overridden | `COUNT(DISTINCT value)`<br>`COUNT(DISTINCT value, more)` |  |
+| cume_dist | window | window | standard |  |  |
 | date_trunc | datetime | scalar | standard |  |  |
 | day | datetime | scalar | standard |  |  |
 | day_add | datetime | scalar | overridden | `DATEADD('day', n, value)` |  |
@@ -54,15 +59,19 @@ What is specific to snowflake: the rendering column is filled in only where this
 | dayofweek | datetime | scalar | overridden | `DAYOFWEEKISO(value)` |  |
 | dayofyear | datetime | scalar | standard |  |  |
 | days_between | datetime | scalar | overridden | `TRUNC(DATEDIFF(second, start, end) / 86400)` |  |
+| degrees | math | scalar | standard |  |  |
 | dense_rank | window | window | standard |  |  |
 | divide | arithmetic | scalar | standard |  | results differ |
+| ends_with | string | scalar | overridden | `ENDSWITH(string, suffix)` |  |
 | exp | math | scalar | standard |  |  |
+| first_value | window | window | standard |  |  |
 | floor | math | scalar | standard |  |  |
 | greatest | math | scalar | standard |  |  |
 | hour | datetime | scalar | standard |  |  |
 | hour_begin | datetime | scalar | standard |  |  |
 | initcap | string | scalar | standard |  |  |
 | lag | window | window | standard |  |  |
+| last_value | window | window | standard |  |  |
 | lead | window | window | standard |  |  |
 | least | math | scalar | standard |  |  |
 | left | string | scalar | standard |  |  |
@@ -107,6 +116,7 @@ What is specific to snowflake: the rendering column is filled in only where this
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
 | now | datetime | scalar | standard |  |  |
+| nth_value | window | window | standard |  |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |
 | octet_length | string | scalar | standard |  |  |
@@ -123,6 +133,7 @@ What is specific to snowflake: the rendering column is filled in only where this
 | quarter | datetime | scalar | standard |  |  |
 | quarter_begin | datetime | scalar | standard |  |  |
 | quarter_end | datetime | scalar | overridden | `LAST_DAY(value, 'quarter')` |  |
+| radians | math | scalar | standard |  |  |
 | random | math | scalar | overridden | `UNIFORM(0::float, 1::float, RANDOM())` |  |
 | rank | window | window | standard |  |  |
 | regexp_count | pattern_matching | scalar | standard |  |  |
@@ -143,6 +154,8 @@ What is specific to snowflake: the rendering column is filled in only where this
 | split_part | string | scalar | standard |  |  |
 | sqrt | math | scalar | standard |  |  |
 | starts_with | string | scalar | overridden | `STARTSWITH(string, prefix)` |  |
+| stddev_pop | aggregate | aggregate | standard |  |  |
+| stddev_samp | aggregate | aggregate | standard |  |  |
 | string_agg | aggregate | aggregate | overridden | `LISTAGG(value, separator)`<br>`LISTAGG(value, separator) WITHIN GROUP (ORDER BY order_by)` | no OVER clause |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
@@ -169,6 +182,8 @@ What is specific to snowflake: the rendering column is filled in only where this
 | trunc | math | scalar | standard |  |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  |  |
+| var_pop | aggregate | aggregate | standard |  |  |
+| var_samp | aggregate | aggregate | standard |  |  |
 | week | datetime | scalar | overridden | `WEEKISO(value)` |  |
 | week_begin | datetime | scalar | overridden | `DATEADD(day, -(DAYOFWEEKISO(value) - 1), value)` |  |
 | week_end | datetime | scalar | overridden | `DATEADD(day, 7 - DAYOFWEEKISO(value), value)` |  |

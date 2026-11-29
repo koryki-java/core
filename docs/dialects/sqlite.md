@@ -29,10 +29,13 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | abs | math | scalar | standard |  |  |
 | acos | math | scalar | standard |  |  |
 | add | arithmetic | scalar | standard |  |  |
+| approx_count_distinct | aggregate | aggregate | unsupported | `—` |  |
+| approx_percentile | aggregate | aggregate | unsupported | `—` |  |
 | ascii | string | scalar | overridden | `unicode(character)` |  |
 | asin | math | scalar | standard |  |  |
 | at_zone | datetime | scalar | unsupported | `—` |  |
 | atan | math | scalar | standard |  |  |
+| atan2 | math | scalar | standard |  |  |
 | avg | aggregate | aggregate | standard |  |  |
 | bit_length | string | scalar | overridden | `length(CAST(string AS BLOB)) * 8` |  |
 | calendar_distance | datetime | scalar | standard |  |  |
@@ -44,9 +47,11 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | standard |  |  |
 | concat_ws | string | scalar | standard |  |  |
+| contains | string | scalar | overridden | `(instr(string, substring) > 0)` |  |
 | cos | math | scalar | standard |  |  |
 | count | aggregate | aggregate | standard |  |  |
 | count_distinct | aggregate | aggregate | overridden | `COUNT(DISTINCT value)`<br>`count_distinct(value, more) — unsupported` | no OVER clause |
+| cume_dist | window | window | standard |  |  |
 | date_trunc | datetime | scalar | overridden | `date_trunc(…) — dialect-specific rendering` |  |
 | day | datetime | scalar | overridden | `CAST(strftime('%d', value) AS INTEGER)` |  |
 | day_add | datetime | scalar | overridden | `date(value, printf('%+d days', n))` |  |
@@ -54,15 +59,19 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | dayofweek | datetime | scalar | overridden | `(((CAST(strftime('%w', value) AS INTEGER) + 6) % 7) + 1)` |  |
 | dayofyear | datetime | scalar | overridden | `CAST(strftime('%j', value) AS INTEGER)` |  |
 | days_between | datetime | scalar | overridden | `CAST(julianday(end) - julianday(start) AS INTEGER)` |  |
+| degrees | math | scalar | standard |  |  |
 | dense_rank | window | window | standard |  |  |
 | divide | arithmetic | scalar | standard |  | results differ |
+| ends_with | string | scalar | overridden | `(substr(string, length(string) - length(suffix) + 1) = suffix)` |  |
 | exp | math | scalar | standard |  |  |
+| first_value | window | window | standard |  |  |
 | floor | math | scalar | standard |  |  |
 | greatest | math | scalar | overridden | `max(value, more)` |  |
 | hour | datetime | scalar | overridden | `CAST(strftime('%H', value) AS INTEGER)` |  |
 | hour_begin | datetime | scalar | overridden | `datetime(strftime('%Y-%m-%d %H:00:00', value))` |  |
 | initcap | string | scalar | unsupported | `—` |  |
 | lag | window | window | standard |  |  |
+| last_value | window | window | standard |  |  |
 | lead | window | window | standard |  |  |
 | least | math | scalar | overridden | `min(value, more)` |  |
 | left | string | scalar | overridden | `substr(string, 1, n)` |  |
@@ -107,6 +116,7 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
 | now | datetime | scalar | standard |  |  |
+| nth_value | window | window | standard |  |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |
 | octet_length | string | scalar | standard |  |  |
@@ -123,6 +133,7 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | quarter | datetime | scalar | overridden | `((CAST(strftime('%m', value) AS INTEGER) + 2) / 3)` |  |
 | quarter_begin | datetime | scalar | overridden | `date(value, 'start of month', printf('%+d months', -((CAST(strftime('%m', value) AS INTEGER) - 1) % 3)))` |  |
 | quarter_end | datetime | scalar | overridden | `date(value, 'start of month', printf('%+d months', 3 - ((CAST(strftime('%m', value) AS INTEGER) - 1) % 3)), '-1 day')` |  |
+| radians | math | scalar | standard |  |  |
 | random | math | scalar | overridden | `(random() / 18446744073709551616.0 + 0.5)` |  |
 | rank | window | window | standard |  |  |
 | regexp_count | pattern_matching | scalar | unsupported | `—` |  |
@@ -143,6 +154,8 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | split_part | string | scalar | unsupported | `—` |  |
 | sqrt | math | scalar | standard |  |  |
 | starts_with | string | scalar | overridden | `(substr(string, 1, length(prefix)) = prefix)` |  |
+| stddev_pop | aggregate | aggregate | unsupported | `—` |  |
+| stddev_samp | aggregate | aggregate | unsupported | `—` |  |
 | string_agg | aggregate | aggregate | standard |  |  |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
@@ -169,6 +182,8 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | trunc | math | scalar | overridden | `trunc(value)`<br>`(CAST(value * pow(10, scale) AS INTEGER) / pow(10, scale))` |  |
 | unnest | list | source | overridden | `unnest(list)` |  |
 | upper | string | scalar | standard |  | results differ |
+| var_pop | aggregate | aggregate | unsupported | `—` |  |
+| var_samp | aggregate | aggregate | unsupported | `—` |  |
 | week | datetime | scalar | overridden | `((CAST(strftime('%j', date(value, '-3 days', 'weekday 4')) AS INTEGER) - 1) / 7 + 1)` |  |
 | week_begin | datetime | scalar | overridden | `date(value, '-6 days', 'weekday 1')` |  |
 | week_end | datetime | scalar | overridden | `date(value, 'weekday 0')` |  |

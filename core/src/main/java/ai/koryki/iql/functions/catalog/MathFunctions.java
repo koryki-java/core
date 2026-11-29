@@ -249,6 +249,23 @@ public final class MathFunctions {
                             .doc("Trigonometric " + name + " (argument in radians)."));
         }
 
+        r.register(
+                def("atan2", ReturnTypes.FLOAT)
+                        .args(
+                                arg("y", Families.NUMERIC, "the vertical component"),
+                                arg("x", Families.NUMERIC, "the horizontal component"))
+                        .doc(
+                                "Angle in radians of the point (*x*, *y*) seen from the origin, from -π to π: "
+                                        + "the arc tangent of *y* / *x* with the quadrant taken from the signs of "
+                                        + "both. *y* comes first."));
+        r.register(
+                def("radians", ReturnTypes.FLOAT)
+                        .args(arg("degrees", Families.NUMERIC, "the angle in degrees"))
+                        .doc("Converts degrees to radians."));
+        r.register(
+                def("degrees", ReturnTypes.FLOAT)
+                        .args(arg("radians", Families.NUMERIC, "the angle in radians"))
+                        .doc("Converts radians to degrees."));
         r.register(def("pi", ReturnTypes.FLOAT).args().doc("Approximate value of π."));
         r.register(
                 def("random", ReturnTypes.FLOAT)

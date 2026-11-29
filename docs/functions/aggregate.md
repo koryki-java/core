@@ -8,8 +8,10 @@ order: 10
 
 # Aggregate Functions
 
-Ten functions that turn many rows into one: `count`, `count_distinct`, `sum`, `avg`, `min`, `max`,
-`string_agg`, `median`, `quantile_cont` and `quantile_disc`. You never write `GROUP BY` — using one
+Sixteen functions that turn many rows into one: `count`, `count_distinct`, `sum`, `avg`, `min`,
+`max`, `string_agg`, `median`, `quantile_cont`, `quantile_disc`, the spread functions `stddev_samp`,
+`stddev_pop`, `var_samp` and `var_pop`, and the approximate `approx_count_distinct` and
+`approx_percentile`. You never write `GROUP BY` — using one
 of these in a projection is what makes the query grouped, and the columns you also fetch become the
 grouping key.
 
@@ -102,6 +104,19 @@ falls between them, so the result need not be one of the inputs — `quantile_co
 `median(x)`. `quantile_disc(fraction, x)` never interpolates: the result is always one of the
 actual input values, which is also why it, alone among the three, keeps its argument's own type
 rather than always coming back fractional.
+
+## Spread and approximation
+
+`stddev_samp` and `var_samp` divide by one less than the number of values, for a sample;
+`stddev_pop` and `var_pop` divide by the number of values, for rows that are everything there is.
+All four come back fractional whatever the input, and a sample of one value is blank. SQLite has
+none of them.
+
+`approx_count_distinct(x)` and `approx_percentile(x, fraction)` trade exactness for speed with a
+sketch: cheaper than `count_distinct` and `quantile_cont` on a large table, typically within a few
+percent. Which sketch is the engine's own, so the same query can give slightly different numbers on
+another database. PostgreSQL, MariaDB and SQLite have neither approximate function; the query is
+refused before it runs, with a message naming the function.
 
 ## count
 
@@ -299,6 +314,286 @@ SELECT
 FROM
  orders o
 ```
+
+
+## stddev_samp
+
+`stddev_samp(value: numeric)` → FLOAT *(aggregate)*
+
+Sample standard deviation: the spread of the values around their average, dividing by one less than the number of values. Blank for fewer than two values.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | numeric | the numbers to measure the spread of |
+
+Sample query:
+
+```kql
+// stddev_samp: how much the unit prices of each category scatter around their average (sample form).
+FIND products p, p categories c
+FETCH c.category_name ASC, round(stddev_samp(p.unit_price), 2) price_spread
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · mariadb · trino**
+
+```sql
+-- stddev_samp: how much the unit prices of each category scatter around their average (sample form).
+SELECT
+  c.category_name
+, round(stddev_samp(p.unit_price), 2) AS price_spread
+FROM
+ products p
+  INNER JOIN categories c ON
+   p.category_id = c.category_id
+GROUP BY
+  c.category_name
+ORDER BY
+  c.category_name ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql | `, round(STDEV(p.unit_price), 2) AS price_spread` |
+| postgresql | `, round(CAST(stddev_samp(p.unit_price) AS numeric), 2) AS price_spread` |
+
+Unsupported: **sqlite**
+
+
+## stddev_pop
+
+`stddev_pop(value: numeric)` → FLOAT *(aggregate)*
+
+Population standard deviation: like `stddev_samp`, but dividing by the number of values, for when the rows are all there is rather than a sample.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | numeric | the numbers to measure the spread of |
+
+Sample query:
+
+```kql
+// stddev_pop: the same spread, treating the products as the whole population rather than a sample.
+FIND products p, p categories c
+FETCH c.category_name ASC, round(stddev_pop(p.unit_price), 2) price_spread
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · mariadb · trino**
+
+```sql
+-- stddev_pop: the same spread, treating the products as the whole population rather than a sample.
+SELECT
+  c.category_name
+, round(stddev_pop(p.unit_price), 2) AS price_spread
+FROM
+ products p
+  INNER JOIN categories c ON
+   p.category_id = c.category_id
+GROUP BY
+  c.category_name
+ORDER BY
+  c.category_name ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql | `, round(STDEVP(p.unit_price), 2) AS price_spread` |
+| postgresql | `, round(CAST(stddev_pop(p.unit_price) AS numeric), 2) AS price_spread` |
+
+Unsupported: **sqlite**
+
+
+## var_samp
+
+`var_samp(value: numeric)` → FLOAT *(aggregate)*
+
+Sample variance: the square of `stddev_samp`.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | numeric | the numbers to measure the spread of |
+
+Sample query:
+
+```kql
+// var_samp: the sample variance of the unit prices of each category.
+FIND products p, p categories c
+FETCH c.category_name ASC, round(var_samp(p.unit_price), 2) price_variance
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · mariadb · trino**
+
+```sql
+-- var_samp: the sample variance of the unit prices of each category.
+SELECT
+  c.category_name
+, round(var_samp(p.unit_price), 2) AS price_variance
+FROM
+ products p
+  INNER JOIN categories c ON
+   p.category_id = c.category_id
+GROUP BY
+  c.category_name
+ORDER BY
+  c.category_name ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql | `, round(VAR(p.unit_price), 2) AS price_variance` |
+| postgresql | `, round(CAST(var_samp(p.unit_price) AS numeric), 2) AS price_variance` |
+
+Unsupported: **sqlite**
+
+
+## var_pop
+
+`var_pop(value: numeric)` → FLOAT *(aggregate)*
+
+Population variance: the square of `stddev_pop`.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | numeric | the numbers to measure the spread of |
+
+Sample query:
+
+```kql
+// var_pop: the population variance of the unit prices of each category.
+FIND products p, p categories c
+FETCH c.category_name ASC, round(var_pop(p.unit_price), 2) price_variance
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · mariadb · trino**
+
+```sql
+-- var_pop: the population variance of the unit prices of each category.
+SELECT
+  c.category_name
+, round(var_pop(p.unit_price), 2) AS price_variance
+FROM
+ products p
+  INNER JOIN categories c ON
+   p.category_id = c.category_id
+GROUP BY
+  c.category_name
+ORDER BY
+  c.category_name ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql | `, round(VARP(p.unit_price), 2) AS price_variance` |
+| postgresql | `, round(CAST(var_pop(p.unit_price) AS numeric), 2) AS price_variance` |
+
+Unsupported: **sqlite**
+
+
+## approx_count_distinct
+
+`approx_count_distinct(value: any)` → BIGINT *(aggregate)*
+
+Approximate number of distinct non-null values, by a probabilistic sketch: far cheaper than `count_distinct` on a large table, and typically within a few percent. Which sketch is the engine's own, so the same query may give slightly different numbers on another database.
+
+Operands: any type.
+
+Sample query:
+
+```kql
+// approx_count_distinct: roughly how many different customers ordered from each of three ship countries. The count is a sketch, exact for a handful of values and within a few percent for millions.
+FIND orders o
+FILTER o.ship_country IN ('Argentina', 'Austria', 'Belgium')
+FETCH o.ship_country ASC, approx_count_distinct(o.customer_id) customers
+```
+
+### Generated SQL
+
+**duckdb · oracle · snowflake · mssql**
+
+```sql
+-- approx_count_distinct: roughly how many different customers ordered from each of three ship countries. The count is a sketch, exact for a handful of values and within a few percent for millions.
+SELECT
+  o.ship_country
+, approx_count_distinct(o.customer_id) AS customers
+FROM
+ orders o
+WHERE
+  o.ship_country IN ('Argentina', 'Austria', 'Belgium')
+GROUP BY
+  o.ship_country
+ORDER BY
+  o.ship_country ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| trino | `, APPROX_DISTINCT(o.customer_id) AS customers` |
+
+Unsupported: **mariadb**, **postgresql**, **sqlite**
+
+
+## approx_percentile
+
+`approx_percentile(value: numeric, fraction: numeric)` → FLOAT *(aggregate)*
+
+Approximate value at *fraction* of the way through the sorted inputs, by a sketch: cheaper than `quantile_cont` on a large table, and within about a percent. Note the order of the arguments: the values come first, as in Ossie's `APPROX_PERCENTILE`, unlike `quantile_cont`.
+
+| Argument | Type | Description |
+|---|---|---|
+| value | numeric | the numbers to take the percentile of |
+| fraction | numeric | where in the sorted values to read, from 0 to 1; 0.5 is the median |
+
+Sample query:
+
+```kql
+// approx_percentile: the highest freight of each ship country, read as the 100th percentile.
+FIND orders o
+FETCH o.ship_country ASC, round(approx_percentile(o.freight, 1), 2) top_freight
+```
+
+### Generated SQL
+
+**snowflake · trino**
+
+```sql
+-- approx_percentile: the highest freight of each ship country, read as the 100th percentile.
+SELECT
+  o.ship_country
+, round(approx_percentile(o.freight, 1), 2) AS top_freight
+FROM
+ orders o
+GROUP BY
+  o.ship_country
+ORDER BY
+  o.ship_country ASC
+```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| duckdb | `, round(approx_quantile(CAST(o.freight AS DOUBLE), 1), 2) AS top_freight` |
+| mssql | `, round(APPROX_PERCENTILE_CONT(1) WITHIN GROUP (ORDER BY o.freight), 2) AS top_freight` |
+| oracle | `, round(APPROX_PERCENTILE(1) WITHIN GROUP (ORDER BY o.freight), 2) AS top_freight` |
+
+Unsupported: **mariadb**, **postgresql**, **sqlite**
 
 
 ## string_agg

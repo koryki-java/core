@@ -676,7 +676,59 @@ public class MssqlDialect implements SqlDialect {
         for (String fn : java.util.List.of("median", "quantile_cont", "quantile_disc")) {
             registry.unsupported(fn);
         }
+        // T-SQL spells the sample and population forms STDEV, STDEVP, VAR and VARP.
+        registry.override("stddev_samp", "STDEV({0})");
+        registry.override("stddev_pop", "STDEVP({0})");
+        registry.override("var_samp", "VAR({0})");
+        registry.override("var_pop", "VARP({0})");
+        registry.override("atan2", "ATN2({0}, {1})");
+        // RADIANS and DEGREES keep the type of their argument: an integer 180 gives 3, not 3.1416.
+        registry.override("radians", "RADIANS(CAST({0} AS FLOAT))");
+        registry.override("degrees", "DEGREES(CAST({0} AS FLOAT))");
+        // Boolean-valued like starts_with: a BIT in the select list, the bare comparison in a
+        // predicate.
+        bitPredicate(registry, "contains", (s, p) -> "(CHARINDEX(" + p + ", " + s + ") > 0)");
+        bitPredicate(
+                registry, "ends_with", (s, p) -> "(RIGHT(" + s + ", LEN(" + p + ")) = " + p + ")");
+        // No NTH_VALUE in T-SQL.
+        registry.unsupported("nth_value");
+        registry.override(
+                "approx_percentile", "APPROX_PERCENTILE_CONT({1}) WITHIN GROUP (ORDER BY {0})");
+
         return registry;
+    }
+
+    /**
+     * A boolean-valued function of two texts. T-SQL has no boolean values in the select list, so
+     * value context renders a BIT via CASE and predicate context the bare comparison.
+     */
+    private static void bitPredicate(
+            FunctionRegistry registry,
+            String name,
+            java.util.function.BinaryOperator<String> comparison) {
+        registry.register(
+                new FunctionDefinition(registry.overloads(name).get(0)) {
+                    @Override
+                    protected String renderBody(
+                            SqlSelectRenderer renderer, Function function, int indent) {
+                        return "CAST(CASE WHEN "
+                                + predicateSql(renderer, function, indent)
+                                + " THEN 1 ELSE 0 END AS BIT)";
+                    }
+
+                    @Override
+                    public String renderPredicate(
+                            SqlSelectRenderer renderer, Function function, int indent) {
+                        return predicateSql(renderer, function, indent);
+                    }
+
+                    private String predicateSql(
+                            SqlSelectRenderer renderer, Function function, int indent) {
+                        return comparison.apply(
+                                renderer.toSql(function.getArguments().get(0), indent),
+                                renderer.toSql(function.getArguments().get(1), indent));
+                    }
+                });
     }
 
     /**
