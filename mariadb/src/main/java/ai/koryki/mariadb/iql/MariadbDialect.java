@@ -265,6 +265,17 @@ public class MariadbDialect implements SqlDialect {
                 + " END)";
     }
 
+    /** {@code CONVERT_TZ} takes the first occurrence of a repeated stretch in every zone (measured). */
+    @Override
+    public boolean wallClockToUtcReadsRepeatedHourFirst() {
+        return true;
+    }
+
+    @Override
+    public String dateToTimestamp(String dateSql) {
+        return "CAST(" + dateSql + " AS DATETIME)";
+    }
+
     @Override
     public String zoneNameSql(java.time.ZoneId zone) {
         return SqlDialect.isUtc(zone) ? "'+00:00'" : "'" + zone.getId() + "'";

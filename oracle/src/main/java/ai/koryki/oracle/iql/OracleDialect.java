@@ -259,6 +259,12 @@ public class OracleDialect implements SqlDialect {
         return true;
     }
 
+    /** The zone conversions cast their argument to {@code TIMESTAMP} themselves. */
+    @Override
+    public String dateToTimestamp(String dateSql) {
+        return dateSql;
+    }
+
     @Override
     public String zoneShiftTimestamp(String valueSql, String fromZoneSql, String toZoneSql) {
         return "CAST(FROM_TZ(CAST("

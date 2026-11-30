@@ -329,6 +329,12 @@ public class MssqlDialect implements SqlDialect {
         return '[' + identifier.replace("]", "]]") + ']';
     }
 
+    /** The zone conversions cast their argument to {@code datetime2} themselves. */
+    @Override
+    public String dateToTimestamp(String dateSql) {
+        return dateSql;
+    }
+
     @Override
     public String timestampPlusHours(String timestampSql, int hours) {
         return "DATEADD(HOUR, " + hours + ", " + timestampSql + ")";

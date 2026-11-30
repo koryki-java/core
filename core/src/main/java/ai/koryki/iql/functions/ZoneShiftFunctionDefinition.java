@@ -18,6 +18,7 @@ package ai.koryki.iql.functions;
 
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
+import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.iql.SqlSelectRenderer;
 import ai.koryki.iql.query.Expression;
 import ai.koryki.iql.query.Function;
@@ -60,6 +61,16 @@ public class ZoneShiftFunctionDefinition extends FunctionDefinition {
         // `value` is declared a temporal family, so an INSTANT or EPOCH column arrives here already
         // as the model-zone wall-clock the shift is defined on (see FunctionDefinition.render)
         String valueSql = renderer.toSql(args.get(0), indent);
+        // a DATE is the wall-clock at its midnight, as in a comparison with a TIMESTAMP
+        TypeDescriptor valueType;
+        try {
+            valueType = renderer.resolveType(args.get(0));
+        } catch (RuntimeException unresolved) {
+            valueType = null;
+        }
+        if (valueType != null && CoreTypeFamily.DATE.equals(valueType.getTypeFamily())) {
+            valueSql = renderer.getDialect().dateToTimestamp(valueSql);
+        }
         String namedZoneSql =
                 renderer.toSql(args.get(1), indent); // SQL-quoted, e.g. 'Europe/Berlin'
         String modelZoneSql = "'" + renderer.getModelZone().getId() + "'";

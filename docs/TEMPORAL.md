@@ -497,7 +497,9 @@ Crossing zones is always **explicit**; there is no implicit conversion anywhere.
 * `to_utc(ts, 'Europe/Berlin')` — the inverse: `ts` is a wall-clock in Berlin; the
   result is the same instant as a model-zone wall-clock (UTC in the default model).
 
-Both work on a compound value (`at_zone(c.ts + 10h, 'UTC')`). SQLite rejects
+A `DATE` given to either is its midnight, as in a comparison with a `TIMESTAMP`
+(*Comparisons*): `to_utc(c.order_date, 'America/New_York')` is midnight in New York, in the
+model zone. Both work on a compound value (`at_zone(c.ts + 10h, 'UTC')`). SQLite rejects
 them: it has no time-zone database.
 
 ### Daylight saving time: where the 23- and 25-hour days went
@@ -557,7 +559,17 @@ one doubled hour per year in a zone with DST.
 Both rules cost SQL: a declared wall-clock column is written as a `CASE` that
 repeats the conversion, so the statement for a `TIMESTAMP_WALLCLOCK` column is several
 times longer than the plain conversion. It is what makes the overlap hour portable, and
-it appears only for a zone that has one.
+it appears only for a zone that has one. The expression is 320 to 560 characters per
+conversion, depending on the dialect. Measured with `max(<conversion>)` over generated rows,
+the CASE costs about twice the plain conversion on DuckDB (5 M rows: 0.16 s plain, 0.30 s CASE)
+and about six times on PostgreSQL (2 M rows: 0.18 s and 1.2 s above the row scan), a few hundred
+nanoseconds per converted row; the other engines were not measured. A column in the model zone
+itself is not converted at all.
+
+A value that is only displayed could be shifted when the result is read, in Java, where
+`LocalDateTime.atZone` follows the same two rules on every dialect. That is not done: the SQL
+would then no longer say what the result means, and a filter, a grouping or a calendar function on
+the same column must convert in SQL anyway.
 
 ### Presentation and localization are a separate layer
 

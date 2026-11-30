@@ -19,7 +19,7 @@ All notable changes to this project are documented here.
   column is a `CASE` that repeats the conversion, several times as long as before. The nonexistent
   spring-forward hour (`02:30` on the night New York goes forward) is shifted forward by the length of the skip on
   every dialect, as `java.time` does (`07:30Z`). DuckDB, PostgreSQL, SQL Server, Snowflake and Trino did that
-RF^  already; MariaDB moved it to the instant of the change and Oracle refused it with ORA-01878, and now compute it (Oracle through
+already; MariaDB moved it to the instant of the change and Oracle refused it with ORA-01878, and now compute it (Oracle through
   `VALIDATE_CONVERSION`, so it needs 12.2 or later)
   (`SqlDialect.wallClockToUtc`).
 - For dialect authors: `SqlDialect.wallClockToModelZone` is no longer overridden by the dialects; the default
@@ -29,6 +29,9 @@ RF^  already; MariaDB moved it to the instant of the change and Oracle refused i
 
 ### Fixed
 
+- A `DATE` given to `to_utc` or `at_zone` is its midnight on every dialect. PostgreSQL read it as a `timestamptz` in
+  the session zone first, so `to_utc` went the direction of `at_zone` and the other way round
+  (`SqlDialect.dateToTimestamp`).
 - A point in time nested in an expression is read in the model zone: `hour(coalesce(c.ts, c.ts))`,
   `hour(max(c.ts))`. The conversion was made only for a bare column, so on SQL Server such a call read the
   offset the value was stored with, and the same call on an `EPOCH` column failed with `No function matches

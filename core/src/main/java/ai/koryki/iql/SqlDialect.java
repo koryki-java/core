@@ -928,6 +928,16 @@ public interface SqlDialect {
         return shiftWallClock(columnSql, enc.getZone(), modelZone);
     }
 
+    /**
+     * A DATE as the TIMESTAMP at its midnight, the promotion the comparison rules use (docs/TEMPORAL.md,
+     * "Comparisons"). A zone function has to be given a wall-clock, and engines read a bare date
+     * differently: PostgreSQL makes it a {@code timestamptz} in the session zone first, which
+     * turns {@code to_utc} into {@code at_zone}.
+     */
+    default String dateToTimestamp(String dateSql) {
+        return "CAST(" + dateSql + " AS TIMESTAMP)";
+    }
+
     /** {@code zone} as the SQL literal the zone-conversion functions of this dialect take. */
     default String zoneNameSql(java.time.ZoneId zone) {
         return "'" + zone.getId() + "'";
@@ -1051,8 +1061,10 @@ public interface SqlDialect {
 
     /**
      * Whether {@link #wallClockToUtc} already reads the repeated hour as its first occurrence, so
-     * that {@link #shiftWallClock} need not check for it again. Only a dialect that finds the
-     * instant itself, without the engine's own choice of occurrence, says yes (Oracle).
+     * that {@link #shiftWallClock} need not check for it again. A dialect says yes when it finds
+     * the instant itself (Oracle), or when the engine's own conversion takes the first occurrence in
+     * every zone, measured, Lord Howe's half hour included (MariaDB). The check costs two more
+     * copies of the conversion, and of the value, in the generated SQL.
      */
     default boolean wallClockToUtcReadsRepeatedHourFirst() {
         return false;

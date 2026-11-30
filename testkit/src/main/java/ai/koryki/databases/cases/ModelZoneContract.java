@@ -17,6 +17,7 @@
 package ai.koryki.databases.cases;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -114,6 +115,11 @@ public abstract class ModelZoneContract {
 
     protected final List<List<Object>> rows(ZoneId zone, String kql) throws IOException {
         return engine(zone).executeKQL(kql, ListWithSqlResult::new).getRows();
+    }
+
+    protected final ListWithSqlResult<HeaderInfo> result(ZoneId zone, String kql)
+            throws IOException {
+        return engine(zone).executeKQL(kql, ListWithSqlResult::new);
     }
 
     protected final Object cell(ZoneId zone, String kql) throws IOException {
@@ -523,6 +529,75 @@ public abstract class ModelZoneContract {
                                             + c[0]
                                             + "') x")),
                     c[1] + " in " + c[0]);
+        }
+    }
+
+    /**
+     * A DATE given to a zone function is the wall-clock at its midnight, as in a comparison with a
+     * timestamp, and is not converted by being a date. Engines read a bare date differently: on
+     * PostgreSQL it is a {@code timestamptz} in the session zone first, which makes {@code to_utc}
+     * the other direction.
+     */
+    @Test
+    public void aDateGivenToAZoneFunctionIsItsMidnight() throws IOException {
+        LocalDateTime midnight = LocalDateTime.of(2024, 4, 12, 0, 0, 0); // date_date, nr 1
+        ZoneId newYork = NEW_YORK;
+        for (ZoneId zone : ZONES) {
+            assertEquals(
+                    midnight.atZone(newYork).withZoneSameInstant(zone).toLocalDateTime(),
+                    wallClock(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr = 1"
+                                            + " FETCH to_utc(c.date_date, 'America/New_York') x")),
+                    "to_utc of a date, model zone " + zone);
+            assertEquals(
+                    midnight.atZone(zone).withZoneSameInstant(newYork).toLocalDateTime(),
+                    wallClock(
+                            cell(
+                                    zone,
+                                    "FIND check_temporal c FILTER c.nr = 1"
+                                            + " FETCH at_zone(c.date_date, 'America/New_York') x")),
+                    "at_zone of a date, model zone " + zone);
+        }
+    }
+
+    /**
+     * A zone that never changes its clocks has neither a repeated nor a skipped stretch, so the
+     * plain conversion is exact and no {@code CASE} is written: the statement stays as short as the
+     * engine's own conversion. The zone that matters is the one the value is read in, the named zone
+     * for {@code to_utc} and the model zone for {@code at_zone}.
+     */
+    @Test
+    public void aZoneWithoutDaylightSavingTimeUsesTheShortConversion() throws IOException {
+        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0); // ts_diff_base, nr 1
+        for (String named : new String[] {"Asia/Kolkata", "Asia/Tokyo"}) {
+            ZoneId zone = ZoneId.of(named);
+            for (ZoneId model : ZONES) {
+                ListWithSqlResult<HeaderInfo> r =
+                        result(model, NR1_ONLY + "to_utc(c.ts_diff_base, '" + named + "') x");
+                assertEquals(
+                        base.atZone(zone).withZoneSameInstant(model).toLocalDateTime(),
+                        wallClock(r.getRows().get(0).get(0)),
+                        "to_utc from " + named + ", model zone " + model);
+                assertFalse(
+                        r.getSql().toUpperCase().contains("CASE"),
+                        "to_utc from " + named + " needs no CASE:\n" + r.getSql());
+            }
+            for (ZoneId model : ZONES) {
+                ListWithSqlResult<HeaderInfo> r =
+                        result(model, NR1_ONLY + "at_zone(c.ts_diff_base, '" + named + "') x");
+                assertEquals(
+                        base.atZone(model).withZoneSameInstant(zone).toLocalDateTime(),
+                        wallClock(r.getRows().get(0).get(0)),
+                        "at_zone to " + named + ", model zone " + model);
+                // the value is read in the model zone: only a zone with daylight saving time
+                // needs the repeated and the skipped stretch looked at
+                assertEquals(
+                        NEW_YORK.equals(model),
+                        r.getSql().toUpperCase().contains("CASE"),
+                        "at_zone in model zone " + model + ":\n" + r.getSql());
+            }
         }
     }
 
