@@ -17,6 +17,7 @@
 package ai.koryki.iql;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.antlr.Range;
@@ -119,6 +120,23 @@ class LinkResolverReverseTest {
 
         Relation r = found("shippers", "orders");
         assertEquals("shippers", r.getStartTable(), "listed, so it must face the asked direction");
+    }
+
+    @Test
+    void anInverseLinkIsListedInTheDirectionItIsWrittenIn() {
+
+        // fk_customers_countries is not symmetric: customers VIA same_country countries resolves,
+        // countries VIA same_country customers does not. country_of is its inverse, written from
+        // the referenced side, and linksBetween has to say so for exactly that pair.
+        assertTrue(resolver.linksBetween("customers", "countries").contains("same_country"));
+        assertFalse(resolver.linksBetween("countries", "customers").contains("same_country"));
+
+        assertTrue(resolver.linksBetween("countries", "customers").contains("country_of"));
+        assertFalse(resolver.linksBetween("customers", "countries").contains("country_of"));
+
+        Relation r = found("customers", "countries", "same_country");
+        assertEquals("customers", r.getStartTable());
+        assertEquals(List.of("country"), r.getStartColumns());
     }
 
     private static Relation found(String start, String end) {
