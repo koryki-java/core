@@ -21,7 +21,6 @@ import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.SqlSelectRenderer;
@@ -238,10 +237,10 @@ public class MariadbDialect implements SqlDialect {
 
     /** UTC as an offset, which needs no time-zone tables; a named zone needs them loaded. */
     /**
-     * MariaDB moves a value in the skipped stretch to the instant of the change (02:30 on the
-     * night New York goes forward is 03:00 daylight time). It is recognisable by not coming back
-     * to the same wall-clock; the value is then read an interval of the skip earlier, where it
-     * exists, and the skip added to the instant.
+     * MariaDB moves a value in the skipped stretch to the instant of the change (02:30 on the night
+     * New York goes forward is 03:00 daylight time). It is recognisable by not coming back to the
+     * same wall-clock; the value is then read an interval of the skip earlier, where it exists, and
+     * the skip added to the instant.
      */
     @Override
     public String wallClockToUtc(
@@ -265,7 +264,9 @@ public class MariadbDialect implements SqlDialect {
                 + " END)";
     }
 
-    /** {@code CONVERT_TZ} takes the first occurrence of a repeated stretch in every zone (measured). */
+    /**
+     * {@code CONVERT_TZ} takes the first occurrence of a repeated stretch in every zone (measured).
+     */
     @Override
     public boolean wallClockToUtcReadsRepeatedHourFirst() {
         return true;

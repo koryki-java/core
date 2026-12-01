@@ -21,7 +21,6 @@ import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.SqlSelectRenderer;
@@ -194,8 +193,8 @@ public class OracleDialect implements SqlDialect {
      * Oracle refuses a value in the skipped stretch ({@code ORA-01878}), and a CASE cannot catch
      * that. {@code VALIDATE_CONVERSION} (12.2 and later) answers it without raising: the value is
      * written as text with its zone and asked whether that is a timestamp with a time zone, which
-     * it is not for a nonexistent wall-clock. Such a value is read after the skip, where it
-     * exists, which is the instant {@code java.time} gives it too.
+     * it is not for a nonexistent wall-clock. Such a value is read after the skip, where it exists,
+     * which is the instant {@code java.time} gives it too.
      */
     @Override
     public String wallClockToUtc(

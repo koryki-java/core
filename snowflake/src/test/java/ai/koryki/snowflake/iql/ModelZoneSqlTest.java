@@ -100,8 +100,8 @@ class ModelZoneSqlTest {
     }
 
     /**
-     * A point in time that a function reads is read in the model zone whatever the argument is,
-     * not only when it is a bare column.
+     * A point in time that a function reads is read in the model zone whatever the argument is, not
+     * only when it is a bare column.
      */
     @Test
     void aPointInTimeInANestedArgumentIsReadInTheModelZone() {

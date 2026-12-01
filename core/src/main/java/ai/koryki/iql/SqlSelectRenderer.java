@@ -930,7 +930,8 @@ public class SqlSelectRenderer {
         // has already answered, and possibly answer it differently.
         Relation r =
                 explicit != null
-                        ? resolver.relationFor(range, getSource(startName), getSource(endName), explicit)
+                        ? resolver.relationFor(
+                                range, getSource(startName), getSource(endName), explicit)
                         : getRelation(range, startName, endName, crit, msg, right.getName());
 
         for (int i = 0; i < r.getStartColumns().size(); i++) {

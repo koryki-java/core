@@ -68,7 +68,9 @@ public abstract class ModelZoneContract {
     /** check_temporal nr 1, {@code timestamp_zoned}, an INSTANT. */
     protected static final Instant NR1 = Instant.parse("2024-04-12T12:14:40Z");
 
-    /** check_temporal nr 2, a winter instant ({@code timestamp_zoned}, and the same in epoch form). */
+    /**
+     * check_temporal nr 2, a winter instant ({@code timestamp_zoned}, and the same in epoch form).
+     */
     protected static final Instant NR2 = Instant.parse("2025-12-31T23:59:59Z");
 
     /**
@@ -382,7 +384,8 @@ public abstract class ModelZoneContract {
                 wallClock(cell(UTC, NR1_ONLY + "at_zone(c.ts_diff_base + 10h, 'UTC')")));
     }
 
-    // ------------------------------------------------------------------ winter, and a repeated hour
+    // ------------------------------------------------------------------ winter, and a repeated
+    // hour
 
     /**
      * A winter instant is read with the winter offset: New York is on standard time in December,
@@ -433,9 +436,9 @@ public abstract class ModelZoneContract {
 
     /**
      * A wall-clock(zone) value in the hour that its zone repeats is read as its first occurrence,
-     * the daylight-saving side, on every engine; engines on their own disagree (DuckDB,
-     * PostgreSQL and Oracle take the later, MariaDB the earlier). In the zone that repeats it,
-     * the value is the model-zone wall-clock already and is not converted at all.
+     * the daylight-saving side, on every engine; engines on their own disagree (DuckDB, PostgreSQL
+     * and Oracle take the later, MariaDB the earlier). In the zone that repeats it, the value is
+     * the model-zone wall-clock already and is not converted at all.
      */
     @Test
     public void aRepeatedHourOfADeclaredWallClockIsItsFirstOccurrence() throws IOException {
@@ -451,8 +454,11 @@ public abstract class ModelZoneContract {
                 assertEquals(
                         expected,
                         wallClock(
-                                cell(zone, "FIND check_temporal c FILTER c.nr = " + nr
-                                        + " FETCH c.ts_new_york")),
+                                cell(
+                                        zone,
+                                        "FIND check_temporal c FILTER c.nr = "
+                                                + nr
+                                                + " FETCH c.ts_new_york")),
                         "ts_new_york of nr " + nr + " in " + zone);
             }
         }
@@ -499,8 +505,8 @@ public abstract class ModelZoneContract {
     /**
      * A wall-clock in the stretch a zone skips when its clocks go forward is no instant. It is read
      * as {@code java.time} reads it: shifted forward by the length of the skip, so 02:30 on the
-     * night New York goes from 02:00 to 03:00 is 03:30 daylight time. Engines on their own do
-     * three different things (shift it, move it to the instant of the change, refuse it).
+     * night New York goes from 02:00 to 03:00 is 03:30 daylight time. Engines on their own do three
+     * different things (shift it, move it to the instant of the change, refuse it).
      */
     @Test
     public void aSkippedStretchIsShiftedForwardInEveryZone() throws IOException {
@@ -515,9 +521,7 @@ public abstract class ModelZoneContract {
         for (String[] c : cases) {
             LocalDateTime wall = LocalDateTime.parse(c[1]);
             LocalDateTime expected =
-                    wall.atZone(ZoneId.of(c[0]))
-                            .withZoneSameInstant(UTC)
-                            .toLocalDateTime();
+                    wall.atZone(ZoneId.of(c[0])).withZoneSameInstant(UTC).toLocalDateTime();
             assertEquals(
                     expected,
                     wallClock(
@@ -565,8 +569,8 @@ public abstract class ModelZoneContract {
     /**
      * A zone that never changes its clocks has neither a repeated nor a skipped stretch, so the
      * plain conversion is exact and no {@code CASE} is written: the statement stays as short as the
-     * engine's own conversion. The zone that matters is the one the value is read in, the named zone
-     * for {@code to_utc} and the model zone for {@code at_zone}.
+     * engine's own conversion. The zone that matters is the one the value is read in, the named
+     * zone for {@code to_utc} and the model zone for {@code at_zone}.
      */
     @Test
     public void aZoneWithoutDaylightSavingTimeUsesTheShortConversion() throws IOException {
@@ -604,11 +608,11 @@ public abstract class ModelZoneContract {
     // ------------------------------------------------------------------ differences
 
     /**
-     * Two points in time differ by the time that elapsed between them, in every model zone,
-     * across a DST change too: read through a zone that observes DST, the two instants of the
-     * repeated hour would differ by nothing, and a summer and a winter instant by an hour too
-     * little. A wall-clock has no instant of its own, so a difference with one is a wall-clock
-     * difference, below.
+     * Two points in time differ by the time that elapsed between them, in every model zone, across
+     * a DST change too: read through a zone that observes DST, the two instants of the repeated
+     * hour would differ by nothing, and a summer and a winter instant by an hour too little. A
+     * wall-clock has no instant of its own, so a difference with one is a wall-clock difference,
+     * below.
      */
     @Test
     public void aDifferenceOfTwoInstantsIsTheTimeThatElapsed() throws IOException {
@@ -667,10 +671,7 @@ public abstract class ModelZoneContract {
         for (ZoneId zone : ZONES) {
             assertEquals(
                     0,
-                    seconds(
-                            cell(
-                                    zone,
-                                    NR1_ONLY + "c.timestamp_zoned - c.timestamp_unix_epoche d")),
+                    seconds(cell(zone, NR1_ONLY + "c.timestamp_zoned - c.timestamp_unix_epoche d")),
                     "in " + zone);
         }
     }
@@ -692,7 +693,8 @@ public abstract class ModelZoneContract {
         }
     }
 
-    // ------------------------------------------------------------------ points in time in expressions
+    // ------------------------------------------------------------------ points in time in
+    // expressions
 
     /**
      * A point in time is read in the model zone wherever a function wants a date or a timestamp,
@@ -727,10 +729,7 @@ public abstract class ModelZoneContract {
                     "hour(coalesce(epoch)) in " + zone);
             assertEquals(
                     latest,
-                    whole(
-                            cell(
-                                    zone,
-                                    "FIND check_temporal c FETCH hour(max(c.timestamp_zoned)) h")),
+                    whole(cell(zone, "FIND check_temporal c FETCH hour(max(c.timestamp_zoned)) h")),
                     "hour(max(instant)) in " + zone);
             assertEquals(
                     latest,
@@ -772,9 +771,9 @@ public abstract class ModelZoneContract {
     /**
      * An INSTANT column against a wall-clock that is not a literal: a column of wall-clocks (here
      * {@code timestamp_timestamp}, the digits of the instant of nr 1 as a model-zone wall-clock),
-     * from either side. A wall-clock names no instant until its zone is said, so the comparison
-     * is the instant against the wall-clock's instant, which differs per zone; an engine without
-     * a session zone reads the wall-clock as UTC and is right in UTC only.
+     * from either side. A wall-clock names no instant until its zone is said, so the comparison is
+     * the instant against the wall-clock's instant, which differs per zone; an engine without a
+     * session zone reads the wall-clock as UTC and is right in UTC only.
      */
     @Test
     public void anInstantIsComparedWithAWallClockColumnInTheModelZone() throws IOException {
@@ -787,16 +786,22 @@ public abstract class ModelZoneContract {
                     instantNotBefore,
                     !rows(
                                     zone,
-                                    NR1_ONLY.replace("FETCH ", "AND c.timestamp_zoned >="
-                                            + " c.timestamp_timestamp FETCH ") + "c.nr")
+                                    NR1_ONLY.replace(
+                                                    "FETCH ",
+                                                    "AND c.timestamp_zoned >="
+                                                            + " c.timestamp_timestamp FETCH ")
+                                            + "c.nr")
                             .isEmpty(),
                     "instant >= wall-clock, in " + zone);
             assertEquals(
                     instantNotBefore,
                     !rows(
                                     zone,
-                                    NR1_ONLY.replace("FETCH ", "AND c.timestamp_timestamp <="
-                                            + " c.timestamp_zoned FETCH ") + "c.nr")
+                                    NR1_ONLY.replace(
+                                                    "FETCH ",
+                                                    "AND c.timestamp_timestamp <="
+                                                            + " c.timestamp_zoned FETCH ")
+                                            + "c.nr")
                             .isEmpty(),
                     "wall-clock <= instant, in " + zone);
         }

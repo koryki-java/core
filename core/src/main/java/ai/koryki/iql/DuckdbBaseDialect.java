@@ -22,7 +22,6 @@ import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.FamilyGroup;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeFamily;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.functions.*;
 import ai.koryki.iql.functions.catalog.DateTimeFunctions;
 import ai.koryki.iql.query.Expression;

@@ -121,9 +121,9 @@ class ModelZoneSqlTest {
 
     /**
      * T-SQL compares a {@code datetimeoffset} with a {@code datetime2} as if the second carried
-     * +00:00, which is right in UTC and wrong by the zone's offset anywhere else. A wall-clock
-     * that is not a literal (a column, an expression) therefore gets the model zone's offset
-     * before it meets an instant, from either side; a literal already has it.
+     * +00:00, which is right in UTC and wrong by the zone's offset anywhere else. A wall-clock that
+     * is not a literal (a column, an expression) therefore gets the model zone's offset before it
+     * meets an instant, from either side; a literal already has it.
      */
     @Test
     void anInstantComparedWithAWallClockColumnIsComparedOnTheSameInstant() {
@@ -135,8 +135,7 @@ class ModelZoneSqlTest {
                             + " FETCH c.nr"
                 }) {
             String sql = query(EAST, kql);
-            assertTrue(
-                    sql.contains("CAST(c.timestamp_timestamp AS datetime2) " + EAST_NAME), sql);
+            assertTrue(sql.contains("CAST(c.timestamp_timestamp AS datetime2) " + EAST_NAME), sql);
             assertFalse(
                     query(UTC, kql).contains("AT TIME ZONE"),
                     "UTC is what T-SQL assumes, nothing to add");
@@ -144,9 +143,9 @@ class ModelZoneSqlTest {
     }
 
     /**
-     * A point in time that a function reads is read in the model zone whatever the argument is:
-     * not only a bare column, but {@code coalesce(..)}, {@code max(..)} and the like. An argument
-     * left alone would be read with the offset it was stored with.
+     * A point in time that a function reads is read in the model zone whatever the argument is: not
+     * only a bare column, but {@code coalesce(..)}, {@code max(..)} and the like. An argument left
+     * alone would be read with the offset it was stored with.
      */
     @Test
     void aPointInTimeInANestedArgumentIsReadInTheModelZone() {
@@ -162,9 +161,9 @@ class ModelZoneSqlTest {
 
     /**
      * A wall-clock in a zone that repeats an hour is read as the first of its two instants: the
-     * conversion is tried an hour earlier and kept when it lands on the same wall-clock again.
-     * SQL Server converts the repeated hour to the standard-time offset on its own; the rule makes
-     * it the same one every engine gives.
+     * conversion is tried an hour earlier and kept when it lands on the same wall-clock again. SQL
+     * Server converts the repeated hour to the standard-time offset on its own; the rule makes it
+     * the same one every engine gives.
      */
     @Test
     void aDeclaredWallClockOfARepeatingZoneIsReadAsItsFirstOccurrence() {

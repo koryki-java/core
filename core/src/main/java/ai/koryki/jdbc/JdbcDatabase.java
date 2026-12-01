@@ -250,8 +250,8 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
      * underscore, depending on the driver). The JDBC type is no reliable discriminator (pgjdbc
      * reports {@code timestamptz} as {@link Types#TIMESTAMP}, Oracle reports its two zone types as
      * the vendor codes -101 and -102), so the engine's type name is consulted as well. MariaDB's
-     * {@code TIMESTAMP}, which the session shows as a wall-clock in its own zone, and SQLite's
-     * text are deliberately not zone-aware here.
+     * {@code TIMESTAMP}, which the session shows as a wall-clock in its own zone, and SQLite's text
+     * are deliberately not zone-aware here.
      */
     protected boolean isZoneAware(int jdbcType, String typeName) {
         if (jdbcType == Types.TIMESTAMP_WITH_TIMEZONE) {

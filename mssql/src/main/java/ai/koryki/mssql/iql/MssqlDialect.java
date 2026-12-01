@@ -21,7 +21,6 @@ import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.Identifier;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
@@ -53,9 +52,9 @@ public class MssqlDialect implements SqlDialect {
     /**
      * SQL Server {@code AT TIME ZONE} uses Windows zone names, not IANA, and has no way to map one
      * to the other: this is the table. A zone that is not in it is refused, with its name in the
-     * message, rather than guessed. The zones that share a Windows name have the same rules (a
-     * test checks that), which is the one mistake in a mapping that otherwise needs the server to
-     * be found: a wrong name for a single zone does not.
+     * message, rather than guessed. The zones that share a Windows name have the same rules (a test
+     * checks that), which is the one mistake in a mapping that otherwise needs the server to be
+     * found: a wrong name for a single zone does not.
      */
     static final java.util.Map<String, String> WINDOWS_ZONE =
             java.util.Map.ofEntries(
@@ -112,7 +111,8 @@ public class MssqlDialect implements SqlDialect {
                     java.util.Map.entry("America/Halifax", "Atlantic Standard Time"),
                     java.util.Map.entry("America/St_Johns", "Newfoundland Standard Time"),
                     java.util.Map.entry("America/Sao_Paulo", "E. South America Standard Time"),
-                    java.util.Map.entry("America/Argentina/Buenos_Aires", "Argentina Standard Time"),
+                    java.util.Map.entry(
+                            "America/Argentina/Buenos_Aires", "Argentina Standard Time"),
                     java.util.Map.entry("America/Bogota", "SA Pacific Standard Time"),
                     java.util.Map.entry("America/Lima", "SA Pacific Standard Time"),
                     java.util.Map.entry("America/Mexico_City", "Central Standard Time (Mexico)"),

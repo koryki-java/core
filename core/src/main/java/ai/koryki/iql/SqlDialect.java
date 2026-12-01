@@ -917,8 +917,8 @@ public interface SqlDialect {
      * so add-then-convert would be wrong across a DST transition (a clock unit must not absorb the
      * offset shift).
      *
-     * <p>It is {@link #shiftWallClock} from the declared zone to the model zone, so the hour that
-     * a DST change repeats is read the same way on every dialect. A dialect without named-zone
+     * <p>It is {@link #shiftWallClock} from the declared zone to the model zone, so the hour that a
+     * DST change repeats is read the same way on every dialect. A dialect without named-zone
      * conversion rejects, through {@link #zoneShiftTimestamp}; wall-clock columns therefore appear
      * only in fixtures that {@code ignore} such dialects (SQLite, which has no time-zone database
      * at all, rejects them earlier, in its validator). See docs/TEMPORAL.md.
@@ -929,10 +929,10 @@ public interface SqlDialect {
     }
 
     /**
-     * A DATE as the TIMESTAMP at its midnight, the promotion the comparison rules use (docs/TEMPORAL.md,
-     * "Comparisons"). A zone function has to be given a wall-clock, and engines read a bare date
-     * differently: PostgreSQL makes it a {@code timestamptz} in the session zone first, which
-     * turns {@code to_utc} into {@code at_zone}.
+     * A DATE as the TIMESTAMP at its midnight, the promotion the comparison rules use
+     * (docs/TEMPORAL.md, "Comparisons"). A zone function has to be given a wall-clock, and engines
+     * read a bare date differently: PostgreSQL makes it a {@code timestamptz} in the session zone
+     * first, which turns {@code to_utc} into {@code at_zone}.
      */
     default String dateToTimestamp(String dateSql) {
         return "CAST(" + dateSql + " AS TIMESTAMP)";
@@ -1000,12 +1000,12 @@ public interface SqlDialect {
      *
      * <p>A wall-clock value that occurs twice (01:30 on the night the clocks go back) names two
      * instants, an hour apart, and engines pick one for themselves: measured, DuckDB, PostgreSQL
-     * and Oracle take the later (standard time), MariaDB the earlier, Trino either, by zone. So
-     * the value is read as its <em>first</em> occurrence, the daylight-saving side, as {@code
+     * and Oracle take the later (standard time), MariaDB the earlier, Trino either, by zone. So the
+     * value is read as its <em>first</em> occurrence, the daylight-saving side, as {@code
      * java.time} reads it ({@code LocalDateTime.atZone}): the native conversion is made, and when
      * the instant one repeated stretch before it (an hour, or 30 minutes on Lord Howe Island, from
-     * the zone's own rules) has the same wall-clock in {@code from}, that earlier instant is
-     * taken. A value that occurs once is unaffected. Only zones that go back pay for the check.
+     * the zone's own rules) has the same wall-clock in {@code from}, that earlier instant is taken.
+     * A value that occurs once is unaffected. Only zones that go back pay for the check.
      *
      * <p>A wall-clock value that does not occur at all (02:30 on the night the clocks go forward)
      * is not data any zone-aware system writes, and stays the engine's own reading: DuckDB,
@@ -1028,8 +1028,8 @@ public interface SqlDialect {
     }
 
     /**
-     * How far the clocks of {@code zone} jump forward when they go forward, in minutes: the
-     * largest spring-forward among its recurring rules, or 0 for a zone that never does.
+     * How far the clocks of {@code zone} jump forward when they go forward, in minutes: the largest
+     * spring-forward among its recurring rules, or 0 for a zone that never does.
      */
     static int skippedMinutes(java.time.ZoneId zone) {
         int minutes = 0;
@@ -1046,11 +1046,11 @@ public interface SqlDialect {
     /**
      * A wall-clock value in zone {@code from} → the naive UTC timestamp of its instant, for a zone
      * that skips time when the clocks go forward. A value in the skipped stretch (02:30 on the
-     * night New York goes from 02:00 to 03:00) is no instant; it is read as {@code java.time}
-     * reads it ({@code LocalDateTime.atZone}): shifted forward by the length of the skip, so
-     * 02:30 is 03:30 daylight time. DuckDB, PostgreSQL, SQL Server, Snowflake and Trino do that
-     * natively, which is why the default is the native conversion; MariaDB (the instant of the
-     * change) and Oracle (an error) override it.
+     * night New York goes from 02:00 to 03:00) is no instant; it is read as {@code java.time} reads
+     * it ({@code LocalDateTime.atZone}): shifted forward by the length of the skip, so 02:30 is
+     * 03:30 daylight time. DuckDB, PostgreSQL, SQL Server, Snowflake and Trino do that natively,
+     * which is why the default is the native conversion; MariaDB (the instant of the change) and
+     * Oracle (an error) override it.
      *
      * @param zone the zone, or {@code null} when only its SQL literal is known
      */
@@ -1062,8 +1062,8 @@ public interface SqlDialect {
     /**
      * Whether {@link #wallClockToUtc} already reads the repeated hour as its first occurrence, so
      * that {@link #shiftWallClock} need not check for it again. A dialect says yes when it finds
-     * the instant itself (Oracle), or when the engine's own conversion takes the first occurrence in
-     * every zone, measured, Lord Howe's half hour included (MariaDB). The check costs two more
+     * the instant itself (Oracle), or when the engine's own conversion takes the first occurrence
+     * in every zone, measured, Lord Howe's half hour included (MariaDB). The check costs two more
      * copies of the conversion, and of the value, in the generated SQL.
      */
     default boolean wallClockToUtcReadsRepeatedHourFirst() {
@@ -1888,13 +1888,14 @@ public interface SqlDialect {
         if (instant.isPresent()) {
             return instantLiteral(instant.get(), renderer.getModelZone());
         }
-        // INSTANT column vs a wall-clock that is not a literal: now(), today(), a model-zone column,
+        // INSTANT column vs a wall-clock that is not a literal: now(), today(), a model-zone
+        // column,
         // an expression of them. A wall-clock names no instant until its zone is said.
         if (isInstantType(leftType) && isWallClockType(rightType) && !isLiteral(expression)) {
-            return wallClockToInstant(
-                    renderer.toSql(expression, indent), renderer.getModelZone());
+            return wallClockToInstant(renderer.toSql(expression, indent), renderer.getModelZone());
         }
-        // A wall-clock against an EPOCH count that is not a literal: the count is the one read in the
+        // A wall-clock against an EPOCH count that is not a literal: the count is the one read in
+        // the
         // model zone (see renderComparison).
         if (isWallClockType(leftType) && isEpochType(rightType) && !isLiteral(expression)) {
             return materializeInstantLeft(
@@ -1921,5 +1922,4 @@ public interface SqlDialect {
                 && !isInstant(type.getTypeEncoding())
                 && !(type.getTypeEncoding() instanceof EpochTypeEncoding);
     }
-
 }
