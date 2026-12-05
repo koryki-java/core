@@ -82,6 +82,19 @@ public class CoreDecoder implements TypeDecoder {
             if (v instanceof LocalDateTime dt) return dt.toLocalDate();
         }
 
+        // TIMESTAMP family: a TIMESTAMP is a wall-clock in the model zone. A value the engine hands
+        // back zone-aware — an INSTANT column plus a duration, a column of timestamptz type — is a
+        // point in time, and is shown in the model zone. Left alone it would stay an OffsetDateTime
+        // (or, for a driver that reports it as a plain timestamp, be read in the JVM's zone), and
+        // the same query would print different times on different machines.
+        if (td != null && CoreTypeFamily.TIMESTAMP.equals(td.getTypeFamily())) {
+            if (v instanceof Instant inst) return LocalDateTime.ofInstant(inst, zone);
+            if (v instanceof OffsetDateTime odt)
+                return LocalDateTime.ofInstant(odt.toInstant(), zone);
+            if (v instanceof ZonedDateTime zdt)
+                return LocalDateTime.ofInstant(zdt.toInstant(), zone);
+        }
+
         // BOOLEAN family: an engine with no boolean type answers a predicate with 0/1, so a
         // function
         // the catalog declares BOOLEAN can arrive as a Number — `starts_with` is native on

@@ -19,7 +19,6 @@ package ai.koryki.postgresql.iql;
 import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.functions.FunctionArg;
@@ -39,14 +38,18 @@ public class PostgreSqlDialect implements SqlDialect {
 
     private PostgreSqlDialect() {}
 
+    /** {@code timezone(zone, timestamptz)} renders an instant as a naive wall-clock in the zone. */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "timezone('" + zone.getId() + "', " + instantSql + ")";
+    }
+
     /**
-     * Wall-clock(zone) → model zone. PostgreSQL's {@code AT TIME ZONE} flips naive - instant like
-     * DuckDB.
+     * {@code now} is the statement time, {@code clock_now} the clock; neither is the transaction.
      */
     @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        return SqlDialect.atTimeZoneToModelZone(columnSql, enc, modelZone);
+    public String currentInstant(boolean statementFixed) {
+        return statementFixed ? "statement_timestamp()" : "clock_timestamp()";
     }
 
     @Override
@@ -561,8 +564,6 @@ public class PostgreSqlDialect implements SqlDialect {
         // Postgres has three distinct clocks: statement_timestamp() (per statement) → now,
         // clock_timestamp() (real wall-clock, advances mid-statement) → clock_now, and
         // transaction_timestamp()/CURRENT_TIMESTAMP (per transaction, unused here).
-        registry.override("now", "statement_timestamp()");
-        registry.override("clock_now", "clock_timestamp()");
         // No native MEDIAN; PERCENTILE_CONT(0.5) WITHIN GROUP is exactly the same computation, not
         // an approximation -- measured equal to Oracle's native MEDIAN on the same input
         // (2026-09-27). quantile_cont/quantile_disc already render this way by default and need no

@@ -1,0 +1,48 @@
+/*
+ * Copyright 2025-2026 Johannes Zemlin
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+package ai.koryki.duckdb;
+
+import ai.koryki.databases.cases.ListWithSqlResult;
+import ai.koryki.databases.cases.ModelZoneContract;
+import ai.koryki.databases.cases.StableFormat;
+import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
+import ai.koryki.databases.temporal.duckdb.TemporalService;
+import ai.koryki.kql.Engine;
+import ai.koryki.kql.EngineBuilder;
+import ai.koryki.kql.HeaderInfo;
+import java.time.ZoneId;
+import java.util.Locale;
+
+/**
+ * The model-zone contract on DuckDB, which needs no server: a non-UTC model zone end to end, {@code
+ * today()}, {@code now()}, instants, epochs, declared zones and DATE.
+ *
+ * <p>Every case of the contract failed before the model-zone rework (docs/TEMPORAL.md, "The current
+ * time" and "Time zones"): running exactly these cases found the defects.
+ */
+public class ModelZoneCurrentTimeTest extends ModelZoneContract {
+
+    @Override
+    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> newEngine(ZoneId zone) {
+        return EngineBuilder.headers(
+                        NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(zone),
+                        TemporalService.resolver(),
+                        () -> new SqlQueryRenderer(zone))
+                .valueFormat(new StableFormat(Locale.ROOT))
+                .build();
+    }
+}

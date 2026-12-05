@@ -18,6 +18,7 @@ package ai.koryki.iql.functions;
 
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
+import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.iql.SqlSelectRenderer;
 import ai.koryki.iql.query.Expression;
 import ai.koryki.iql.query.Function;
@@ -38,8 +39,8 @@ import java.util.List;
  *
  * <p>Both return a {@code TIMESTAMP}. The conversion needs the renderer's model zone, so this
  * overrides {@link #render} rather than using a static template, and delegates the per-engine SQL
- * to {@link ai.koryki.iql.SqlDialect#zoneShiftTimestamp} (which rejects on dialects without
- * named-zone support).
+ * to {@link ai.koryki.iql.SqlDialect#shiftWallClock} (which rejects on dialects without named-zone
+ * support).
  */
 public class ZoneShiftFunctionDefinition extends FunctionDefinition {
 
@@ -57,12 +58,24 @@ public class ZoneShiftFunctionDefinition extends FunctionDefinition {
     @Override
     protected String renderBody(SqlSelectRenderer renderer, Function function, int indent) {
         List<Expression> args = function.getArguments();
+        // `value` is declared a temporal family, so an INSTANT or EPOCH column arrives here already
+        // as the model-zone wall-clock the shift is defined on (see FunctionDefinition.render)
         String valueSql = renderer.toSql(args.get(0), indent);
+        // a DATE is the wall-clock at its midnight, as in a comparison with a TIMESTAMP
+        TypeDescriptor valueType;
+        try {
+            valueType = renderer.resolveType(args.get(0));
+        } catch (RuntimeException unresolved) {
+            valueType = null;
+        }
+        if (valueType != null && CoreTypeFamily.DATE.equals(valueType.getTypeFamily())) {
+            valueSql = renderer.getDialect().dateToTimestamp(valueSql);
+        }
         String namedZoneSql =
                 renderer.toSql(args.get(1), indent); // SQL-quoted, e.g. 'Europe/Berlin'
         String modelZoneSql = "'" + renderer.getModelZone().getId() + "'";
         String fromSql = toNamedZone ? modelZoneSql : namedZoneSql;
         String toSql = toNamedZone ? namedZoneSql : modelZoneSql;
-        return renderer.getDialect().zoneShiftTimestamp(valueSql, fromSql, toSql);
+        return renderer.getDialect().shiftWallClock(valueSql, fromSql, toSql);
     }
 }

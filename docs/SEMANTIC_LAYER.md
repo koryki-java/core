@@ -233,19 +233,22 @@ Serialized as `"NATIVE"`.
 
 #### `EpochTypeEncoding`
 Point in time stored as an integer count since Unix epoch.
-Serialized as `"EPOCH:<unit>"` (e.g. `EPOCH:SECONDS`).
+Serialized as `"EPOCH:<unit>"` (e.g. `EPOCH:SECONDS`). The unit is `SECONDS`, `MILLIS`, `MICROS` or `NANOS`;
+any other unit is refused when the catalog is read.
 
 | Field | Type |
 |---|---|
 | `unit` | `ChronoUnit` |
 
 #### `WallClockEncoding`
-Date or timestamp stored as a wall-clock value in a named time zone.
-Serialized as `"DATE_WALLCLOCK:<zoneId>"` or `"TIMESTAMP_WALLCLOCK:<zoneId>"`.
+Timestamp stored as a wall-clock value in a named time zone, converted into the model zone.
+Serialized as `"TIMESTAMP_WALLCLOCK:<zoneId>"`. There is no date form: a `DATE` is a calendar day and is
+never converted between zones, so `"DATE_WALLCLOCK:<zoneId>"` is refused when the catalog is read.
+See [TEMPORAL.md](TEMPORAL.md), *Catalogs*.
 
 | Field | Type |
 |---|---|
-| `family` | `TypeFamily` (`DATE` or `TIMESTAMP`) |
+| `family` | `TypeFamily` (`TIMESTAMP`) |
 | `zone` | `ZoneId` |
 
 #### `ScaledTypeEncoding`
@@ -293,7 +296,7 @@ Enum of built-in non-native encodings for standard cross-dialect patterns.
 | `INTERVAL_YEAR_MONTH` | `INTERVAL` | Year-month interval |
 | `INTERVAL_DAY_SECOND` | `INTERVAL` | Day-second interval |
 | `CALENDAR_DISTANCE` | `INTERVAL` | Calendar-based distance |
-| `INSTANT` | `TIMESTAMP` | UTC instant |
+| `INSTANT` | `TIMESTAMP` | An absolute instant (`timestamptz`, `datetimeoffset`, `TIMESTAMP_TZ`, MariaDB `TIMESTAMP`), read in the model zone |
 | `JSON` | `JSON` | A container concept (ARRAY, STRUCT, MAP) stored as a JSON value, in whatever type its dialect type names |
 
 ---

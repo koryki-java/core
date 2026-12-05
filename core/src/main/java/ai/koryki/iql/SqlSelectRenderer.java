@@ -930,7 +930,8 @@ public class SqlSelectRenderer {
         // has already answered, and possibly answer it differently.
         Relation r =
                 explicit != null
-                        ? resolver.relationFor(range, startName, endName, explicit)
+                        ? resolver.relationFor(
+                                range, getSource(startName), getSource(endName), explicit)
                         : getRelation(range, startName, endName, crit, msg, right.getName());
 
         for (int i = 0; i < r.getStartColumns().size(); i++) {
@@ -1231,6 +1232,14 @@ public class SqlSelectRenderer {
     }
 
     public String toSql(Expression expression, int indent) {
+        String sql = toSqlAsWritten(expression, indent);
+        if (!modelZoneArguments.isEmpty() && modelZoneArguments.contains(expression)) {
+            return modelZoneMaterialized(sql, expression);
+        }
+        return sql;
+    }
+
+    private String toSqlAsWritten(Expression expression, int indent) {
         if (jsonScalarArguments.remove(expression)) {
             String scalar = jsonScalarSql(expression, indent, jsonScalarReaders.get(expression));
             if (scalar != null) {
@@ -1629,9 +1638,62 @@ public class SqlSelectRenderer {
             return columnSql;
         }
         if (t != null && t.getTypeEncoding() instanceof WallClockEncoding wc) {
+            if (wc.getZone().normalized().equals(modelZone.normalized())) {
+                // already the model zone's wall-clock: converting it from the zone to itself is
+                // the identity, but only where the hour exists and is not repeated
+                return columnSql;
+            }
             return dialect.wallClockToModelZone(columnSql, wc, modelZone);
         }
         return columnSql;
+    }
+
+    /**
+     * The arguments of a function that reads a date or a timestamp, while that function is being
+     * rendered. Identity-keyed, like {@link #declaredScalars}: the same column may appear elsewhere
+     * in the query — selected bare, compared, aggregated — where it stays the point in time it is
+     * stored as.
+     *
+     * <p>An argument is any expression, not only a bare column: {@code hour(coalesce(c.ts, c.ts))}
+     * and {@code year(max(c.ts))} read a point in time just as {@code hour(c.ts)} does. {@link
+     * #toSql(Expression, int)} brings a marked one to the model-zone TIMESTAMP it denotes when its
+     * <em>type</em> is a point in time, however it is written.
+     */
+    private final java.util.Set<Expression> modelZoneArguments =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * Renders the call that {@code body} produces with {@code arguments} that are {@code INSTANT}
+     * or {@code EPOCH} values brought to a model-zone TIMESTAMP first. Both are a point in time;
+     * {@code hour(c.ts)} or {@code date(c.ts)} means the hour or day of that instant in the model
+     * zone. Handed the raw value the engine would read an {@code INSTANT} in whatever zone the
+     * value or the session carries (an engine without a session zone, SQL Server, in the zone the
+     * value was stored with), and reject an {@code EPOCH} integer outright ({@code No function
+     * matches 'hour(BIGINT)'}). Only the arguments themselves, not what is inside them.
+     */
+    public String withModelZoneArguments(
+            java.util.List<Expression> arguments, java.util.function.Supplier<String> body) {
+        java.util.List<Expression> added = new java.util.ArrayList<>();
+        for (Expression argument : arguments) {
+            if (modelZoneArguments.add(argument)) {
+                added.add(argument);
+            }
+        }
+        try {
+            return body.get();
+        } finally {
+            modelZoneArguments.removeAll(added);
+        }
+    }
+
+    /**
+     * {@code sql} of {@code expression} as the model-zone TIMESTAMP it denotes when its type is an
+     * {@code INSTANT} or an {@code EPOCH}; anything else as it is. A type that cannot be resolved
+     * is an error, not a reason to hand the engine a value in the wrong zone.
+     */
+    private String modelZoneMaterialized(String sql, Expression expression) {
+        TypeDescriptor t = resolveType(expression);
+        return t == null ? sql : dialect.materializeInstantLeft(sql, t, modelZone);
     }
 
     public String toSqlPredicate(Expression expression, int indent) {

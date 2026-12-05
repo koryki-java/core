@@ -21,7 +21,6 @@ import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.Identifier;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
@@ -51,22 +50,111 @@ public class MssqlDialect implements SqlDialect {
     private MssqlDialect() {}
 
     /**
-     * SQL Server {@code AT TIME ZONE} uses Windows zone names, not IANA; map the names we support.
+     * SQL Server {@code AT TIME ZONE} uses Windows zone names, not IANA, and has no way to map one
+     * to the other: this is the table. A zone that is not in it is refused, with its name in the
+     * message, rather than guessed. The zones that share a Windows name have the same rules (a test
+     * checks that), which is the one mistake in a mapping that otherwise needs the server to be
+     * found: a wrong name for a single zone does not.
      */
-    private static final java.util.Map<String, String> WINDOWS_ZONE =
+    static final java.util.Map<String, String> WINDOWS_ZONE =
             java.util.Map.ofEntries(
                     java.util.Map.entry("UTC", "UTC"),
                     java.util.Map.entry("Etc/UTC", "UTC"),
-                    java.util.Map.entry("America/New_York", "Eastern Standard Time"),
-                    java.util.Map.entry("America/Chicago", "Central Standard Time"),
-                    java.util.Map.entry("America/Denver", "Mountain Standard Time"),
-                    java.util.Map.entry("America/Los_Angeles", "Pacific Standard Time"),
                     java.util.Map.entry("Europe/London", "GMT Standard Time"),
+                    java.util.Map.entry("Europe/Dublin", "GMT Standard Time"),
+                    java.util.Map.entry("Europe/Lisbon", "GMT Standard Time"),
                     java.util.Map.entry("Europe/Berlin", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Amsterdam", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Zurich", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Rome", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Vienna", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Stockholm", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Oslo", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Luxembourg", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Monaco", "W. Europe Standard Time"),
+                    java.util.Map.entry("Europe/Malta", "W. Europe Standard Time"),
                     java.util.Map.entry("Europe/Paris", "Romance Standard Time"),
+                    java.util.Map.entry("Europe/Madrid", "Romance Standard Time"),
+                    java.util.Map.entry("Europe/Brussels", "Romance Standard Time"),
+                    java.util.Map.entry("Europe/Copenhagen", "Romance Standard Time"),
+                    java.util.Map.entry("Europe/Prague", "Central Europe Standard Time"),
+                    java.util.Map.entry("Europe/Budapest", "Central Europe Standard Time"),
+                    java.util.Map.entry("Europe/Belgrade", "Central Europe Standard Time"),
+                    java.util.Map.entry("Europe/Bratislava", "Central Europe Standard Time"),
+                    java.util.Map.entry("Europe/Ljubljana", "Central Europe Standard Time"),
+                    java.util.Map.entry("Europe/Warsaw", "Central European Standard Time"),
+                    java.util.Map.entry("Europe/Zagreb", "Central European Standard Time"),
+                    java.util.Map.entry("Europe/Sarajevo", "Central European Standard Time"),
+                    java.util.Map.entry("Europe/Skopje", "Central European Standard Time"),
+                    java.util.Map.entry("Europe/Athens", "GTB Standard Time"),
+                    java.util.Map.entry("Europe/Bucharest", "GTB Standard Time"),
+                    java.util.Map.entry("Europe/Helsinki", "FLE Standard Time"),
+                    java.util.Map.entry("Europe/Kiev", "FLE Standard Time"),
+                    java.util.Map.entry("Europe/Riga", "FLE Standard Time"),
+                    java.util.Map.entry("Europe/Sofia", "FLE Standard Time"),
+                    java.util.Map.entry("Europe/Tallinn", "FLE Standard Time"),
+                    java.util.Map.entry("Europe/Vilnius", "FLE Standard Time"),
+                    java.util.Map.entry("Europe/Istanbul", "Turkey Standard Time"),
+                    java.util.Map.entry("Europe/Moscow", "Russian Standard Time"),
+                    java.util.Map.entry("America/New_York", "Eastern Standard Time"),
+                    java.util.Map.entry("America/Detroit", "Eastern Standard Time"),
+                    java.util.Map.entry("America/Toronto", "Eastern Standard Time"),
+                    java.util.Map.entry("America/Chicago", "Central Standard Time"),
+                    // No America/Winnipeg, America/Edmonton or America/Vancouver: from 2026-11-01
+                    // Manitoba
+                    // (UTC-5), Alberta (UTC-6) and British Columbia (UTC-7) keep one offset all
+                    // year
+                    // (tzdata 2026e and later), so they no longer follow Central, Mountain and
+                    // Pacific
+                    // Standard Time. Windows gave them zones of their own, whose names this table
+                    // does not
+                    // know and the SQL Server of the test bed (Linux, 2022 CU25) does not have.
+                    // Until they
+                    // are confirmed against a server that has them, these zones are refused
+                    // (windowsZone).
+                    java.util.Map.entry("America/Denver", "Mountain Standard Time"),
+                    java.util.Map.entry("America/Phoenix", "US Mountain Standard Time"),
+                    java.util.Map.entry("America/Los_Angeles", "Pacific Standard Time"),
+                    java.util.Map.entry("America/Anchorage", "Alaskan Standard Time"),
+                    java.util.Map.entry("Pacific/Honolulu", "Hawaiian Standard Time"),
+                    java.util.Map.entry("America/Halifax", "Atlantic Standard Time"),
+                    java.util.Map.entry("America/St_Johns", "Newfoundland Standard Time"),
+                    java.util.Map.entry("America/Sao_Paulo", "E. South America Standard Time"),
+                    java.util.Map.entry(
+                            "America/Argentina/Buenos_Aires", "Argentina Standard Time"),
+                    java.util.Map.entry("America/Bogota", "SA Pacific Standard Time"),
+                    java.util.Map.entry("America/Lima", "SA Pacific Standard Time"),
+                    java.util.Map.entry("America/Mexico_City", "Central Standard Time (Mexico)"),
+                    java.util.Map.entry("America/Santiago", "Pacific SA Standard Time"),
                     java.util.Map.entry("Asia/Tokyo", "Tokyo Standard Time"),
+                    java.util.Map.entry("Asia/Seoul", "Korea Standard Time"),
+                    java.util.Map.entry("Asia/Shanghai", "China Standard Time"),
+                    java.util.Map.entry("Asia/Hong_Kong", "China Standard Time"),
+                    java.util.Map.entry("Asia/Singapore", "Singapore Standard Time"),
                     java.util.Map.entry("Asia/Kolkata", "India Standard Time"),
-                    java.util.Map.entry("Australia/Sydney", "AUS Eastern Standard Time"));
+                    java.util.Map.entry("Asia/Dubai", "Arabian Standard Time"),
+                    java.util.Map.entry("Asia/Bangkok", "SE Asia Standard Time"),
+                    java.util.Map.entry("Asia/Jakarta", "SE Asia Standard Time"),
+                    java.util.Map.entry("Asia/Karachi", "Pakistan Standard Time"),
+                    java.util.Map.entry("Asia/Dhaka", "Bangladesh Standard Time"),
+                    java.util.Map.entry("Asia/Jerusalem", "Israel Standard Time"),
+                    java.util.Map.entry("Asia/Tehran", "Iran Standard Time"),
+                    java.util.Map.entry("Asia/Riyadh", "Arab Standard Time"),
+                    java.util.Map.entry("Asia/Taipei", "Taipei Standard Time"),
+                    java.util.Map.entry("Australia/Lord_Howe", "Lord Howe Standard Time"),
+                    java.util.Map.entry("Australia/Sydney", "AUS Eastern Standard Time"),
+                    java.util.Map.entry("Australia/Melbourne", "AUS Eastern Standard Time"),
+                    java.util.Map.entry("Australia/Brisbane", "E. Australia Standard Time"),
+                    java.util.Map.entry("Australia/Perth", "W. Australia Standard Time"),
+                    java.util.Map.entry("Australia/Adelaide", "Cen. Australia Standard Time"),
+                    java.util.Map.entry("Australia/Darwin", "AUS Central Standard Time"),
+                    java.util.Map.entry("Pacific/Auckland", "New Zealand Standard Time"),
+                    java.util.Map.entry("Africa/Cairo", "Egypt Standard Time"),
+                    java.util.Map.entry("Africa/Johannesburg", "South Africa Standard Time"),
+                    java.util.Map.entry("Africa/Lagos", "W. Central Africa Standard Time"),
+                    java.util.Map.entry("Africa/Nairobi", "E. Africa Standard Time"),
+                    java.util.Map.entry("Pacific/Kiritimati", "Line Islands Standard Time"),
+                    java.util.Map.entry("Pacific/Pago_Pago", "UTC-11"));
 
     private static String windowsZone(java.time.ZoneId zone) {
         String win = WINDOWS_ZONE.get(zone.getId());
@@ -80,23 +168,31 @@ public class MssqlDialect implements SqlDialect {
     }
 
     /**
-     * Wall-clock(zone) → model zone: {@code AT TIME ZONE} (Windows names) reads naive as declared,
-     * then shifts.
+     * T-SQL has no CURRENT_TIMESTAMP in a zone-aware type: {@code CURRENT_TIMESTAMP} and {@code
+     * GETDATE()} are a {@code datetime} in the <em>server's</em> zone, so {@code now()} used to
+     * depend on where SQL Server runs. {@code SYSDATETIMEOFFSET()} carries the offset.
      */
     @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String decl = "'" + windowsZone(enc.getZone()) + "'";
-        String model = "'" + windowsZone(modelZone) + "'";
-        String shifted =
-                "(CAST("
-                        + columnSql
-                        + " AS datetime2) AT TIME ZONE "
-                        + decl
-                        + ") AT TIME ZONE "
-                        + model;
-        String target = CoreTypeFamily.DATE.equals(enc.family()) ? "DATE" : "datetime2";
-        return "CAST((" + shifted + ") AS " + target + ")";
+    public String currentInstant(boolean statementFixed) {
+        return "SYSDATETIMEOFFSET()";
+    }
+
+    /**
+     * {@code SWITCHOFFSET} to {@code +00:00} (UTC, no tz database needed) or {@code AT TIME ZONE}
+     * (Windows names) re-expresses a {@code datetimeoffset}; the cast to {@code datetime2} drops
+     * the offset and keeps the wall-clock.
+     */
+    @Override
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        String inZone =
+                SqlDialect.isUtc(zone)
+                        ? "SWITCHOFFSET(" + instantSql + ", '+00:00')"
+                        : "("
+                                + SqlDialect.atomic(instantSql)
+                                + " AT TIME ZONE '"
+                                + windowsZone(zone)
+                                + "')";
+        return "CAST(" + inZone + " AS datetime2)";
     }
 
     /**
@@ -240,6 +336,40 @@ public class MssqlDialect implements SqlDialect {
     @Override
     public String quote(String identifier) {
         return '[' + identifier.replace("]", "]]") + ']';
+    }
+
+    /** The zone conversions cast their argument to {@code datetime2} themselves. */
+    @Override
+    public String dateToTimestamp(String dateSql) {
+        return dateSql;
+    }
+
+    @Override
+    public String timestampPlusHours(String timestampSql, int hours) {
+        return "DATEADD(HOUR, " + hours + ", " + timestampSql + ")";
+    }
+
+    @Override
+    public String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "DATEADD(MINUTE, " + minutes + ", " + timestampSql + ")";
+    }
+
+    /**
+     * A naive {@code datetime2} compared with a {@code datetimeoffset} becomes an offset value at
+     * {@code +00:00}, whatever the model zone is, and there is no session zone to say otherwise.
+     * {@code AT TIME ZONE} on a value without an offset reads it as a wall-clock in that zone and
+     * gives it the zone's offset for that date. Without it {@code c.ts < now()} would be wrong by
+     * the model zone's offset; UTC needs nothing, the default reading is UTC.
+     */
+    @Override
+    public String wallClockToInstant(String wallClockSql, java.time.ZoneId modelZone) {
+        return SqlDialect.isUtc(modelZone)
+                ? wallClockSql
+                : "(CAST("
+                        + wallClockSql
+                        + " AS datetime2) AT TIME ZONE '"
+                        + windowsZone(modelZone)
+                        + "')";
     }
 
     @Override
@@ -571,8 +701,6 @@ public class MssqlDialect implements SqlDialect {
         registry.override("to_integer", "CAST(ROUND({0}, 0) AS INT)"); // bare CAST truncates
         registry.override("to_bigint", "CAST(ROUND({0}, 0) AS BIGINT)");
         registry.override("to_smallint", "CAST(ROUND({0}, 0) AS SMALLINT)");
-        // T-SQL has no CURRENT_DATE; today() produced invalid SQL.
-        registry.override("today", "CAST(GETDATE() AS DATE)");
         registry.override("to_boolean", "CAST({0} AS BIT)");
         registry.override("to_double", "CAST({0} AS FLOAT)");
         registry.override("to_timestamp", "CAST({0} AS DATETIME2)");
@@ -907,7 +1035,7 @@ public class MssqlDialect implements SqlDialect {
                 && CoreTypeEncoding.DATE_FROM_EPOCH_DAY.equals(leftType.getTypeEncoding())) {
             base = "DATEADD(DAY, " + leftSql + ", " + dateLiteral(LocalDate.of(1970, 1, 1)) + ")";
         }
-        base = materializeEpochTimestampLeft(base, leftType);
+        base = materializeInstantLeft(base, leftType, renderer.getModelZone());
         Duration dur = right.getDuration();
         if (dur != null) {
             // SQL Server refuses a clock-unit DATEADD on a DATE; promote the date base to DATETIME2

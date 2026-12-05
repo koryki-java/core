@@ -757,6 +757,10 @@ public class LinkResolver {
      * Links whose resolution is ambiguous (more than one matching foreign key) are excluded,
      * matching the executor's rejection.
      *
+     * <p>An inverse link reads its relations the other way round, so it is listed for the pair in
+     * the direction it is written in: {@code countries VIA country_of customers}, not {@code
+     * customers VIA country_of countries}.
+     *
      * @param startEntity model-level entity name of the source side
      * @param endEntity model-level entity name of the target side
      * @return sorted list of link names valid between the two entities
@@ -775,7 +779,11 @@ public class LinkResolver {
                 .filter(
                         name -> {
                             try {
-                                return findRelation(range, startEntity, endEntity, name)
+                                // an inverse link is written from the side that is referenced, and
+                                // the clause resolves its relation the other way round
+                                return (isInverse(name)
+                                                ? findRelation(range, endEntity, startEntity, name)
+                                                : findRelation(range, startEntity, endEntity, name))
                                         .isPresent();
                             } catch (RuntimeException e) {
                                 return false;

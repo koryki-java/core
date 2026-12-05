@@ -21,7 +21,6 @@ import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.SqlSelectRenderer;
@@ -43,24 +42,24 @@ public class MariadbDialect implements SqlDialect {
     private MariadbDialect() {}
 
     /**
-     * Wall-clock(zone) → model zone via {@code CONVERT_TZ} (named zones; server tz tables must be
-     * loaded).
+     * A MariaDB {@code TIMESTAMP} is an instant that the session shows in its own zone, so the
+     * value is converted from {@code @@session.time_zone} to the model zone. UTC is spelled as an
+     * offset, which needs no time-zone tables; a named zone needs them loaded, as it does
+     * everywhere else on this engine.
      */
     @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String decl = "'" + enc.getZone().getId() + "'";
-        String model = "'" + modelZone.getId() + "'";
-        if (CoreTypeFamily.DATE.equals(enc.family())) {
-            return "CAST(CONVERT_TZ(CAST("
-                    + columnSql
-                    + " AS DATETIME), "
-                    + decl
-                    + ", "
-                    + model
-                    + ") AS DATE)";
-        }
-        return "CONVERT_TZ(" + columnSql + ", " + decl + ", " + model + ")";
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        String target = SqlDialect.isUtc(zone) ? "+00:00" : zone.getId();
+        return "CONVERT_TZ(" + instantSql + ", @@session.time_zone, '" + target + "')";
+    }
+
+    /**
+     * {@code now} is {@code CURRENT_TIMESTAMP}; {@code clock_now} is {@code SYSDATE()}, the real
+     * time.
+     */
+    @Override
+    public String currentInstant(boolean statementFixed) {
+        return statementFixed ? "CURRENT_TIMESTAMP" : "SYSDATE()";
     }
 
     /**
@@ -234,6 +233,73 @@ public class MariadbDialect implements SqlDialect {
     @Override
     public String quote(String identifier) {
         return '`' + identifier.replace("`", "``") + '`';
+    }
+
+    /** UTC as an offset, which needs no time-zone tables; a named zone needs them loaded. */
+    /**
+     * MariaDB moves a value in the skipped stretch to the instant of the change (02:30 on the night
+     * New York goes forward is 03:00 daylight time). It is recognisable by not coming back to the
+     * same wall-clock; the value is then read an interval of the skip earlier, where it exists, and
+     * the skip added to the instant.
+     */
+    @Override
+    public String wallClockToUtc(
+            String valueSql, java.time.ZoneId zone, String fromSql, String utcSql) {
+        String native_ = zoneShiftTimestamp(valueSql, fromSql, utcSql);
+        int skipped = zone == null ? 0 : SqlDialect.skippedMinutes(zone);
+        if (skipped == 0) {
+            return native_;
+        }
+        String before = timestampPlusPartialHour("" + SqlDialect.atomic(valueSql), -skipped);
+        String shifted =
+                timestampPlusPartialHour(zoneShiftTimestamp(before, fromSql, utcSql), skipped);
+        return "(CASE WHEN "
+                + zoneShiftTimestamp(native_, utcSql, fromSql)
+                + " = "
+                + SqlDialect.atomic(valueSql)
+                + " THEN "
+                + native_
+                + " ELSE "
+                + shifted
+                + " END)";
+    }
+
+    /**
+     * {@code CONVERT_TZ} takes the first occurrence of a repeated stretch in every zone (measured).
+     */
+    @Override
+    public boolean wallClockToUtcReadsRepeatedHourFirst() {
+        return true;
+    }
+
+    @Override
+    public String dateToTimestamp(String dateSql) {
+        return "CAST(" + dateSql + " AS DATETIME)";
+    }
+
+    @Override
+    public String zoneNameSql(java.time.ZoneId zone) {
+        return SqlDialect.isUtc(zone) ? "'+00:00'" : "'" + zone.getId() + "'";
+    }
+
+    @Override
+    public String timestampPlusHours(String timestampSql, int hours) {
+        return "("
+                + timestampSql
+                + (hours < 0 ? " - " : " + ")
+                + "INTERVAL "
+                + Math.abs(hours)
+                + " HOUR)";
+    }
+
+    @Override
+    public String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "("
+                + timestampSql
+                + (minutes < 0 ? " - " : " + ")
+                + "INTERVAL "
+                + Math.abs(minutes)
+                + " MINUTE)";
     }
 
     @Override
@@ -481,9 +547,6 @@ public class MariadbDialect implements SqlDialect {
                         + "{3}, ':', {4}, ':', {5}), '%Y-%m-%d %H:%i:%s')");
         registry.override(
                 "years_between", "TIMESTAMPDIFF(YEAR, {0}, {1})"); // canonical uses PG age()
-        registry.override(
-                "clock_now",
-                "SYSDATE()"); // real execution time, distinct from NOW()=CURRENT_TIMESTAMP
 
         // period boundaries — the canonical *_begin templates emit a literal date_trunc(...) call,
         // so they need their own MySQL rendering (they don't route through the date_trunc
@@ -691,7 +754,7 @@ public class MariadbDialect implements SqlDialect {
                 && CoreTypeEncoding.DATE_FROM_EPOCH_DAY.equals(leftType.getTypeEncoding())) {
             leftSql = "(DATE '1970-01-01' + INTERVAL " + leftSql + " DAY)";
         }
-        leftSql = materializeEpochTimestampLeft(leftSql, leftType);
+        leftSql = materializeInstantLeft(leftSql, leftType, renderer.getModelZone());
         Duration dur = right.getDuration();
         if (dur != null) {
             StringBuilder sb = new StringBuilder(leftSql);
@@ -720,6 +783,19 @@ public class MariadbDialect implements SqlDialect {
     @Override
     public String epochToTimestamp(String expr, java.time.temporal.ChronoUnit unit) {
         return "FROM_UNIXTIME(" + SqlDialect.secondsFromEpoch(expr, unit) + ")";
+    }
+
+    /**
+     * {@code FROM_UNIXTIME} shows the instant in the <em>session</em> zone, which is UTC only
+     * because the model zone pins it so. For another model zone the value is moved from the session
+     * zone to the model zone, which is the identity for a pinned session and still right for one
+     * that is not, instead of the default's shift from UTC, which counts the zone twice.
+     */
+    @Override
+    public String epochToWallClock(
+            String expr, java.time.temporal.ChronoUnit unit, java.time.ZoneId zone) {
+        String local = epochToTimestamp(expr, unit);
+        return SqlDialect.isUtc(zone) ? local : instantToWallClock(local, zone);
     }
 
     /**

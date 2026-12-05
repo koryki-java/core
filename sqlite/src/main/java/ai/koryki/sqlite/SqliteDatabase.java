@@ -38,6 +38,7 @@ public class SqliteDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P
     // No session zone pinning, but decoder requires non-null ZoneId
     public SqliteDatabase(String name, Connection connection, ZoneId modelZone) {
         super(name, connection, modelZone);
+        ai.koryki.sqlite.iql.SqliteDialect.INSTANCE.checkModelZone(modelZone);
     }
 
     /**

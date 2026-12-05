@@ -20,7 +20,6 @@ import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.SqlSelectRenderer;
@@ -50,23 +49,26 @@ public class SnowflakeDialect implements SqlDialect {
     private SnowflakeDialect() {}
 
     /**
-     * Wall-clock(zone) → model zone via 3-arg {@code CONVERT_TIMEZONE(src, tgt, naive_ts)} → NTZ.
+     * Two-argument {@code CONVERT_TIMEZONE(target, ts)} re-expresses an instant in the zone; the
+     * cast to {@code TIMESTAMP_NTZ} drops the zone and keeps the wall-clock.
      */
     @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String decl = "'" + enc.getZone().getId() + "'";
-        String model = "'" + modelZone.getId() + "'";
-        if (CoreTypeFamily.DATE.equals(enc.family())) {
-            return "CAST(CONVERT_TIMEZONE("
-                    + decl
-                    + ", "
-                    + model
-                    + ", CAST("
-                    + columnSql
-                    + " AS TIMESTAMP_NTZ)) AS DATE)";
-        }
-        return "CONVERT_TIMEZONE(" + decl + ", " + model + ", " + columnSql + ")";
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "CAST(CONVERT_TIMEZONE('"
+                + zone.getId()
+                + "', "
+                + instantSql
+                + ") AS TIMESTAMP_NTZ)";
+    }
+
+    @Override
+    public String timestampPlusHours(String timestampSql, int hours) {
+        return "DATEADD(HOUR, " + hours + ", " + timestampSql + ")";
+    }
+
+    @Override
+    public String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "DATEADD(MINUTE, " + minutes + ", " + timestampSql + ")";
     }
 
     @Override

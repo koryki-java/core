@@ -22,7 +22,6 @@ import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.FamilyGroup;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeFamily;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.functions.*;
 import ai.koryki.iql.functions.catalog.DateTimeFunctions;
 import ai.koryki.iql.query.Expression;
@@ -63,17 +62,10 @@ public class DuckdbBaseDialect implements SqlDialect {
 
     protected DuckdbBaseDialect() {}
 
-    /**
-     * Wall-clock(zone) → model zone. DuckDB's two-arg {@code AT TIME ZONE} flips between a naive
-     * timestamp and an instant: applying the declared zone reads the naive stored value as an
-     * instant, then applying the model zone renders that instant back as a naive model-zone
-     * wall-clock value. A {@code DATE_WALLCLOCK} is converted at start-of-day in the declared zone
-     * and taken back to a date.
-     */
+    /** {@code timezone(zone, timestamptz)} renders an instant as a naive wall-clock in the zone. */
     @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        return SqlDialect.atTimeZoneToModelZone(columnSql, enc, modelZone);
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "timezone('" + zone.getId() + "', " + instantSql + ")";
     }
 
     @Override
@@ -169,12 +161,6 @@ public class DuckdbBaseDialect implements SqlDialect {
         registry.override("regexp_replace", "regexp_replace({0}, {1}, {2}, 'g')");
         registry.override("regexp_like", "regexp_matches({*})");
         registry.override("regexp_substr", "regexp_extract({*})");
-
-        // today() → DuckDB's today() function. The canonical CURRENT_DATE keyword is shadowed by a
-        // same-named column alias — `SELECT CURRENT_DATE AS current_date` fails to bind — whereas
-        // the
-        // today() function call is unambiguous.
-        registry.override("today", "today()");
 
         // Uniform-surface translations for functions DuckDB spells differently or lacks.
         // Bare time()/timestamp() parse as the DuckDB type keyword — cast explicitly.

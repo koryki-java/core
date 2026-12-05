@@ -61,6 +61,16 @@ public interface Database<C extends ResultConsumer<?>> extends AutoCloseable {
     void close() throws SQLException;
 
     /**
+     * The model zone this database was opened for (docs/TEMPORAL.md), or {@code null} if it has
+     * none. A {@link JdbcDatabase} pins its session to it; {@code EngineBuilder} checks that the
+     * renderer was built for the same zone, because the two are independent constructor arguments
+     * and nothing else ties them together.
+     */
+    default java.time.ZoneId getModelZone() {
+        return null;
+    }
+
+    /**
      * Runs {@code sql} and hands every row to {@code processor}. The one method a database that is
      * not JDBC has to implement, and the one the engine calls.
      *

@@ -5,4 +5,4 @@ SELECT
 FROM
  employees e
 WHERE
-  e.hire_date >= CURRENT_TIMESTAMP - INTERVAL '1 year'
+  e.hire_date >= timezone('UTC', CURRENT_TIMESTAMP) - INTERVAL '1 year'

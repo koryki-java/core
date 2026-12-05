@@ -21,7 +21,6 @@ import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.NestedSql;
 import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.SqlSelectRenderer;
@@ -152,24 +151,117 @@ public class OracleDialect implements SqlDialect {
     private OracleDialect() {}
 
     /**
-     * Wall-clock(zone) → model zone: {@code FROM_TZ} reads the naive value as the declared zone,
-     * then shift.
+     * {@code AT TIME ZONE} re-expresses a {@code TIMESTAMP WITH TIME ZONE} in the zone; the cast to
+     * a plain {@code TIMESTAMP} then drops the zone and keeps the wall-clock.
      */
     @Override
-    public String wallClockToModelZone(
-            String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
-        String decl = "'" + enc.getZone().getId() + "'";
-        String model = "'" + modelZone.getId() + "'";
-        String shifted =
-                "FROM_TZ(CAST(" + columnSql + " AS TIMESTAMP), " + decl + ") AT TIME ZONE " + model;
-        if (CoreTypeFamily.DATE.equals(enc.family())) {
-            // Oracle DATE carries a time-of-day, and CAST(<tstz> AS DATE) keeps the converted clock
-            // time
-            // (NY-midnight surfaces as 04:00 UTC); TRUNC drops it so a wall-clock DATE is a pure
-            // calendar day.
-            return "TRUNC(CAST(" + shifted + " AS DATE))";
+    public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
+        return "CAST((" + instantSql + " AT TIME ZONE '" + zone.getId() + "') AS TIMESTAMP)";
+    }
+
+    /**
+     * Oracle's {@code DATE} carries a time of day; {@code TRUNC} of the model-zone wall-clock is
+     * the calendar day, as a DATE.
+     */
+    @Override
+    public String currentDate(java.time.ZoneId zone) {
+        return "TRUNC(" + instantToWallClock(currentInstant(true), zone) + ")";
+    }
+
+    /** {@code x - INTERVAL '1' HOUR}: Oracle's interval literal has the unit outside the quotes. */
+    @Override
+    public String timestampPlusHours(String timestampSql, int hours) {
+        return "("
+                + timestampSql
+                + (hours < 0 ? " - " : " + ")
+                + "INTERVAL '"
+                + Math.abs(hours)
+                + "' HOUR)";
+    }
+
+    @Override
+    public String timestampPlusPartialHour(String timestampSql, int minutes) {
+        return "("
+                + timestampSql
+                + (minutes < 0 ? " - " : " + ")
+                + "INTERVAL '"
+                + Math.abs(minutes)
+                + "' MINUTE)";
+    }
+
+    /**
+     * Oracle refuses a value in the skipped stretch ({@code ORA-01878}), and a CASE cannot catch
+     * that. {@code VALIDATE_CONVERSION} (12.2 and later) answers it without raising: the value is
+     * written as text with its zone and asked whether that is a timestamp with a time zone, which
+     * it is not for a nonexistent wall-clock. Such a value is read after the skip, where it exists,
+     * which is the instant {@code java.time} gives it too.
+     */
+    @Override
+    public String wallClockToUtc(
+            String valueSql, java.time.ZoneId zone, String fromSql, String utcSql) {
+        int skipped = zone == null ? 0 : SqlDialect.skippedMinutes(zone);
+        int repeated = zone == null ? 0 : SqlDialect.repeatedMinutes(zone);
+        if (skipped == 0 && repeated == 0) {
+            return zoneShiftTimestamp(valueSql, fromSql, utcSql);
         }
-        return "CAST(" + shifted + " AS TIMESTAMP)";
+        // The instant with its zone, as Oracle reads the wall-clock: a TIMESTAMP WITH TIME ZONE,
+        // which keeps its offset through arithmetic, so no round trip through UTC is needed.
+        String in = fromZone(valueSql, fromSql);
+        if (repeated > 0) {
+            // Oracle takes the later of the two instants of a repeated hour: go back by one repeat
+            // when the instant that far back has the value as its wall-clock too.
+            String repeat = interval(repeated);
+            in =
+                    in
+                            + " - "
+                            + repeat
+                            + " * CASE WHEN CAST(("
+                            + in
+                            + " - "
+                            + repeat
+                            + ") AT TIME ZONE "
+                            + fromSql
+                            + " AS TIMESTAMP) = "
+                            + SqlDialect.atomic(valueSql)
+                            + " THEN 1 ELSE 0 END";
+        }
+        if (skipped > 0) {
+            in =
+                    "CASE WHEN VALIDATE_CONVERSION(TO_CHAR("
+                            + valueSql
+                            + ", 'YYYYMMDDHH24MISS') || ' "
+                            + fromSql.substring(1)
+                            + " AS TIMESTAMP WITH TIME ZONE, 'YYYYMMDDHH24MISS TZR') = 1 THEN "
+                            + in
+                            + " ELSE "
+                            + fromZone(timestampPlusMinutes(valueSql, skipped), fromSql)
+                            + " END";
+        }
+        return "SYS_EXTRACT_UTC(" + in + ")";
+    }
+
+    /** A wall-clock read in a zone: a TIMESTAMP WITH TIME ZONE. */
+    private static String fromZone(String valueSql, String zoneSql) {
+        return "FROM_TZ(CAST(" + valueSql + " AS TIMESTAMP), " + zoneSql + ")";
+    }
+
+    /** An interval literal of {@code minutes}, in hours where it is a whole number of them. */
+    private static String interval(int minutes) {
+        return minutes % 60 == 0
+                ? "INTERVAL '" + minutes / 60 + "' HOUR"
+                : "INTERVAL '" + minutes + "' MINUTE";
+    }
+
+    /** The repeated hour is read as its first occurrence in {@link #wallClockToUtc}. */
+    @Override
+    public boolean wallClockToUtcReadsRepeatedHourFirst() {
+        return true;
+    }
+
+    /** The zone conversions cast their argument to {@code TIMESTAMP} themselves. */
+    @Override
+    public String dateToTimestamp(String dateSql) {
+        return dateSql;
     }
 
     @Override
@@ -1586,7 +1678,7 @@ public class OracleDialect implements SqlDialect {
         }
         // EPOCH timestamp ± duration: materialize to a TIMESTAMP first (epoch-day stays inside
         // expand*)
-        leftSql = materializeEpochTimestampLeft(leftSql, leftType);
+        leftSql = materializeInstantLeft(leftSql, leftType, renderer.getModelZone());
         return expandOracleArithmetic(renderer, operator, leftSql, leftType, right, indent);
     }
 
