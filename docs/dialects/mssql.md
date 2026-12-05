@@ -176,7 +176,7 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | to_timestamp | conversion | scalar | overridden | `CAST(value AS DATETIME2)` |  |
 | to_utc | datetime | scalar | standard |  |  |
 | to_varchar | conversion | scalar | standard |  |  |
-| today | datetime | scalar | overridden | `CAST(GETDATE() AS DATE)` |  |
+| today | datetime | scalar | standard |  |  |
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | overridden | `trim(…) — dialect-specific rendering` |  |
 | trunc | math | scalar | overridden | `ROUND(value, 0, 1)`<br>`ROUND(value, scale, 1)` |  |
