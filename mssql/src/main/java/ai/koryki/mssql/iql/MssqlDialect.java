@@ -100,7 +100,9 @@ public class MssqlDialect implements SqlDialect {
                     java.util.Map.entry("America/Detroit", "Eastern Standard Time"),
                     java.util.Map.entry("America/Toronto", "Eastern Standard Time"),
                     java.util.Map.entry("America/Chicago", "Central Standard Time"),
-                    java.util.Map.entry("America/Winnipeg", "Central Standard Time"),
+                    // Manitoba keeps UTC-5 all year from 2026-11-01 (tzdata 2026e): its own Windows
+                    // zone since the October 2026 update, which an older SQL Server does not know.
+                    java.util.Map.entry("America/Winnipeg", "Manitoba Standard Time"),
                     java.util.Map.entry("America/Denver", "Mountain Standard Time"),
                     java.util.Map.entry("America/Edmonton", "Mountain Standard Time"),
                     java.util.Map.entry("America/Phoenix", "US Mountain Standard Time"),

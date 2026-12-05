@@ -29,6 +29,10 @@ already; MariaDB moved it to the instant of the change and Oracle refused it wit
 
 ### Fixed
 
+- SQL Server: `America/Winnipeg` maps to the Windows zone `Manitoba Standard Time`, not `Central Standard Time`.
+  Manitoba stays on UTC-5 all year from 2026-11-01 (tzdata 2026e), so the two no longer have the same rules;
+  `WindowsZoneMapTest` failed on a JDK with that tzdata. A SQL Server without the October 2026 Windows
+  update does not know the name.
 - A `DATE` given to `to_utc` or `at_zone` is its midnight on every dialect. PostgreSQL read it as a `timestamptz` in
   the session zone first, so `to_utc` went the direction of `at_zone` and the other way round
   (`SqlDialect.dateToTimestamp`).
