@@ -38,6 +38,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 
 /**
  * A non-UTC model zone, end to end on one engine: what "which day, week or hour does this row fall
@@ -56,7 +57,13 @@ import org.junit.jupiter.api.Test;
  * column is a point in time, shown, compared and bucketed in the model zone; a column declared
  * {@code TIMESTAMP_WALLCLOCK:zone} is converted from that zone; a literal and now() are wall-clocks
  * of the model zone; today() is the date there.
+ *
+ * <p>One instance for all cases of a class: the engines, one per zone and each holding a database
+ * connection, are kept in a field. With an instance for every case each of the 29 cases opened
+ * connections of its own and never closed them, and the Oracle container (200 processes) ran out of
+ * them in a full run of the module (ORA-00020, ORA-17800 in the next class to connect).
  */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class ModelZoneContract {
 
     protected static final ZoneId UTC = ZoneId.of("UTC");
