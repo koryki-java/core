@@ -29,10 +29,11 @@ already; MariaDB moved it to the instant of the change and Oracle refused it wit
 
 ### Fixed
 
-- SQL Server: `America/Winnipeg` maps to the Windows zone `Manitoba Standard Time`, not `Central Standard Time`.
-  Manitoba stays on UTC-5 all year from 2026-11-01 (tzdata 2026e), so the two no longer have the same rules;
-  `WindowsZoneMapTest` failed on a JDK with that tzdata. A SQL Server without the October 2026 Windows
-  update does not know the name.
+- SQL Server: `America/Winnipeg`, `America/Edmonton` and `America/Vancouver` are no longer mapped to a Windows
+  zone. From 2026-11-01 Manitoba, Alberta and British Columbia keep one offset all year (tzdata 2026e), so they
+  no longer have the rules of `Central`, `Mountain` and `Pacific Standard Time`, which the table gave them;
+  `WindowsZoneMapTest` failed on a JDK with that tzdata. The zones are refused with "no Windows time-zone name
+  mapped" until the names Windows gave them are confirmed against a server that has them.
 - A `DATE` given to `to_utc` or `at_zone` is its midnight on every dialect. PostgreSQL read it as a `timestamptz` in
   the session zone first, so `to_utc` went the direction of `at_zone` and the other way round
   (`SqlDialect.dateToTimestamp`).
@@ -49,7 +50,7 @@ already; MariaDB moved it to the instant of the change and Oracle refused it wit
   the model zone first. DuckDB, PostgreSQL and SQL Server failed with a type error, and MariaDB compared
   the digits of the two and returned the wrong rows without a message.
 - A failure to type a materialized instant argument is reported and not turned into the unconverted column.
-- The SQL Server table of Windows zone names has 86 entries (it had 14), and a test checks that the zones
+- The SQL Server table of Windows zone names has 84 entries (it had 14), and a test checks that the zones
   sharing a Windows name have the same offsets over two years.
 - `at_zone(x, zone)` of an `INSTANT` column applied the model zone twice and was wrong by its offset; of
   an expression (`at_zone(c.ts + 10h, 'UTC')`) it rendered `c.ts + INTERVAL '10 hour' AT TIME ZONE …` on

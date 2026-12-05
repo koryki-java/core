@@ -100,14 +100,21 @@ public class MssqlDialect implements SqlDialect {
                     java.util.Map.entry("America/Detroit", "Eastern Standard Time"),
                     java.util.Map.entry("America/Toronto", "Eastern Standard Time"),
                     java.util.Map.entry("America/Chicago", "Central Standard Time"),
-                    // Manitoba keeps UTC-5 all year from 2026-11-01 (tzdata 2026e): its own Windows
-                    // zone since the October 2026 update, which an older SQL Server does not know.
-                    java.util.Map.entry("America/Winnipeg", "Manitoba Standard Time"),
+                    // No America/Winnipeg, America/Edmonton or America/Vancouver: from 2026-11-01
+                    // Manitoba
+                    // (UTC-5), Alberta (UTC-6) and British Columbia (UTC-7) keep one offset all
+                    // year
+                    // (tzdata 2026e and later), so they no longer follow Central, Mountain and
+                    // Pacific
+                    // Standard Time. Windows gave them zones of their own, whose names this table
+                    // does not
+                    // know and the SQL Server of the test bed (Linux, 2022 CU25) does not have.
+                    // Until they
+                    // are confirmed against a server that has them, these zones are refused
+                    // (windowsZone).
                     java.util.Map.entry("America/Denver", "Mountain Standard Time"),
-                    java.util.Map.entry("America/Edmonton", "Mountain Standard Time"),
                     java.util.Map.entry("America/Phoenix", "US Mountain Standard Time"),
                     java.util.Map.entry("America/Los_Angeles", "Pacific Standard Time"),
-                    java.util.Map.entry("America/Vancouver", "Pacific Standard Time"),
                     java.util.Map.entry("America/Anchorage", "Alaskan Standard Time"),
                     java.util.Map.entry("Pacific/Honolulu", "Hawaiian Standard Time"),
                     java.util.Map.entry("America/Halifax", "Atlantic Standard Time"),
