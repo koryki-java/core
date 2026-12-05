@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-05
+
 ### Changed
 
 - **The difference of two points in time is the exact elapsed time, in every model zone.** `max(c.created_at)
