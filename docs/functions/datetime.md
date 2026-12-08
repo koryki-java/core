@@ -91,7 +91,7 @@ unsupported; the other seven support them.
 
 `now()` → TIMESTAMP
 
-Statement timestamp — fixed for the whole statement (PostgreSQL `statement_timestamp()`, otherwise `CURRENT_TIMESTAMP`).
+Statement timestamp as a wall-clock in the model zone — fixed for the whole statement (PostgreSQL `statement_timestamp()`, otherwise `CURRENT_TIMESTAMP`).
 
 Sample query:
 
@@ -103,12 +103,12 @@ FETCH now() current_ts
 
 ### Generated SQL
 
-**duckdb · oracle · snowflake · mssql · mariadb · sqlite · trino**
+**duckdb**
 
 ```sql
 -- now: the current timestamp.
 SELECT
-  CURRENT_TIMESTAMP AS current_ts
+  timezone('UTC', CURRENT_TIMESTAMP) AS current_ts
 FROM
  orders o
 ```
@@ -117,14 +117,20 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
-| postgresql | `statement_timestamp() AS current_ts` |
+| mariadb | `CONVERT_TZ(CURRENT_TIMESTAMP, @@session.time_zone, '+00:00') AS current_ts` |
+| mssql | `CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+00:00') AS datetime2) AS current_ts` |
+| oracle | `CAST((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AS TIMESTAMP) AS current_ts` |
+| postgresql | `timezone('UTC', statement_timestamp()) AS current_ts` |
+| snowflake | `CAST(CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP) AS TIMESTAMP_NTZ) AS current_ts` |
+| sqlite | `CURRENT_TIMESTAMP AS current_ts` |
+| trino | `CAST(CURRENT_TIMESTAMP AT TIME ZONE 'UTC' AS TIMESTAMP) AS current_ts` |
 
 
 ## clock_now
 
 `clock_now()` → TIMESTAMP
 
-Wall-clock timestamp read at the moment of the call. Unlike `now`, it may advance within a single statement on dialects that distinguish the two (PostgreSQL `clock_timestamp()`, MySQL/MariaDB `SYSDATE()`); elsewhere it equals `now`.
+Wall-clock timestamp in the model zone, read at the moment of the call. Unlike `now`, it may advance within a single statement on dialects that distinguish the two (PostgreSQL `clock_timestamp()`, MySQL/MariaDB `SYSDATE()`); elsewhere it equals `now`.
 
 Sample query:
 
@@ -136,12 +142,12 @@ FETCH clock_now() wall_clock_ts
 
 ### Generated SQL
 
-**duckdb · oracle · snowflake · mssql · sqlite · trino**
+**duckdb**
 
 ```sql
 -- clock_now: the current wall-clock timestamp.
 SELECT
-  CURRENT_TIMESTAMP AS wall_clock_ts
+  timezone('UTC', CURRENT_TIMESTAMP) AS wall_clock_ts
 FROM
  orders o
 ```
@@ -150,15 +156,20 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
-| mariadb | `SYSDATE() AS wall_clock_ts` |
-| postgresql | `clock_timestamp() AS wall_clock_ts` |
+| mariadb | `CONVERT_TZ(SYSDATE(), @@session.time_zone, '+00:00') AS wall_clock_ts` |
+| mssql | `CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+00:00') AS datetime2) AS wall_clock_ts` |
+| oracle | `CAST((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AS TIMESTAMP) AS wall_clock_ts` |
+| postgresql | `timezone('UTC', clock_timestamp()) AS wall_clock_ts` |
+| snowflake | `CAST(CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP) AS TIMESTAMP_NTZ) AS wall_clock_ts` |
+| sqlite | `CURRENT_TIMESTAMP AS wall_clock_ts` |
+| trino | `CAST(CURRENT_TIMESTAMP AT TIME ZONE 'UTC' AS TIMESTAMP) AS wall_clock_ts` |
 
 
 ## today
 
 `today()` → DATE
 
-Current date.
+Current date in the model zone.
 
 Sample query:
 
@@ -170,12 +181,12 @@ FETCH today() todays_date
 
 ### Generated SQL
 
-**oracle · snowflake · postgresql · mariadb · sqlite · trino**
+**duckdb**
 
 ```sql
 -- today: the current date.
 SELECT
-  CURRENT_DATE AS todays_date
+  CAST(timezone('UTC', CURRENT_TIMESTAMP) AS DATE) AS todays_date
 FROM
  orders o
 ```
@@ -184,8 +195,13 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
-| duckdb | `today() AS todays_date` |
-| mssql | `CAST(GETDATE() AS DATE) AS todays_date` |
+| mariadb | `CAST(CONVERT_TZ(CURRENT_TIMESTAMP, @@session.time_zone, '+00:00') AS DATE) AS todays_date` |
+| mssql | `CAST(CAST(SWITCHOFFSET(SYSDATETIMEOFFSET(), '+00:00') AS datetime2) AS DATE) AS todays_date` |
+| oracle | `TRUNC(CAST((CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AS TIMESTAMP)) AS todays_date` |
+| postgresql | `CAST(timezone('UTC', statement_timestamp()) AS DATE) AS todays_date` |
+| snowflake | `CAST(CAST(CONVERT_TIMEZONE('UTC', CURRENT_TIMESTAMP) AS TIMESTAMP_NTZ) AS DATE) AS todays_date` |
+| sqlite | `CURRENT_DATE AS todays_date` |
+| trino | `CAST(CAST(CURRENT_TIMESTAMP AT TIME ZONE 'UTC' AS TIMESTAMP) AS DATE) AS todays_date` |
 
 
 ## year
@@ -2388,7 +2404,7 @@ FETCH to_utc(c.ts_diff_base, 'America/New_York') as_utc
 ```sql
 -- to_utc: read a zoned wall-clock value and return it in UTC.
 SELECT
-  ((c.ts_diff_base AT TIME ZONE 'America/New_York') AT TIME ZONE 'UTC') AS as_utc
+  (CASE WHEN (((((c.ts_diff_base AT TIME ZONE 'America/New_York') AT TIME ZONE 'UTC') - INTERVAL '1 hour') AT TIME ZONE 'UTC') AT TIME ZONE 'America/New_York') = c.ts_diff_base THEN (((c.ts_diff_base AT TIME ZONE 'America/New_York') AT TIME ZONE 'UTC') - INTERVAL '1 hour') ELSE ((c.ts_diff_base AT TIME ZONE 'America/New_York') AT TIME ZONE 'UTC') END) AS as_utc
 FROM
  check_temporal c
 ```
@@ -2397,11 +2413,11 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
-| mariadb | `CONVERT_TZ(c.ts_diff_base, 'America/New_York', 'UTC') AS as_utc` |
-| mssql | `CAST(((CAST(c.ts_diff_base AS datetime2) AT TIME ZONE 'Eastern Standard Time') AT TIME ZONE 'UTC') AS datetime2) AS as_utc` |
-| oracle | `CAST(FROM_TZ(CAST(c.ts_diff_base AS TIMESTAMP), 'America/New_York') AT TIME ZONE 'UTC' AS TIMESTAMP) AS as_utc` |
-| snowflake | `CONVERT_TIMEZONE('America/New_York', 'UTC', c.ts_diff_base) AS as_utc` |
-| trino | `CAST(with_timezone(c.ts_diff_base, 'America/New_York') AT TIME ZONE 'UTC' AS TIMESTAMP) AS as_utc` |
+| mariadb | `(CASE WHEN CONVERT_TZ(CONVERT_TZ(c.ts_diff_base, 'America/New_York', '+00:00'), '+00:00', 'America/New_York') = c.ts_diff_base THEN CONVERT_TZ(c.ts_diff_base, 'America/New_York', '+00:00') ELSE (CONVERT_TZ((c.ts_diff_base - INTERVAL 60 MINUTE), 'America/New_York', '+00:00') + INTERVAL 60 MINUTE) END) AS as_utc` |
+| mssql | `(CASE WHEN CAST(((CAST(DATEADD(HOUR, -1, CAST(((CAST(c.ts_diff_base AS datetime2) AT TIME ZONE 'Eastern Standard Time') AT TIME ZONE 'UTC') AS datetime2)) AS datetime2) AT TIME ZONE 'UTC') AT TIME ZONE 'Eastern Standard Time') AS datetime2) = c.ts_diff_base THEN DATEADD(HOUR, -1, CAST(((CAST(c.ts_diff_base AS datetime2) AT TIME ZONE 'Eastern Standard Time') AT TIME ZONE 'UTC') AS datetime2)) ELSE CAST(((CAST(c.ts_diff_base AS datetime2) AT TIME ZONE 'Eastern Standard Time') AT TIME ZONE 'UTC') AS datetime2) END) AS as_utc` |
+| oracle | `SYS_EXTRACT_UTC(CASE WHEN VALIDATE_CONVERSION(TO_CHAR(c.ts_diff_base, 'YYYYMMDDHH24MISS') \|\| ' America/New_York' AS TIMESTAMP WITH TIME ZONE, 'YYYYMMDDHH24MISS TZR') = 1 THEN FROM_TZ(CAST(c.ts_diff_base AS TIMESTAMP), 'America/New_York') - INTERVAL '1' HOUR * CASE WHEN CAST((FROM_TZ(CAST(c.ts_diff_base AS TIMESTAMP), 'America/New_York') - INTERVAL '1' HOUR) AT TIME ZONE 'America/New_York' AS TIMESTAMP) = c.ts_diff_base THEN 1 ELSE 0 END ELSE FROM_TZ(CAST((c.ts_diff_base + INTERVAL '1' HOUR) AS TIMESTAMP), 'America/New_York') END) AS as_utc` |
+| snowflake | `(CASE WHEN CONVERT_TIMEZONE('UTC', 'America/New_York', DATEADD(HOUR, -1, CONVERT_TIMEZONE('America/New_York', 'UTC', c.ts_diff_base))) = c.ts_diff_base THEN DATEADD(HOUR, -1, CONVERT_TIMEZONE('America/New_York', 'UTC', c.ts_diff_base)) ELSE CONVERT_TIMEZONE('America/New_York', 'UTC', c.ts_diff_base) END) AS as_utc` |
+| trino | `(CASE WHEN CAST(with_timezone((CAST(with_timezone(c.ts_diff_base, 'America/New_York') AT TIME ZONE 'UTC' AS TIMESTAMP) - INTERVAL '1' HOUR), 'UTC') AT TIME ZONE 'America/New_York' AS TIMESTAMP) = c.ts_diff_base THEN (CAST(with_timezone(c.ts_diff_base, 'America/New_York') AT TIME ZONE 'UTC' AS TIMESTAMP) - INTERVAL '1' HOUR) ELSE CAST(with_timezone(c.ts_diff_base, 'America/New_York') AT TIME ZONE 'UTC' AS TIMESTAMP) END) AS as_utc` |
 
 Unsupported: **sqlite**
 

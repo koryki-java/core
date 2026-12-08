@@ -46,7 +46,7 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | ceil | math | scalar | standard |  |  |
 | char_length | string | scalar | standard |  |  |
 | chr | string | scalar | standard |  |  |
-| clock_now | datetime | scalar | overridden | `clock_timestamp()` |  |
+| clock_now | datetime | scalar | standard |  |  |
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | standard |  |  |
 | concat_ws | string | scalar | standard |  |  |
@@ -119,7 +119,7 @@ What is specific to postgresql: the rendering column is filled in only where thi
 | months_between | datetime | scalar | standard |  |  |
 | multiply | arithmetic | scalar | standard |  |  |
 | negate | arithmetic | scalar | standard |  |  |
-| now | datetime | scalar | overridden | `statement_timestamp()` |  |
+| now | datetime | scalar | standard |  |  |
 | nth_value | window | window | standard |  |  |
 | ntile | window | window | standard |  |  |
 | nullif | conditional | scalar | standard |  |  |

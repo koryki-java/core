@@ -43,7 +43,7 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | ceil | math | scalar | standard |  |  |
 | char_length | string | scalar | overridden | `CHAR_LENGTH(string)` |  |
 | chr | string | scalar | standard |  |  |
-| clock_now | datetime | scalar | overridden | `SYSDATE()` |  |
+| clock_now | datetime | scalar | standard |  |  |
 | coalesce | conditional | scalar | standard |  |  |
 | concat | string | scalar | overridden | `concat_ws('', value)` |  |
 | concat_ws | string | scalar | standard |  |  |

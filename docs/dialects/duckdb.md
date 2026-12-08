@@ -184,7 +184,7 @@ What is specific to duckdb: the rendering column is filled in only where this di
 | to_timestamp | conversion | scalar | overridden | `CAST(value AS TIMESTAMP)`<br>`to_timestamp(…) — dialect-specific rendering`<br>`to_timestamp(…) — dialect-specific rendering`<br>`MAKE_TIMESTAMP(year, month, day, hour, minute, second)`<br>`timezone(tz, MAKE_TIMESTAMP(year, month, day, hour, minute, second)::TIMESTAMPTZ)` |  |
 | to_utc | datetime | scalar | standard |  |  |
 | to_varchar | conversion | scalar | standard |  |  |
-| today | datetime | scalar | overridden | `today()` |  |
+| today | datetime | scalar | standard |  |  |
 | translate | string | scalar | standard |  |  |
 | trim | string | scalar | standard |  |  |
 | trunc | math | scalar | standard |  |  |
