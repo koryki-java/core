@@ -21,7 +21,7 @@ import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.kql.HeaderInfo;
 import ai.koryki.trino.TrinoUnavailable;
-import ai.koryki.trino.northwind.NorthwindTrino;
+import ai.koryki.trino.northwind.TrinoMemory;
 
 /** The version of the trino database this suite ran against, for the record of a release. */
 @TrinoUnavailable
@@ -34,19 +34,9 @@ public class TrinoVersionTest extends DatabaseVersionRecorder {
 
     @Override
     protected String version() throws Exception {
-        return "Trino " + first(memory(), "SELECT node_version FROM system.runtime.nodes LIMIT 1");
-    }
-
-    /** The memory catalog of the Trino of {@code trino.northwind.url}: same host, same user. */
-    private static NorthwindTrino<ListWithSqlResult<HeaderInfo>> memory()
-            throws java.sql.SQLException {
-        String url =
-                System.getProperty("trino.northwind.url")
-                        .replaceFirst("(jdbc:trino://[^/]+).*", "$1/memory/default");
-        return new NorthwindTrino<>(
-                "version",
-                System.getProperty("trino.northwind.user"),
-                System.getProperty("trino.northwind.password"),
-                url);
+        return "Trino "
+                + first(
+                        TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("version"),
+                        "SELECT node_version FROM system.runtime.nodes LIMIT 1");
     }
 }

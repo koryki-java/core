@@ -51,7 +51,8 @@ import org.junit.jupiter.api.TestInstance;
  * Pacific/Pago_Pago (UTC-11) are 25 hours apart, so at any moment they are on different dates. An
  * engine that ignores the model zone therefore fails for one of them whatever time of day the test
  * runs and whatever zone the machine is in. A run that crosses midnight in a zone is accepted on
- * either side of it.
+ * either side of it. The current time is checked against the database's own clock, never this JVM's
+ * (see {@link #databaseNow}).
  *
  * <p>The rules the cases pin: a DATE or TIME is never converted between zones; an INSTANT or EPOCH
  * column is a point in time, shown, compared and bucketed in the model zone; a column declared
@@ -207,12 +208,12 @@ public abstract class ModelZoneContract {
     }
 
     private LocalDate today(ZoneId zone) throws IOException {
-        LocalDate before = LocalDate.now(zone);
+        LocalDate before = databaseNow(zone).toLocalDate();
         LocalDate got = day(cell(zone, NR1_ONLY + "today() d"));
-        LocalDate after = LocalDate.now(zone);
+        LocalDate after = databaseNow(zone).toLocalDate();
         assertTrue(
                 got.equals(before) || got.equals(after),
-                "today() in " + zone + " was " + got + ", the clock there said " + before);
+                "today() in " + zone + " was " + got + ", the database clock there said " + before);
         return got;
     }
 
@@ -220,10 +221,31 @@ public abstract class ModelZoneContract {
     @Test
     public void nowIsAWallClockInTheModelZone() throws IOException {
         for (ZoneId zone : List.of(EAST, WEST)) {
+            LocalDateTime expected = databaseNow(zone);
             LocalDateTime got = wallClock(cell(zone, NR1_ONLY + "now() n"));
-            long off = Math.abs(Duration.between(got, LocalDateTime.now(zone)).getSeconds());
-            assertTrue(off < 300, "now() in " + zone + " was " + got);
+            long off = Math.abs(Duration.between(got, expected).getSeconds());
+            assertTrue(
+                    off < 300,
+                    "now() in "
+                            + zone
+                            + " was "
+                            + got
+                            + ", the database clock there said "
+                            + expected);
         }
+    }
+
+    /**
+     * The database's own clock as a wall-clock in {@code zone}: now() read with model zone UTC,
+     * converted here. The reference is the database and not this JVM, because the two need not
+     * agree: a database in a VM or on another host may run minutes or hours apart (a podman VM that
+     * slept with the laptop was an hour behind), and a test that compared with the JVM went red for
+     * a clock and not for a zone. An engine that ignores the model zone still fails, since
+     * Pacific/Kiritimati and Pacific/Pago_Pago are 14 and -11 hours from the UTC reading.
+     */
+    protected final LocalDateTime databaseNow(ZoneId zone) throws IOException {
+        LocalDateTime utc = wallClock(cell(UTC, NR1_ONLY + "now() n"));
+        return utc.atZone(UTC).withZoneSameInstant(zone).toLocalDateTime();
     }
 
     // ------------------------------------------------------------------ instants

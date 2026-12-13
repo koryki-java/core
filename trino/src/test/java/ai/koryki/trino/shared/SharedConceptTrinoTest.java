@@ -27,14 +27,14 @@ import ai.koryki.kql.EngineBuilder;
 import ai.koryki.kql.HeaderInfo;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.iql.SqlQueryRenderer;
-import ai.koryki.trino.northwind.NorthwindTrino;
+import ai.koryki.trino.northwind.TrinoMemory;
 import java.sql.SQLException;
 import java.util.Locale;
 
 /**
- * A concept that columns share on Trino: the table {@code check_shared}, created by {@code
- * ./gradlew :trino:createShared, in the memory catalog, which forgets it when Trino restarts}. A
- * position is a ROW, and route an ARRAY of them.
+ * A concept that columns share on Trino: the table {@code check_shared} in the memory catalog,
+ * which {@link TrinoMemory} recreates when a Trino restart has wiped it. A position is a ROW, and
+ * route an ARRAY of them.
  */
 @TrinoUnavailable
 public class SharedConceptTrinoTest extends SharedConceptContract {
@@ -52,7 +52,7 @@ public class SharedConceptTrinoTest extends SharedConceptContract {
     protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(Locale locale) {
         try {
             return EngineBuilder.headers(
-                            memory(),
+                            TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("shared"),
                             resolver(locale),
                             () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                     .valueFormat(new StableFormat(Locale.ROOT))
@@ -60,17 +60,5 @@ public class SharedConceptTrinoTest extends SharedConceptContract {
         } catch (SQLException e) {
             throw new IllegalStateException(e);
         }
-    }
-
-    /** The memory catalog of the Trino of {@code trino.northwind.url}: same host, same user. */
-    private static NorthwindTrino<ListWithSqlResult<HeaderInfo>> memory() throws SQLException {
-        String url =
-                System.getProperty("trino.northwind.url")
-                        .replaceFirst("(jdbc:trino://[^/]+).*", "$1/memory/default");
-        return new NorthwindTrino<>(
-                "shared",
-                System.getProperty("trino.northwind.user"),
-                System.getProperty("trino.northwind.password"),
-                url);
     }
 }
