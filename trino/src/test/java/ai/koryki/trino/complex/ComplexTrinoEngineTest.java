@@ -27,7 +27,7 @@ import ai.koryki.kql.EngineBuilder;
 import ai.koryki.kql.HeaderInfo;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.iql.SqlQueryRenderer;
-import ai.koryki.trino.northwind.NorthwindTrino;
+import ai.koryki.trino.northwind.TrinoMemory;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
@@ -36,10 +36,9 @@ import org.junit.jupiter.api.BeforeAll;
 
 /**
  * The complex-types test bed on Trino, in its memory catalog (the MariaDB connector the other
- * Northwind tables are read through has no nested types); {@code ./gradlew :trino:createDatabase}
- * in the northwind project creates the table, and the memory connector forgets it when Trino
- * restarts. The queries live in this module: Trino has no fixed-size array and no position from the
- * end in a JSON path, so the answers and the types are its own.
+ * Northwind tables are read through has no nested types); {@link TrinoMemory} recreates the table
+ * when a Trino restart has wiped it. The queries live in this module: Trino has no fixed-size array
+ * and no position from the end in a JSON path, so the answers and the types are its own.
  */
 @TrinoUnavailable
 public class ComplexTrinoEngineTest extends BaseEngineTest<HeaderInfo> {
@@ -77,18 +76,6 @@ public class ComplexTrinoEngineTest extends BaseEngineTest<HeaderInfo> {
         super("trino", true);
     }
 
-    /** The memory catalog of the Trino of {@code trino.northwind.url}: same host, same user. */
-    private static NorthwindTrino<ListWithSqlResult<HeaderInfo>> memory() throws SQLException {
-        String url =
-                System.getProperty("trino.northwind.url")
-                        .replaceFirst("(jdbc:trino://[^/]+).*", "$1/memory/default");
-        return new NorthwindTrino<>(
-                "complex",
-                System.getProperty("trino.northwind.user"),
-                System.getProperty("trino.northwind.password"),
-                url);
-    }
-
     @BeforeAll
     public void readComplexCatalog() throws IOException, SQLException {
         Locale locale = Locale.ENGLISH;
@@ -97,7 +84,7 @@ public class ComplexTrinoEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                memory(),
+                                TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("complex"),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

@@ -27,7 +27,7 @@ import ai.koryki.kql.EngineBuilder;
 import ai.koryki.kql.HeaderInfo;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.iql.SqlQueryRenderer;
-import ai.koryki.trino.northwind.NorthwindTrino;
+import ai.koryki.trino.northwind.TrinoMemory;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.ZoneId;
@@ -51,18 +51,6 @@ public class UnnestDBEngineTest extends BaseEngineTest<HeaderInfo> {
         super("trino", true);
     }
 
-    /** The memory catalog of the Trino of {@code trino.northwind.url}: same host, same user. */
-    private static NorthwindTrino<ListWithSqlResult<HeaderInfo>> memory() throws SQLException {
-        String url =
-                System.getProperty("trino.northwind.url")
-                        .replaceFirst("(jdbc:trino://[^/]+).*", "$1/memory/default");
-        return new NorthwindTrino<>(
-                "complex",
-                System.getProperty("trino.northwind.user"),
-                System.getProperty("trino.northwind.password"),
-                url);
-    }
-
     @BeforeAll
     public void readComplexCatalog() throws IOException, SQLException {
         Locale locale = Locale.ENGLISH;
@@ -71,7 +59,9 @@ public class UnnestDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                memory(), resolver, () -> new SqlQueryRenderer(ZoneId.of("UTC")))
+                                TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("complex"),
+                                resolver,
+                                () -> new SqlQueryRenderer(ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))
                         .build();
     }
