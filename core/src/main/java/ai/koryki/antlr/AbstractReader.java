@@ -22,6 +22,7 @@ import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Objects;
 import org.antlr.v4.runtime.BufferedTokenStream;
 import org.antlr.v4.runtime.Lexer;
 import org.antlr.v4.runtime.Parser;
@@ -29,6 +30,21 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 public abstract class AbstractReader<L extends Lexer, P extends Parser, C extends ParseTree> {
+
+    private ParserLimits limits = ParserLimits.DEFAULT;
+
+    /** The bounds the next lex and parse keep to. */
+    public ParserLimits getLimits() {
+        return limits;
+    }
+
+    /**
+     * Sets the bounds for lexing and parsing. Takes effect only before the first call that lexes or
+     * parses; a reader built from tokens already lexed keeps no limits at all.
+     */
+    public void setLimits(ParserLimits limits) {
+        this.limits = Objects.requireNonNull(limits);
+    }
 
     public abstract L getLexer();
 
