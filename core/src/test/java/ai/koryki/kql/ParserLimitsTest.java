@@ -319,8 +319,7 @@ class ParserLimitsTest {
                 System.setProperty(ParserLimits.MAX_DEPTH_PROPERTY, bad);
 
                 IllegalArgumentException e =
-                        assertThrows(
-                                IllegalArgumentException.class, ParserLimits::defaultLimits);
+                        assertThrows(IllegalArgumentException.class, ParserLimits::defaultLimits);
                 assertTrue(e.getMessage().contains(ParserLimits.MAX_DEPTH_PROPERTY), bad);
             } finally {
                 clearProperties();
