@@ -17,9 +17,14 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.AbstractReader;
+import ai.koryki.antlr.CharLimit;
+import ai.koryki.antlr.DepthLimit;
 import ai.koryki.antlr.FriendlyErrorStrategy;
 import ai.koryki.antlr.Interval;
+import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.LimitExceededException;
 import ai.koryki.antlr.MsgErrorListener;
+import ai.koryki.antlr.TokenLimit;
 import java.io.*;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +32,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.antlr.v4.runtime.BufferedTokenStream;
 import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 
 public class IQLReader extends AbstractReader<IQLLexer, IQLParser, IQLParser.QueryContext> {
@@ -86,10 +90,9 @@ public class IQLReader extends AbstractReader<IQLLexer, IQLParser, IQLParser.Que
     }
 
     public IQLReader(Reader in, boolean abort) throws IOException {
+        // read on the first lex, not here: only then are the limits final
         lnr = new LineNumberReader(in);
-        this.cs = CharStreams.fromReader(lnr);
         this.abort = abort;
-        // this.listener.setAbort(abort);
     }
 
     public IQLReader(CharStream input, boolean abort) {
@@ -132,8 +135,19 @@ public class IQLReader extends AbstractReader<IQLLexer, IQLParser, IQLParser.Que
         parser.setErrorHandler(new FriendlyErrorStrategy());
         MsgErrorListener listener = new MsgErrorListener(abort);
         parser.addErrorListener(listener);
+        DepthLimit depth = new DepthLimit(parser, getLimits().maxDepth());
+        parser.addParseListener(depth);
         long start = System.currentTimeMillis();
-        script = parser.query();
+        try {
+            script = parser.query();
+        } catch (LimitExceededException e) {
+            if (abort) {
+                throw e;
+            }
+            // the tree so far: the panic says it is incomplete, as after any syntax error
+            script = (IQLParser.QueryContext) depth.getRoot();
+            panic.add(e.getInterval());
+        }
         addParserPanic(listener);
         parseduration = System.currentTimeMillis() - start;
     }
@@ -144,16 +158,26 @@ public class IQLReader extends AbstractReader<IQLLexer, IQLParser, IQLParser.Que
         }
         long start = System.currentTimeMillis();
 
-        lexer = new IQLLexer(cs);
+        CharLimit chars = new CharLimit(getLimits().maxChars(), abort);
+        CharStream input;
+        try {
+            input = cs != null ? chars.check(cs) : chars.read(lnr);
+        } catch (IOException e) {
+            throw new KorykiaiException(e);
+        }
+        lexer = new IQLLexer(input);
         lexer.removeErrorListeners();
         MsgErrorListener listener = new MsgErrorListener(abort);
         lexer.addErrorListener(listener);
-        tokens = new CommonTokenStream(lexer);
+        TokenLimit limit = new TokenLimit(lexer, getLimits().maxTokens(), abort);
+        tokens = new CommonTokenStream(limit);
         // Lex everything now, not on demand while parsing: every unrecognized input is then known
         // before the parser sees a token stream with holes in it.
         ((CommonTokenStream) tokens).fill();
         lexduration = System.currentTimeMillis() - start;
-        lexerPanic = listener.getPanic();
+        lexerPanic = new ArrayList<>(chars.getPanic());
+        lexerPanic.addAll(listener.getPanic());
+        lexerPanic.addAll(limit.getPanic());
         panic.addAll(lexerPanic);
     }
 
@@ -193,6 +217,7 @@ public class IQLReader extends AbstractReader<IQLLexer, IQLParser, IQLParser.Que
         return script;
     }
 
+    /** The lines read from a {@link Reader} input, once it is lexed; -1 for any other input. */
     public int getLinesOfCode() {
 
         return lnr != null ? lnr.getLineNumber() : -1;

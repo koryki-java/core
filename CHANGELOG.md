@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- **The KQL and IQL readers refuse a query nested more than 200 levels deep, longer than 20,000 tokens or
+  longer than 100,000 characters.** About 5,000 nested parentheses (10 KB of input) overflowed the parser's
+  stack, and a chain of 10,000 `OR`s the SQL renderer's; an unbounded input was read and lexed in full. The
+  deepest fixture query is 25 levels, the longest 727 tokens and 2,459 characters. Without `abort` a limit is
+  a panic like any syntax error, with line and column; with `abort` it is a `LimitExceededException`. An
+  input is read no further than the character limit, and the lexer stops at the token limit.
+  The system properties `ai.koryki.antlr.parserlimits.maxdepth`, `ai.koryki.antlr.parserlimits.maxtoken` and
+  `ai.koryki.antlr.parserlimits.maxchar` change the defaults; a value that is no positive integer is an error when the limits are first
+  loaded, not a fallback. `setLimits(new ParserLimits(maxDepth, maxTokens, maxChars))` changes them for one reader.
+- **A reader built from a `Reader`, `InputStream` or `File` reads it on the first lex instead of in the
+  constructor**, so that limits set afterwards apply. An I/O error then surfaces as a `KorykiaiException`
+  from `getQuery()`, and `getLinesOfCode()` counts only after lexing.
+
 ## [0.5.1] - 2026-12-05
 
 ### Changed
