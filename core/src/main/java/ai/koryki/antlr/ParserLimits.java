@@ -52,7 +52,7 @@ public record ParserLimits(int maxDepth, int maxTokens, int maxChars) {
     public static final int BUILTIN_MAX_CHARS = 100_000;
 
     /** The limits every reader starts with: the system properties, else the built-in values. */
-    public static final ParserLimits DEFAULT = fromSystemProperties();
+    public static final ParserLimits DEFAULT = defaultLimits();
 
     public ParserLimits {
         positive("maxDepth", maxDepth);
@@ -66,7 +66,7 @@ public record ParserLimits(int maxDepth, int maxTokens, int maxChars) {
      * @throws IllegalArgumentException if a property is set but is no positive integer: a limit
      *     mistyped in the configuration fails at startup instead of silently becoming another
      */
-    public static ParserLimits fromSystemProperties() {
+    public static ParserLimits defaultLimits() {
         return new ParserLimits(
                 property(MAX_DEPTH_PROPERTY, BUILTIN_MAX_DEPTH),
                 property(MAX_TOKENS_PROPERTY, BUILTIN_MAX_TOKENS),

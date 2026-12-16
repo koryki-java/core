@@ -291,7 +291,7 @@ class ParserLimitsTest {
             System.setProperty(ParserLimits.MAX_TOKENS_PROPERTY, " 1_000 ");
             System.setProperty(ParserLimits.MAX_CHARS_PROPERTY, "4000");
 
-            assertEquals(new ParserLimits(50, 1_000, 4_000), ParserLimits.fromSystemProperties());
+            assertEquals(new ParserLimits(50, 1_000, 4_000), ParserLimits.defaultLimits());
         } finally {
             clearProperties();
         }
@@ -306,7 +306,7 @@ class ParserLimitsTest {
             assertEquals(
                     new ParserLimits(
                             ParserLimits.BUILTIN_MAX_DEPTH, ParserLimits.BUILTIN_MAX_TOKENS, 4_000),
-                    ParserLimits.fromSystemProperties());
+                    ParserLimits.defaultLimits());
         } finally {
             clearProperties();
         }
@@ -320,7 +320,7 @@ class ParserLimitsTest {
 
                 IllegalArgumentException e =
                         assertThrows(
-                                IllegalArgumentException.class, ParserLimits::fromSystemProperties);
+                                IllegalArgumentException.class, ParserLimits::defaultLimits);
                 assertTrue(e.getMessage().contains(ParserLimits.MAX_DEPTH_PROPERTY), bad);
             } finally {
                 clearProperties();
