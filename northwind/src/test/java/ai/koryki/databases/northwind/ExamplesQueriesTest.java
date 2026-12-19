@@ -42,9 +42,9 @@ import org.junit.jupiter.params.provider.MethodSource;
  * Every query in examples.md is valid for northwind, and every query marked {@code kql-invalid} is
  * not.
  *
- * <p>The file is read by the chat, which puts it at the end of its system prompt, and by MCP clients
- * through {@code kqlExamples}. A model copies what it finds there: a broken example teaches a broken
- * query, and a "wrong" example that is in fact valid teaches nothing.
+ * <p>The file is read by the chat, which puts it at the end of its system prompt, and by MCP
+ * clients through {@code kqlExamples}. A model copies what it finds there: a broken example teaches
+ * a broken query, and a "wrong" example that is in fact valid teaches nothing.
  *
  * <p>English only: northwind's German catalog names its entities in German ({@code bestellungen}),
  * so these examples are not valid German queries, and the chat does not offer them in a German
@@ -56,7 +56,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  */
 class ExamplesQueriesTest {
 
-    private static final Pattern BLOCK = Pattern.compile("```(kql|kql-invalid)\\n(.*?)```", Pattern.DOTALL);
+    private static final Pattern BLOCK =
+            Pattern.compile("```(kql|kql-invalid)\\n(.*?)```", Pattern.DOTALL);
 
     private static Generator<HeaderInfo> generator() {
         return new Generator<>(
@@ -130,7 +131,9 @@ class ExamplesQueriesTest {
     /** An extractor that silently found nothing would pass forever. */
     @Test
     void theFileHasExamples() {
-        assertTrue(validExamples().size() >= 20, "suspiciously few examples: " + validExamples().size());
+        assertTrue(
+                validExamples().size() >= 20,
+                "suspiciously few examples: " + validExamples().size());
         assertFalse(invalidExamples().isEmpty(), "no kql-invalid counter-examples");
     }
 
@@ -138,8 +141,15 @@ class ExamplesQueriesTest {
     @Test
     void noMcpToolIsNamed() {
         String md = examples();
-        for (String tool : List.of("findEntities", "describeEntity", "kqlFunctions", "executeKQL",
-                "visualizeKQL", "chartInstructions", "descriptionOfDatabase")) {
+        for (String tool :
+                List.of(
+                        "findEntities",
+                        "describeEntity",
+                        "kqlFunctions",
+                        "executeKQL",
+                        "visualizeKQL",
+                        "chartInstructions",
+                        "descriptionOfDatabase")) {
             assertFalse(md.contains(tool), "examples.md names the MCP tool " + tool);
         }
     }
