@@ -251,6 +251,38 @@ rootProject.allprojects {
             }
         }
 
+        // The private GitLab registry (korykiai/maven), for pre-releases only: -rc.N versions that
+        // CI needs between two Maven Central releases, whose quota is small. A plain version never
+        // goes there - its bytes would differ from Central's, and two registries would disagree on
+        // one version. Published with ../maven/publish.sh, or by hand:
+        //   KORYKI_MAVEN_TOKEN=<token> ./gradlew -Pversion=0.6.0-rc.1 publishAllPublicationsToKorykiRepository
+        // (a personal access token with api scope, or a deploy token with write_package_registry and
+        // KORYKI_MAVEN_TOKEN_HEADER=Deploy-Token)
+        publishing {
+            repositories {
+                maven {
+                    name = 'koryki'
+                    url = 'https://gitlab.com/api/v4/projects/90045036/packages/maven'
+                    credentials(HttpHeaderCredentials) {
+                        name = System.getenv('KORYKI_MAVEN_TOKEN_HEADER') ?: 'Private-Token'
+                        value = System.getenv('KORYKI_MAVEN_TOKEN')
+                    }
+                    authentication {
+                        header(HttpHeaderAuthentication)
+                    }
+                }
+            }
+        }
+        tasks.withType(PublishToMavenRepository).configureEach { task ->
+            def version = project.version.toString()
+            task.doFirst {
+                if (task.repository.name == 'koryki' && !(version ==~ /.+-rc\.\d+/)) {
+                    throw new GradleException("only -rc.N versions go to the GitLab registry, not ${version}: "
+                            + 'a release goes to Maven Central')
+                }
+            }
+        }
+
         // Signed only where the keys are set (the release workflow, which checks for them), so
         // publishToMavenLocal works without keys however it is launched.
         apply plugin: 'signing'
