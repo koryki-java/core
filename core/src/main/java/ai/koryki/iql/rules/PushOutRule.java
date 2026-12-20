@@ -50,6 +50,12 @@ public class PushOutRule {
                         String a = PushLogicalExpressionRule.homogenAlias(o.getExpression());
                         if (a != null) {
                             Source table = Visitor.findSourceInSelect(select, a);
+                            if (table == null) {
+                                // An alias this select does not bind -- unknown, or bound only
+                                // inside an EXISTS of its filter. Left where it is, so the
+                                // SchemaValidator reports it instead of this rule crashing on it.
+                                return false;
+                            }
                             table.getOut().add(o);
                             return true;
                         }
