@@ -1,7 +1,7 @@
 [versions]
 
 antlr = "4.13.2"
-jackson = "3.3.0"
+jackson = "3.3.1"
 # Jackson 3 keeps annotations at the 2.x group id and package (see jackson-databind pom).
 # Per JSTEP-1 there is no 3.x annotations module; jackson-bom 3.2.1 pins the 2.x line to 2.22.
 jackson-annotations = "2.23"
@@ -12,7 +12,7 @@ koryki-northwind = "0.5.3"
 duckdb = "1.5.5.0"
 h2database = "2.5.252"
 postgresql = "42.7.15"
-snowflake = "4.4.1"
+snowflake = "4.4.2"
 oracle = "23.26.4.0.0"
 trino = "484"
 mariadb = "4.0.0"
