@@ -50,6 +50,10 @@ public class PushGroupRule {
                         String a = PushLogicalExpressionRule.homogenAlias(g.getExpression());
                         if (a != null) {
                             Source table = Visitor.findSourceInSelect(select, a);
+                            if (table == null) {
+                                // not bound by this select: left for the SchemaValidator
+                                return false;
+                            }
                             table.getGroup().add(g);
                             return true;
                         }

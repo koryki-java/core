@@ -50,6 +50,10 @@ public class PushOrderRule {
                         String a = PushLogicalExpressionRule.homogenAlias(o.getExpression());
                         if (a != null) {
                             Source table = Visitor.findSourceInSelect(select, a);
+                            if (table == null) {
+                                // not bound by this select: left for the SchemaValidator
+                                return false;
+                            }
                             table.getOrder().add(o);
                             return true;
                         }

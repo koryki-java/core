@@ -70,6 +70,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
     @Override
     public boolean visit(Deque<Object> deque, Select select) {
         scopes.push((scopes.isEmpty() ? rootVisibility : scopes.peek()).child(select));
+        existsAliases.push(Walker.apply(select, new ExistsAliasCollector()));
         checkJoinColumns(select.getStart(), select.getJoin());
         return true;
     }
@@ -78,6 +79,96 @@ public class SchemaValidator implements Collector<List<Violation>> {
     public void leave(Select select) {
         if (!scopes.isEmpty()) {
             scopes.pop();
+        }
+        if (!existsAliases.isEmpty()) {
+            existsAliases.pop();
+        }
+    }
+
+    /**
+     * The aliases each enclosing select binds only inside an EXISTS of its filters. Such an alias
+     * ends at the closing parenthesis; a model that fetches, counts or orders by it afterwards
+     * needs to hear that, not a bare "unknown alias".
+     */
+    private final Deque<java.util.Set<String>> existsAliases = new ArrayDeque<>();
+
+    /**
+     * An entity written as a value, {@code count(p)}: {@code IdentityRule} replaces it by its key
+     * and clears the identity, so one still here names no source of its select.
+     */
+    @Override
+    public boolean visit(Deque<Object> deque, Expression expression) {
+        String identity = expression.getIdentity();
+        if (identity != null && source(identity) == null) {
+            reportOnce(unknownAlias(expression, identity));
+        }
+        return true;
+    }
+
+    /**
+     * Adds a violation unless the same one is already there. The rules copy what was written once:
+     * GroupRule turns each plain FETCH value next to an aggregate into a GROUP entry, and an
+     * ordered FETCH value becomes an ORDER entry. Each copy keeps the text position of the
+     * original, so a mistake in it would otherwise be reported once per copy.
+     */
+    private void reportOnce(Violation v) {
+        boolean seen =
+                v.getRange() != null
+                        && violations.stream()
+                                .anyMatch(
+                                        o ->
+                                                v.getRange().equals(o.getRange())
+                                                        && v.getMessage().equals(o.getMessage()));
+        if (!seen) {
+            violations.add(v);
+        }
+    }
+
+    private Violation unknownAlias(Object anchor, String alias) {
+        Range range = Range.of(iqlToContext, anchor);
+        if (!existsAliases.isEmpty() && existsAliases.peek().contains(alias)) {
+            return new Violation(
+                    "schema",
+                    anchor,
+                    range,
+                    "unknown alias "
+                            + alias
+                            + ": "
+                            + alias
+                            + " is defined only inside EXISTS (...) and is not visible outside"
+                            + " it; to fetch, count or order by "
+                            + alias
+                            + ", link it in FIND instead");
+        }
+        return new Violation("schema", anchor, range, "unknown alias " + alias)
+                .suggesting(Suggest.closest(alias, aliases()));
+    }
+
+    /** Every alias an EXISTS binds, anywhere below the walked node. */
+    private static final class ExistsAliasCollector implements Collector<java.util.Set<String>> {
+        private final java.util.Set<String> aliases = new HashSet<>();
+
+        @Override
+        public java.util.Set<String> collect() {
+            return aliases;
+        }
+
+        @Override
+        public boolean visit(Deque<Object> deque, Exists exists) {
+            add(exists.getStart());
+            exists.getJoin().forEach(this::add);
+            return true;
+        }
+
+        private void add(Join join) {
+            add(join.getSource());
+            join.getJoin().forEach(this::add);
+        }
+
+        private void add(Source source) {
+            if (source != null && source.getAlias() != null) {
+                aliases.add(source.getAlias());
+            }
         }
     }
 
@@ -210,13 +301,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
 
         Source selectTable = source(field.getAlias());
         if (selectTable == null) {
-            violations.add(
-                    new Violation(
-                                    "schema",
-                                    field,
-                                    Range.of(iqlToContext, field),
-                                    "unknown alias " + field.getAlias())
-                            .suggesting(Suggest.closest(field.getAlias(), aliases())));
+            reportOnce(unknownAlias(field, field.getAlias()));
         } else if (selectTable.getCall() != null) {
             checkRowsColumn(field, selectTable);
         } else {

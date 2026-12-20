@@ -88,6 +88,11 @@ public class IdentityRule {
                                     Source table =
                                             Visitor.findSourceInParentSelect(
                                                     deque, expression.getIdentity());
+                                    if (table == null) {
+                                        // not bound by this select (unknown, or bound only
+                                        // inside an EXISTS): left for the SchemaValidator
+                                        return;
+                                    }
                                     String alias = table.getAlias();
 
                                     enrichPkColumn(table, expression, alias, 1);
