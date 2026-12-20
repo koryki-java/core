@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **GROUP BY holds only what reads the rows.** A constant (`0`, `'all'`, `2 * 3`) or an uncorrelated scalar
+  subquery next to an aggregate in FETCH used to become a grouping key. An integer literal in GROUP BY is a
+  column position to DuckDB and PostgreSQL: `0` failed with "GROUP BY term out of range", `2` silently
+  grouped by the second column. And any GROUP BY made an aggregate over no rows return no row instead of one.
+  Such expressions now stay out of GROUP BY; when nothing else is grouped there is none, so the result is
+  one row. A field of the select's own sources, a query block's column or an expression that reads one
+  still groups.
+
 ### Security
 
 - **The KQL and IQL readers refuse a query nested more than 200 levels deep, longer than 20,000 tokens or
