@@ -937,9 +937,17 @@ public class SqlSelectRenderer {
         for (int i = 0; i < r.getStartColumns().size(); i++) {
 
             Expression leftExpr =
-                    joinColumnExpression(startBlock, getRelationStartColumn(r, i), firstQualifier);
+                    joinColumnExpression(
+                            startName,
+                            explicit != null ? explicit.left().get(i) : null,
+                            getRelationStartColumn(r, i),
+                            firstQualifier);
             Expression rightExpr =
-                    joinColumnExpression(endBlock, getRelationEndColumn(r, i), secondQualifier);
+                    joinColumnExpression(
+                            endName,
+                            explicit != null ? explicit.right().get(i) : null,
+                            getRelationEndColumn(r, i),
+                            secondQualifier);
             TypeDescriptor leftType = resolveType(leftExpr);
             lines.add(
                     dialect.renderComparison(
@@ -956,15 +964,13 @@ public class SqlSelectRenderer {
             }
             for (RelationCondition.Term t : RelationCondition.parse(r.getCondition()).terms()) {
                 Expression leftExpr =
-                        joinColumnExpression(
-                                null,
-                                t.left().column(),
-                                t.left().start() ? firstQualifier : secondQualifier);
+                        field(
+                                t.left().start() ? firstQualifier : secondQualifier,
+                                t.left().column());
                 Expression rightExpr =
-                        joinColumnExpression(
-                                null,
-                                t.right().column(),
-                                t.right().start() ? firstQualifier : secondQualifier);
+                        field(
+                                t.right().start() ? firstQualifier : secondQualifier,
+                                t.right().column());
                 lines.add(
                         dialect.renderComparison(
                                 this,
@@ -999,54 +1005,45 @@ public class SqlSelectRenderer {
         return r.getStartColumns().get(i);
     }
 
+    /**
+     * One side of a join: the column of an entity, or the one a block returns for it.
+     *
+     * @param written the name the author wrote, {@code null} for a join over a link
+     * @param column the column of the entity, as the database names it
+     */
     private Expression joinColumnExpression(
-            Source blockSource, String translatedJoinCol, String qualifier) {
-        String fieldName;
-        if (blockSource != null) {
-            for (Out o : blockSource.getOut()) {
-                Field outField = o.getExpression().getField();
-                if (outField != null && toSql(blockSource, outField).equals(translatedJoinCol)) {
-                    fieldName = o.getHeader() != null ? o.getHeader() : outField.getName();
-                    Field f = new Field();
-                    f.setAlias(qualifier);
-                    f.setName(fieldName);
-                    Expression e = new Expression();
-                    e.setField(f);
-                    return e;
-                }
-            }
-            throw new KorykiaiException(
-                    "missing joinColumn: " + translatedJoinCol + " " + blockSource.getAlias());
-        } else {
-            Field f = new Field();
-            f.setAlias(qualifier);
-            f.setName(translatedJoinCol);
-            Expression e = new Expression();
-            e.setField(f);
-            return e;
+            String source, String written, String column, String qualifier) {
+        if (visibilityContext.getLeadingSource(source) == null) {
+            return field(qualifier, column);
         }
+        BlockColumns columns = blockColumns();
+        if (written != null && columns.returns(source, written)) {
+            return field(qualifier, written);
+        }
+        return field(
+                qualifier,
+                columns.nameOf(source, column)
+                        .orElseThrow(
+                                () ->
+                                        new KorykiaiException(
+                                                "missing joinColumn: " + column + " " + source)));
+    }
+
+    private BlockColumns blockColumns() {
+        return new BlockColumns(resolver, visibilityContext::getBlock);
+    }
+
+    private static Expression field(String qualifier, String name) {
+        Field f = new Field();
+        f.setAlias(qualifier);
+        f.setName(name);
+        Expression e = new Expression();
+        e.setField(f);
+        return e;
     }
 
     private String toSql(Source source, Field field) {
-
-        Source b = visibilityContext.getLeadingSource(source.getName());
-
-        String sourcename = b != null ? b.getName() : source.getName();
-        String f = toSql(sourcename, field);
-        if (f == null) {
-            throw new KorykiaiException(
-                    "unknow field "
-                            + source.getAlias()
-                            + " "
-                            + source.getName()
-                            + "."
-                            + field.getName());
-        }
-        return f;
-    }
-
-    private String toSql(String sourcename, Field field) {
-        return resolver.getDialectColumn(sourcename, field.getName()).orElse(field.getName());
+        return blockColumns().sqlName(source.getName(), field.getName());
     }
 
     public String toSql(List<Expression> expression, int indent) {
@@ -1730,11 +1727,9 @@ public class SqlSelectRenderer {
             return source;
         }
 
-        Source b = visibilityContext.getLeadingSource(source);
-        if (b != null) {
-            return b.getName();
-        }
-        throw new KorykiaiException("can't find source: " + source);
+        return blockColumns()
+                .entity(source)
+                .orElseThrow(() -> new KorykiaiException("can't find source: " + source));
     }
 
     protected Relation getRelation(

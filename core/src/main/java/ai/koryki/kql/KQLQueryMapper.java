@@ -20,6 +20,7 @@ import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.antlr.PositionException;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
+import ai.koryki.iql.BlockColumns;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SelectScopeCollector;
 import ai.koryki.iql.logic.Normalizer;
@@ -257,8 +258,8 @@ public class KQLQueryMapper {
                 Optional<String> l =
                         resolver.findLink(
                                 Range.of(iqlToContext, toTable),
-                                fromTable.getName(),
-                                toTable.getName(),
+                                entityOf(fromTable),
+                                entityOf(toTable),
                                 null);
 
                 if (l.isEmpty()) {
@@ -287,6 +288,12 @@ public class KQLQueryMapper {
                 from = join.getRef();
             }
         }
+    }
+
+    /** The entity a source stands for: a block for the one it leads with, through other blocks. */
+    private String entityOf(Source source) {
+        return BlockColumns.entity(source.getName(), blockIdToSourceMap::get, resolver)
+                .orElse(source.getName());
     }
 
     private LogicalExpression toLogicalNode(

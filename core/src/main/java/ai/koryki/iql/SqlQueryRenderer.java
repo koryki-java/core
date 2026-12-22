@@ -191,10 +191,8 @@ public class SqlQueryRenderer implements SqlRenderer {
 
             Field f = out.getExpression().getField();
             Source s = v.getSource(f.getAlias());
-            Source b = v.getLeadingSource(s.getName());
-            String sourcename = b != null ? b.getName() : s.getName();
-            String header = resolver.getDialectColumn(sourcename, f.getName()).orElse(f.getName());
-            return normal(header);
+            return normal(
+                    new BlockColumns(resolver, v::getBlock).sqlName(s.getName(), f.getName()));
         } else {
             throw new KorykiaiException("missing column-header");
         }

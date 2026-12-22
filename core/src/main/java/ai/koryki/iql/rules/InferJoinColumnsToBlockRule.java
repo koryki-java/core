@@ -18,13 +18,17 @@ package ai.koryki.iql.rules;
 
 import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.antlr.Range;
+import ai.koryki.antlr.RangeException;
 import ai.koryki.catalog.schema.Relation;
+import ai.koryki.iql.BlockColumns;
+import ai.koryki.iql.BlockRegistryCollector;
 import ai.koryki.iql.Identifier;
 import ai.koryki.iql.LinkResolver;
+import ai.koryki.iql.Walker;
 import ai.koryki.iql.query.*;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.antlr.v4.runtime.RuleContext;
 
 /** Add OUT-Expressions for Join-Columns, references by other queries. */
@@ -34,6 +38,7 @@ public class InferJoinColumnsToBlockRule {
     private final Query query;
     private final Map<String, Source> blockIdToLeadingTableMap;
     private final Map<Object, RuleContext> iqlToContext;
+    private final BlockColumns blockColumns;
 
     public InferJoinColumnsToBlockRule(
             Query query,
@@ -44,6 +49,8 @@ public class InferJoinColumnsToBlockRule {
         this.resolver = resolver;
         this.blockIdToLeadingTableMap = blockIdToLeadingTableMap;
         this.iqlToContext = iqlToContext;
+        Map<String, Block> blocks = Walker.apply(query, new BlockRegistryCollector());
+        this.blockColumns = new BlockColumns(resolver, blocks::get);
     }
 
     public void apply() {
@@ -112,46 +119,89 @@ public class InferJoinColumnsToBlockRule {
             String msg,
             Source right,
             ai.koryki.iql.query.JoinColumns explicit) {
-        String startBlockId = start.getName();
-        String endBlockId = end.getName();
+        String startEntity = entity(start, msg, crit, right);
+        String endEntity = entity(end, msg, crit, right);
 
-        boolean b1 = resolver.isEntity(startBlockId);
-        Source s = b1 ? start : blockIdToLeadingTableMap.get(startBlockId);
-        String startTable = Identifier.normal(Identifier.lowercase, s.getName());
-
-        boolean b2 = resolver.isEntity(endBlockId);
-        Source e = b2 ? end : blockIdToLeadingTableMap.get(endBlockId);
-
-        String endTable = Identifier.normal(Identifier.lowercase, e.getName());
-
-        Relation r;
         if (explicit != null) {
             // Written-out columns are the criterion; nothing to look up.
-            r = resolver.relationFor(Range.of(iqlToContext, start), startTable, endTable, explicit);
-        } else {
-            Optional<Relation> o =
-                    resolver.findRelation(
-                            Range.of(iqlToContext, start), startTable, endTable, crit);
-            if (o.isEmpty()) {
-                throw new KorykiaiException(msg + " " + crit + " " + right.getName());
-            }
-            // no need to extend out from previous set.
-            r = o.get();
+            enhance(block, start, startEntity, toProject(start, startEntity, explicit.left()));
+            enhance(block, end, endEntity, toProject(end, endEntity, explicit.right()));
+            return;
         }
 
-        if (r.getCondition() != null && (!b1 || !b2)) {
+        Relation r =
+                resolver.findRelation(
+                                Range.of(iqlToContext, start),
+                                Identifier.normal(Identifier.lowercase, startEntity),
+                                Identifier.normal(Identifier.lowercase, endEntity),
+                                crit)
+                        .orElseThrow(
+                                () ->
+                                        new KorykiaiException(
+                                                msg + " " + crit + " " + right.getName()));
+
+        if (r.getCondition() != null
+                && (!resolver.isEntity(start.getName()) || !resolver.isEntity(end.getName()))) {
             throw new KorykiaiException(
                     "relation "
                             + r.getName()
                             + " has a condition and joins a block: only entities can be joined"
                             + " that way");
         }
-        if (!b1) {
-            enhanceReferencedBlock(block, startBlockId, s, r.getStartColumns());
+        enhance(block, start, startEntity, r.getStartColumns());
+        enhance(block, end, endEntity, r.getEndColumns());
+    }
+
+    private String entity(Source source, String msg, String crit, Source right) {
+        return blockColumns
+                .entity(source.getName())
+                .orElseThrow(() -> new KorykiaiException(msg + " " + crit + " " + right.getName()));
+    }
+
+    /**
+     * The written-out columns a block still has to return: those it does not return under the name
+     * that was written, but that its entity has. A name neither of them knows is left out, for
+     * {@code SchemaValidator} to report where it was written.
+     */
+    private List<String> toProject(Source source, String entity, List<String> columns) {
+        return columns.stream()
+                .filter(c -> !blockColumns.returns(source.getName(), c))
+                .flatMap(c -> blockColumns.columnOf(entity, c).stream())
+                .toList();
+    }
+
+    /**
+     * Has the block {@code source} names return {@code cols} of its entity; no-op for an entity.
+     */
+    private void enhance(Block block, Source source, String entity, List<String> cols) {
+        String id = source.getName();
+        if (resolver.isEntity(id)) {
+            return;
         }
-        if (!b2) {
-            enhanceReferencedBlock(block, endBlockId, e, r.getEndColumns());
+        List<String> missing =
+                cols.stream().filter(c -> blockColumns.nameOf(id, c).isEmpty()).toList();
+        if (missing.isEmpty()) {
+            return;
         }
+        Source leading = blockIdToLeadingTableMap.get(id);
+        if (!resolver.isEntity(leading.getName())) {
+            // Adding the column to every block in between would change what they group by.
+            throw new RangeException(
+                    Range.of(iqlToContext, source),
+                    "block '"
+                            + id
+                            + "' does not return "
+                            + String.join(
+                                    ", ", missing.stream().map(c -> modelName(entity, c)).toList())
+                            + " of "
+                            + entity
+                            + ", which the join compares: add it to the FETCH of the block");
+        }
+        enhanceReferencedBlock(block, id, leading, missing);
+    }
+
+    private String modelName(String entity, String column) {
+        return resolver.getModelAttribute(entity, column).orElse(column);
     }
 
     /**
@@ -170,27 +220,39 @@ public class InferJoinColumnsToBlockRule {
      */
     private void enhanceReferencedBlock(
             Block block, String referencedBlockId, Source leadingSource, List<String> cols) {
+        // decided once, before the first column is added: every branch of a set needs the same
+        Map<String, String> headers = new HashMap<>();
+        for (String c : cols) {
+            blockColumns
+                    .freeName(referencedBlockId, attributeName(leadingSource, c), c)
+                    .ifPresent(h -> headers.put(c, h));
+        }
         if (block != null && referencedBlockId.equals(block.getId())) {
-            enhanceOut(block.getSet(), cols);
+            enhanceOut(block.getSet(), cols, headers);
         } else {
-            enhanceOut(leadingSource, cols);
+            enhanceOut(leadingSource, cols, headers);
         }
     }
 
-    private void enhanceOut(Set set, List<String> cols) {
+    private void enhanceOut(Set set, List<String> cols, Map<String, String> headers) {
         if (set.getSelect() != null) {
-            enhanceOut(set.getSelect().getStart(), cols);
+            enhanceOut(set.getSelect().getStart(), cols, headers);
         } else {
-            enhanceOut(set.getLeft(), cols);
-            enhanceOut(set.getRight(), cols);
+            enhanceOut(set.getLeft(), cols, headers);
+            enhanceOut(set.getRight(), cols, headers);
         }
     }
 
-    private void enhanceOut(Source table, List<String> cols) {
+    /**
+     * @param headers by column the header it needs because the block returns another column of that
+     *     name: with two of one name a database refuses the query or picks one
+     */
+    private void enhanceOut(Source table, List<String> cols, Map<String, String> headers) {
         for (String c : cols) {
             String name = attributeName(table, c);
             if (!hasOut(table, name)) {
                 Out out = createOut(table, name);
+                out.setHeader(headers.get(c));
                 // The join column exists because of this source -- it inherits its position, so a
                 // validator can point at the written text instead of at nothing.
                 Rules.inherit(
