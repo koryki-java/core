@@ -694,8 +694,12 @@ public interface SqlDialect {
         return null;
     }
 
+    /**
+     * The word for a set operation of KQL. {@code MINUS} is {@code EXCEPT} in the SQL standard and
+     * in every database but Oracle.
+     */
     default String mapSetOperator(String operator) {
-        return operator;
+        return "MINUS".equals(operator) ? "EXCEPT" : operator;
     }
 
     default String recursive(boolean recursive) {

@@ -16,6 +16,9 @@
  */
 package ai.koryki.postgresql.northwind;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 import ai.koryki.databases.cases.BaseEngineTest;
 import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
@@ -28,6 +31,7 @@ import ai.koryki.postgresql.iql.SqlQueryRenderer;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -76,5 +80,22 @@ public class PostgreSQLEngineTest extends BaseEngineTest<HeaderInfo> {
     public void testSingleFile() throws IOException {
         Path kql = queriesRoot().resolve("join/join_composite_key.kql");
         TestUtil.test(kql, suffix(), engine, queriesRoot(), expectedCsv(), expectedSql());
+    }
+
+    /** Customers live in 21 countries, two of which have employees too: UK and USA. */
+    @Test
+    public void minusLeavesWhatOnlyTheFirstQueryReturns() {
+        List<String> countries =
+                engine
+                        .executeKQL(
+                                "FIND customers c FETCH c.country n "
+                                        + "MINUS FIND employees e FETCH e.country n",
+                                ListWithSqlResult::new)
+                        .getRows()
+                        .stream()
+                        .map(r -> String.valueOf(r.get(0)))
+                        .toList();
+        assertEquals(19, countries.size(), countries.toString());
+        assertFalse(countries.contains("UK") || countries.contains("USA"), countries.toString());
     }
 }

@@ -33,6 +33,8 @@ All notable changes to this project are documented here.
   sources are counted by the key as before, now also when it is renamed in two blocks one after the other.
 - `count(o)` next to the renamed key of the same entity (`FETCH o.order_id k, count(o)`) looked for a column `k`
   of the table and failed with "unknown column".
+- **`MINUS` works on SQL Server, MariaDB, Trino and SQLite.** It was passed on as it is, and they call it
+  `EXCEPT`. That is the default for every dialect now; Oracle keeps `MINUS`.
 - **GROUP BY holds only what reads the rows.** A constant (`0`, `'all'`, `2 * 3`) or an uncorrelated scalar
   subquery next to an aggregate in FETCH used to become a grouping key. An integer literal in GROUP BY is a
   column position to DuckDB and PostgreSQL: `0` failed with "GROUP BY term out of range", `2` silently
