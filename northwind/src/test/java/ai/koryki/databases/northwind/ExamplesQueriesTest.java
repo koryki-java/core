@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -68,7 +69,11 @@ class ExamplesQueriesTest {
 
     /** From the classpath, as in {@link PromptQueriesTest}: what ships is what is read. */
     private static String examples() {
-        String path = "/ai/koryki/prompts/northwind/en/examples.md";
+        return read("examples.md");
+    }
+
+    private static String read(String file) {
+        String path = "/ai/koryki/prompts/northwind/en/" + file;
         try (InputStream in = ExamplesQueriesTest.class.getResourceAsStream(path)) {
             if (in == null) {
                 throw new IllegalStateException("no such resource: " + path);
@@ -90,8 +95,15 @@ class ExamplesQueriesTest {
         return out;
     }
 
+    /** The samples of the chat in steps: a line "Question: ...", then the query. */
+    private static Stream<String> samples() {
+        return Stream.of(read("steps/samples.md").split("(?m)^Question:.*$"))
+                .map(String::strip)
+                .filter(q -> !q.isEmpty());
+    }
+
     static List<String> validExamples() {
-        return blocks("kql").stream()
+        return Stream.concat(blocks("kql").stream(), samples())
                 .filter(q -> !q.contains("agg("))
                 .map(ExamplesQueriesTest::withoutChartClause)
                 .toList();
