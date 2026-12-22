@@ -25,6 +25,14 @@ All notable changes to this project are documented here.
   is now called the same in both places as well.
 - An unknown join column of a block is a violation where it is written, also in `EXISTS (a [column] b y)`. It
   pointed at the FROM of the block, and in EXISTS it was found only when the SQL was made.
+- **`count(x)` of a query block counts the rows the block returns.** It counted the key of the entity the block
+  leads with, and added that key to the block when the block did not return it. A block that groups was refused
+  by the database, a set operation by the validator, and **a `DISTINCT` block returned more rows, so the count
+  was wrong without an error** (830 instead of 89 customers with orders). Such a block now returns a constant
+  that is counted; `count_distinct(x)` takes the columns it groups by. Blocks that hand on the rows of their
+  sources are counted by the key as before, now also when it is renamed in two blocks one after the other.
+- `count(o)` next to the renamed key of the same entity (`FETCH o.order_id k, count(o)`) looked for a column `k`
+  of the table and failed with "unknown column".
 - **GROUP BY holds only what reads the rows.** A constant (`0`, `'all'`, `2 * 3`) or an uncorrelated scalar
   subquery next to an aggregate in FETCH used to become a grouping key. An integer literal in GROUP BY is a
   column position to DuckDB and PostgreSQL: `0` failed with "GROUP BY term out of range", `2` silently
