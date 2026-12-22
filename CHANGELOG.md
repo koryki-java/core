@@ -6,6 +6,25 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **Written-out columns of a join to a query block name what the block returns.** `x b y [country]` looked
+  `country` up on the entity block `b` leads with, not on the block. A column of another source of the block,
+  or a renamed one, was "unknown column 'country' on orders". A column both had was accepted, but the block
+  returned it a second time and **grouped by it, so its figures were split without an error**. A name the
+  block does not return is still looked up on that entity, so existing joins keep their meaning, except where
+  the block returns another column under that name: now that one is compared.
+- **A block that leads with another block can be joined**, with written-out columns, with `VIA` or with
+  neither; it failed with "unknown start entity". Blocks made for measures lead with blocks, so two blocks
+  with `agg()` could not be joined. A link needs a column of the entity behind the blocks: if the block does
+  not return it, the error says which column to add to its FETCH.
+- A join column that `VIA` adds to a block gets a free name (`customer_id_2`) when the block already returns
+  one of that name. Two columns of one name are ambiguous to most databases.
+- **A header a block gives a column is its name in the SQL too.** `WITH t AS (... FETCH i.category category)`
+  defined `category`, but `t.category` was written as `i_category`, the name the database has for the column of
+  the entity the block leads with, and the database refused the query. Only models whose names differ from
+  those of the database are affected. A column without a header, of a linked entity or through several blocks,
+  is now called the same in both places as well.
+- An unknown join column of a block is a violation where it is written, also in `EXISTS (a [column] b y)`. It
+  pointed at the FROM of the block, and in EXISTS it was found only when the SQL was made.
 - **GROUP BY holds only what reads the rows.** A constant (`0`, `'all'`, `2 * 3`) or an uncorrelated scalar
   subquery next to an aggregate in FETCH used to become a grouping key. An integer literal in GROUP BY is a
   column position to DuckDB and PostgreSQL: `0` failed with "GROUP BY term out of range", `2` silently

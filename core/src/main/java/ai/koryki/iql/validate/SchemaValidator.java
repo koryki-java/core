@@ -180,6 +180,13 @@ public class SchemaValidator implements Collector<List<Violation>> {
      */
     @Override
     public boolean visit(Deque<Object> deque, Exists exists) {
+        Source left = source(exists.getParent());
+        if (exists.getColumns() != null && left != null && exists.getStart() != null) {
+            // blocks only: an unknown column of an entity has never been reported here, and a
+            // column the model leaves out does work
+            checkJoinSideOfBlock(exists, left, exists.getColumns().left());
+            checkJoinSideOfBlock(exists, exists.getStart(), exists.getColumns().right());
+        }
         scopes.push((scopes.isEmpty() ? rootVisibility : scopes.peek()).child(exists));
         return true;
     }
@@ -226,6 +233,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
         Optional<ai.koryki.catalog.domain.Entity> entity =
                 resolver.getModel().getEntity(source.getName());
         if (entity.isEmpty()) {
+            checkJoinSideOfBlock(anchor, source, columns);
             return;
         }
         for (String column : columns) {
@@ -237,6 +245,41 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                         Range.of(iqlToContext, anchor),
                                         "unknown column '" + column + "' on " + source.getName())
                                 .suggesting(columnSuggestions(entity.get(), column)));
+            }
+        }
+    }
+
+    /**
+     * A block is joined by the columns it returns, or by one of the entity it leads with, which the
+     * rules have made it return by now.
+     */
+    private void checkJoinSideOfBlock(
+            Object anchor, Source source, java.util.List<String> columns) {
+        if (resolver.isEntity(source.getName())) {
+            return;
+        }
+        BlockColumns blocks = new BlockColumns(resolver, rootVisibility::getBlock);
+        Optional<ai.koryki.catalog.domain.Entity> entity =
+                blocks.entity(source.getName()).flatMap(resolver.getModel()::getEntity);
+        if (entity.isEmpty()) {
+            return;
+        }
+        java.util.List<String> names = blocks.names(source.getName());
+        for (String column : columns) {
+            if (!names.contains(column)
+                    && blocks.columnOf(entity.get().getName(), column).isEmpty()) {
+                violations.add(
+                        new Violation(
+                                        Violation.UNKNOWN_COLUMN,
+                                        anchor,
+                                        Range.of(iqlToContext, anchor),
+                                        "unknown column '"
+                                                + column
+                                                + "': block '"
+                                                + source.getName()
+                                                + "' returns "
+                                                + String.join(", ", names))
+                                .suggesting(Suggest.closest(column, names)));
             }
         }
     }

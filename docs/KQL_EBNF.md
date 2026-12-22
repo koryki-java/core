@@ -206,6 +206,17 @@ so both mean the same thing and produce the same SQL.
 **The order is part of the meaning.** The lists are compared position by position, so `[a, b]`
 and `[b, a]` pair the columns differently as soon as the two sides are not symmetric.
 
+A **query block** is joined by the columns it returns, under the names its FETCH gives them,
+whichever of its sources they come from:
+
+    WITH web AS (FIND web_sales ws, ws item i FETCH i.category category, sum(ws.net_paid) web),
+    cat AS (FIND catalog_sales cs, cs item j FETCH j.category category, sum(cs.net_paid) catalog)
+    FIND web x, x cat y [category]
+    FETCH x.category, x.web, y.catalog
+
+A name the block does not return is looked up on the entity the block leads with, and the block is
+made to return it. `VIA` always means that entity, also when other blocks lie between.
+
 Only columns the semantic layer exposes as attributes can be named. A column that exists in the
 database but not in the model is reachable through a declared relationship, not by writing it
 out — which is the same rule that applies everywhere else a column is named in KQL.
