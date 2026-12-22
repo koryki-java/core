@@ -1616,7 +1616,7 @@ public class OracleDialect implements SqlDialect {
 
     @Override
     public String mapSetOperator(String operator) {
-        // Oracle uses MINUS natively; no mapping needed.
+        // Oracle calls it MINUS, as KQL does; EXCEPT it knows only since version 21.
         return operator;
     }
 

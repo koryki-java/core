@@ -18,15 +18,34 @@ package ai.koryki.iql.rules;
 
 import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.schema.Column;
+import ai.koryki.iql.BlockColumns;
+import ai.koryki.iql.BlockRegistryCollector;
 import ai.koryki.iql.LinkResolver;
+import ai.koryki.iql.SelectScopeCollector;
+import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.iql.Visitor;
 import ai.koryki.iql.Walker;
 import ai.koryki.iql.query.*;
+import ai.koryki.iql.query.Set;
+import ai.koryki.iql.validate.FunctionValidator;
+import java.math.BigInteger;
 import java.util.*;
 import org.antlr.v4.runtime.RuleContext;
 
-/** Replace Identity-Indicator with first PK-Field. This is used for count(ID). */
+/**
+ * Replaces the alias in {@code count(x)} and {@code count_distinct(x)} by columns that count it.
+ *
+ * <p>For an entity that is its key. A block that hands on the rows of its sources is counted by the
+ * key of the entity it leads with, which is added to the block if it does not return it. A block
+ * that <em>makes</em> its rows, because it groups, is {@code DISTINCT} or combines queries, must
+ * not be given another column of its sources: it would group by it, or have other rows. {@code
+ * count} gets a constant there, returned by every row: it is never null, so it counts rows, and 0
+ * for a row an optional join did not find.
+ */
 public class IdentityRule {
+
+    /** What the constant is called that a block returns so that its rows can be counted. */
+    private static final String ROW_MARKER = "row_marker";
 
     private final LinkResolver resolver;
     private final Map<String, Source> blockIdToLeadingTableMap;
@@ -44,35 +63,44 @@ public class IdentityRule {
 
     public void apply(Query query) {
 
-        IdentityVisitor v = new IdentityVisitor(blockIdToLeadingTableMap, resolver, iqlToContext);
+        Map<String, Block> blocks = Walker.apply(query, new BlockRegistryCollector());
+        IdentityVisitor v =
+                new IdentityVisitor(blockIdToLeadingTableMap, blocks, resolver, iqlToContext);
         new Walker().walk(query, v);
-        // Only now: the walk iterates a function's argument list, and count_distinct grows it.
-        // Doing
-        // it during the visit raised a ConcurrentModificationException -- found by running it, not
-        // by reading it.
-        v.applyPendingArguments();
+        // Only now: the walk iterates the lists that grow, a function's arguments for
+        // count_distinct and the outputs of a block. Growing them during the visit raised a
+        // ConcurrentModificationException -- found by running it, not by reading it.
+        v.applyPending();
     }
 
     private static class IdentityVisitor implements Visitor {
 
         private final LinkResolver resolver;
         private final Map<String, Source> blockIdToLeadingSourceMap;
+        private final Map<String, Block> blocks;
+        private final BlockColumns blockColumns;
         private final Map<Object, RuleContext> iqlToContext;
+
+        /** The constant added to a block, by the block's id. */
+        private final Map<String, String> rowMarkers = new HashMap<>();
 
         public IdentityVisitor(
                 Map<String, Source> blockIdToLeadingSourceMap,
+                Map<String, Block> blocks,
                 LinkResolver resolver,
                 Map<Object, RuleContext> iqlToContext) {
 
             this.blockIdToLeadingSourceMap = blockIdToLeadingSourceMap;
+            this.blocks = blocks;
+            this.blockColumns = new BlockColumns(resolver, blocks::get);
             this.resolver = resolver;
             this.iqlToContext = iqlToContext;
         }
 
-        /** Argument lists grow only after the walk; see {@link IdentityRule#apply}. */
+        /** Lists grow only after the walk; see {@link IdentityRule#apply}. */
         private final List<Runnable> pending = new ArrayList<>();
 
-        void applyPendingArguments() {
+        void applyPending() {
             pending.forEach(Runnable::run);
             pending.clear();
         }
@@ -94,6 +122,12 @@ public class IdentityRule {
                                         return;
                                     }
                                     String alias = table.getAlias();
+
+                                    if (makesRows(table.getName())
+                                            && !returnsKey(table.getName())) {
+                                        countRows(table, f, expression, alias);
+                                        return;
+                                    }
 
                                     enrichPkColumn(table, expression, alias, 1);
 
@@ -131,6 +165,122 @@ public class IdentityRule {
             return true;
         }
 
+        /**
+         * Whether a block makes rows of its own instead of handing on those of its sources. A
+         * column added to it would change which rows it returns.
+         */
+        private boolean makesRows(String source) {
+            Block block = blocks.get(source);
+            if (block == null || block.getSet() == null) {
+                return false;
+            }
+            Select select = block.getSet().getSelect();
+            return select == null
+                    || select.isDistinct()
+                    || !select.getGroup().isEmpty()
+                    || SqlQueryRenderer.collectOut(select).stream()
+                            .anyMatch(o -> FunctionValidator.containsAggregate(o.getExpression()));
+        }
+
+        /**
+         * Whether every row of the block carries the key of the entity it leads with. Not the
+         * subtotals of a {@code ROLLUP}, which are null there, and not the other queries of a set.
+         */
+        private boolean returnsKey(String block) {
+            Select select = blocks.get(block).getSet().getSelect();
+            String entity = blockColumns.entity(block).orElse(null);
+            if (select == null || select.isRollup() || entity == null) {
+                return false;
+            }
+            List<String> key =
+                    resolver.getTableIdentifier(entity)
+                            .flatMap(t -> Tables.find(resolver.getSchema(), t))
+                            .map(
+                                    t ->
+                                            t.getColumns().stream()
+                                                    .filter(c -> c.getPkPos() > 0)
+                                                    .map(Column::getName)
+                                                    .toList())
+                            .orElse(List.of());
+            return !key.isEmpty()
+                    && key.stream().allMatch(c -> blockColumns.nameOf(block, c).isPresent());
+        }
+
+        private void countRows(Source source, Function f, Expression expression, String alias) {
+            List<String> columns =
+                    "count_distinct".equals(f.getFunc()) ? rowColumns(source.getName()) : List.of();
+            if (columns.isEmpty()) {
+                columns = List.of(rowMarker(source.getName()));
+            }
+            setField(expression, alias, columns.get(0));
+            for (String column : columns.subList(1, columns.size())) {
+                Expression more = new Expression();
+                Rules.inherit(iqlToContext, expression, more);
+                setField(more, alias, column);
+                pending.add(() -> f.getArguments().add(more));
+            }
+        }
+
+        /**
+         * The columns that tell the rows of a block apart: what it groups by, else all it returns.
+         * Empty for the single row of a total.
+         */
+        private List<String> rowColumns(String block) {
+            return SqlQueryRenderer.collectOut(
+                            SelectScopeCollector.getLeadingSelect(blocks.get(block).getSet()))
+                    .stream()
+                    .filter(o -> !FunctionValidator.containsAggregate(o.getExpression()))
+                    .map(BlockColumns::name)
+                    .filter(Objects::nonNull)
+                    .toList();
+        }
+
+        /** The constant every row of the block returns, added to the block on first use. */
+        private String rowMarker(String block) {
+            return rowMarkers.computeIfAbsent(
+                    block,
+                    b -> {
+                        String name =
+                                blockColumns.freeName(b, ROW_MARKER, ROW_MARKER).orElse(ROW_MARKER);
+                        pending.add(() -> mark(blocks.get(b).getSet(), name));
+                        return name;
+                    });
+        }
+
+        /** Every query of a set returns the same columns, so every one gets the constant. */
+        private void mark(Set set, String name) {
+            if (set.getSelect() == null) {
+                mark(set.getLeft(), name);
+                mark(set.getRight(), name);
+                return;
+            }
+            Select select = set.getSelect();
+            Expression one = new Expression();
+            one.setNumber(BigInteger.ONE);
+            Out out = new Out();
+            out.setExpression(one);
+            out.setHeader(name);
+            // last, so that the columns of a set stay in line
+            out.setIdx(
+                    1
+                            + SqlQueryRenderer.collectOut(select).stream()
+                                    .mapToInt(Out::getIdx)
+                                    .max()
+                                    .orElse(0));
+            Rules.inherit(iqlToContext, select.getStart(), out, one);
+            select.getOut().add(out);
+        }
+
+        private void setField(Expression expression, String alias, String name) {
+            Field field = new Field();
+            field.setAlias(alias);
+            field.setName(name);
+            // The column exists because of this count(alias) -- it inherits its position.
+            Rules.inherit(iqlToContext, expression, field);
+            expression.setField(field);
+            expression.setIdentity(null);
+        }
+
         /** How many columns make up the source's key, following a block to its leading source. */
         private int keyCount(Source source) {
             Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
@@ -147,6 +297,12 @@ public class IdentityRule {
                 Source source, Expression expression, String tableAlias, int pkPos) {
             Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
             if (blockSource != null) {
+                if (makesRows(source.getName()) && !returnsKey(source.getName())) {
+                    // a block that hands on the rows of this one: they are counted here
+                    String marker = rowMarker(source.getName());
+                    setField(expression, tableAlias, marker);
+                    return marker;
+                }
                 String column = enrichPkColumn(blockSource, expression, tableAlias, pkPos);
 
                 String h =
@@ -164,6 +320,10 @@ public class IdentityRule {
                                 .orElse(null);
 
                 if (h != null) {
+                    // renamed on the way, by this block or by one before it
+                    if (expression.getField() != null) {
+                        expression.getField().setName(h);
+                    }
                     return h;
                 } else {
                     enrichBlocksource(blockSource, column);
@@ -203,42 +363,11 @@ public class IdentityRule {
                                 : resolver.getModelAttribute(source.getName(), pkColumn)
                                         .orElse(pkColumn);
 
-                String h =
-                        source.getOut().stream()
-                                .filter(
-                                        o ->
-                                                o.getHeader() != null
-                                                        && o.getExpression().getField() != null
-                                                        && o.getExpression()
-                                                                .getField()
-                                                                .getName()
-                                                                .equals(col))
-                                .map(Out::getHeader)
-                                .findFirst()
-                                .orElse(null);
-
-                if (h != null) {
-
-                    // create column and remove identity
-                    Field c = new Field();
-                    c.setAlias(tableAlias);
-                    c.setName(h);
-                    // The column exists because of this count(alias) -- it inherits its position.
-                    Rules.inherit(iqlToContext, expression, c);
-                    expression.setField(c);
-                    expression.setIdentity(null);
-                    return col;
-                }
-
                 if (col != null) {
 
-                    // create column and remove identity
-                    Field c = new Field();
-                    c.setAlias(tableAlias);
-                    c.setName(col);
-                    Rules.inherit(iqlToContext, expression, c);
-                    expression.setField(c);
-                    expression.setIdentity(null);
+                    // the entity's own name for it, also when the query renames it in its FETCH:
+                    // a block that returns it renamed is the caller's to follow
+                    setField(expression, tableAlias, col);
                 }
 
                 return col;

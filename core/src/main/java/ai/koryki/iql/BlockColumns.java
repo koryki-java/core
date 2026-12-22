@@ -204,7 +204,10 @@ public class BlockColumns {
                 : field;
     }
 
-    private static String name(Out out) {
+    /**
+     * The name of an output: its header, else the column it reads; null for a nameless expression.
+     */
+    public static String name(Out out) {
         if (out.getHeader() != null) {
             return out.getHeader();
         }
