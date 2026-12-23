@@ -360,8 +360,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                             field,
                                             Range.of(iqlToContext, field),
                                             "unknown header " + field.getName())
-                                    .suggesting(
-                                            Suggest.closest(field.getName(), headerNames(outs))));
+                                    .suggesting(headerSuggestions(field.getName(), outs)));
                 }
             } else {
                 Optional<ai.koryki.catalog.domain.Entity> optional =
@@ -453,10 +452,28 @@ public class SchemaValidator implements Collector<List<Violation>> {
                         .suggesting(Suggest.closest(field.getName(), words)));
     }
 
+    /**
+     * A block returns a column under its header, and under its own name only when it has none.
+     *
+     * <p>The name behind a header used to be accepted as well. {@code WITH b AS (FIND orders o
+     * FETCH o.customer_id cust) FIND b x FETCH x.customer_id} was valid then, and failed in the
+     * database.
+     */
     private static boolean match(Field column, Out o) {
-        return column.getName().equals(o.getHeader())
-                || (o.getExpression().getField() != null
-                        && column.getName().equals(o.getExpression().getField().getName()));
+        return column.getName().equals(BlockColumns.name(o));
+    }
+
+    /** The header a block gave the column that was meant, else the headers spelled alike. */
+    private static List<String> headerSuggestions(String column, List<Out> outs) {
+        List<String> renamed =
+                outs.stream()
+                        .filter(o -> o.getHeader() != null)
+                        .filter(o -> o.getExpression().getField() != null)
+                        .filter(o -> column.equals(o.getExpression().getField().getName()))
+                        .map(Out::getHeader)
+                        .distinct()
+                        .toList();
+        return renamed.isEmpty() ? Suggest.closest(column, headerNames(outs)) : renamed;
     }
 
     /**
@@ -516,20 +533,13 @@ public class SchemaValidator implements Collector<List<Violation>> {
         return scope == null ? java.util.Set.of() : scope.aliases();
     }
 
-    /**
-     * The names a field may use to reach into a block: whatever {@link #match} accepts.
-     *
-     * <p>Both spellings go in, because both resolve — the header a column was given, and the name
-     * of the field behind it when it has one.
-     */
+    /** The names a field may use to reach into a block: whatever {@link #match} accepts. */
     private static List<String> headerNames(List<Out> outs) {
         List<String> names = new ArrayList<>();
         for (Out o : outs) {
-            if (o.getHeader() != null) {
-                names.add(o.getHeader());
-            }
-            if (o.getExpression() != null && o.getExpression().getField() != null) {
-                names.add(o.getExpression().getField().getName());
+            String name = BlockColumns.name(o);
+            if (name != null) {
+                names.add(name);
             }
         }
         return names;

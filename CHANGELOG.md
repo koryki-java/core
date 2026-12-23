@@ -23,6 +23,10 @@ All notable changes to this project are documented here.
   the entity the block leads with, and the database refused the query. Only models whose names differ from
   those of the database are affected. A column without a header, of a linked entity or through several blocks,
   is now called the same in both places as well.
+- **A column of a query block is known by its header only.** The name behind a header was valid as well:
+  `WITH a AS (FIND orders o FETCH o.customer_id cust) FIND a x FETCH x.customer_id` passed the validation and
+  failed in the database. It is an unknown header now, and the message names the right one, `cust`. A column
+  without a header keeps its own name.
 - An unknown join column of a block is a violation where it is written, also in `EXISTS (a [column] b y)`. It
   pointed at the FROM of the block, and in EXISTS it was found only when the SQL was made.
 - **`count(x)` of a query block counts the rows the block returns.** It counted the key of the entity the block
