@@ -263,22 +263,26 @@ public class KQLQueryMapper {
                                 null);
 
                 if (l.isEmpty()) {
-                    throw new KorykiaiException(
-                            fromTable.getAlias()
-                                    + " "
-                                    + fromTable.getName()
-                                    + " "
-                                    + toTable.getName()
-                                    + " "
-                                    + toTable.getAlias()
-                                    + " "
-                                    + Range.of(iqlToContext, join));
+                    throw aliasError(
+                            link,
+                            "no link joins "
+                                    + f
+                                    + " and "
+                                    + t
+                                    + ": name one with VIA, or the columns both have in brackets,"
+                                    + " or write CROSS and the condition in FILTER");
                 }
 
                 join.setCrit(l.get());
             }
 
             List<Join> j = findStartLink(f, joins);
+            if (j == null) {
+                // `web_sales VIA same_item item i`: a link starts at an alias, not at an entity
+                throw aliasError(
+                        link,
+                        "unknown alias '" + f + "': no source with that alias is in scope here");
+            }
             j.add(join);
             if (join.getSource() != null) {
                 joins.put(join.getSource().getAlias(), join.getJoin());

@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A link from an unknown alias, and two sources no link joins, are reported in words and at their place.**
+  `FIND item i, sales VIA same_item store s` ended in a NullPointerException, `FIND a x, b y` in the bare names
+  of the two sources (`o orders b y 11:22-11:36`), both at line 1.
 - **Written-out columns of a join to a query block name what the block returns.** `x b y [country]` looked
   `country` up on the entity block `b` leads with, not on the block. A column of another source of the block,
   or a renamed one, was "unknown column 'country' on orders". A column both had was accepted, but the block
