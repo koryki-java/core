@@ -20,6 +20,7 @@ import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.antlr.PositionException;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
+import ai.koryki.catalog.schema.Relation;
 import ai.koryki.iql.BlockColumns;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SelectScopeCollector;
@@ -27,6 +28,7 @@ import ai.koryki.iql.logic.Normalizer;
 import ai.koryki.iql.query.*;
 import ai.koryki.iql.query.Set;
 import ai.koryki.iql.time.Time;
+import ai.koryki.iql.validate.FunctionValidator;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDate;
@@ -47,6 +49,7 @@ public class KQLQueryMapper {
     private final LinkResolver resolver;
 
     private final Map<String, Source> blockIdToSourceMap = new HashMap<>();
+    private final Map<String, Set> blockIdToSet = new HashMap<>();
 
     /**
      * Node → parse context, keyed by <em>identity</em>.
@@ -95,6 +98,7 @@ public class KQLQueryMapper {
                 block.setPlaceholder(b.PLACEHOLDER().getText());
             } else {
                 block.setSet(toSet(b.set()));
+                blockIdToSet.put(block.getId(), block.getSet());
                 blockIdToSourceMap.put(
                         block.getId(), SelectScopeCollector.getLeading(block.getSet()));
             }
@@ -274,6 +278,9 @@ public class KQLQueryMapper {
                 }
 
                 join.setCrit(l.get());
+                if (link.from == null) {
+                    checkUnwrittenLink(link, f, fromTable, toTable, l.get());
+                }
             }
 
             List<Join> j = findStartLink(f, joins);
@@ -292,6 +299,115 @@ public class KQLQueryMapper {
                 from = join.getRef();
             }
         }
+    }
+
+    /**
+     * Refuses {@code x a, b_last b} where the link that is looked up would change what the block
+     * returns.
+     *
+     * <p>A link compares columns, and one the block does not return is added to it. A block that
+     * groups then groups by it too: {@code max(day)} becomes one row for each day. Read as it is
+     * written, the block stands next to the others with its one value, so the result was wrong
+     * without an error. With the alias it starts from, or with VIA, the link is meant.
+     */
+    private void checkUnwrittenLink(
+            KQLParser.LinkContext link, String f, Source from, Source to, String crit) {
+        String t = link.source().alias.getText();
+        Relation r =
+                resolver.findRelation(Range.range(link), entityOf(from), entityOf(to), crit)
+                        .orElse(null);
+        if (r == null) {
+            return;
+        }
+        String fromBlock = nameOf(link, f);
+        String toBlock = link.source().name.getText();
+        // findRelation describes the side it is asked for first with its start columns
+        String added = addedColumns(fromBlock, r.getStartColumns());
+        String block = fromBlock;
+        if (added == null) {
+            added = addedColumns(toBlock, r.getEndColumns());
+            block = toBlock;
+        }
+        if (added != null) {
+            throw aliasError(
+                    link,
+                    "no link is written between "
+                            + f
+                            + " and "
+                            + t
+                            + ". The link "
+                            + crit
+                            + " would make the block "
+                            + block
+                            + " group by "
+                            + added
+                            + " as well, which changes its result. To use the block as it is,"
+                            + " write "
+                            + f
+                            + " CROSS "
+                            + toBlock
+                            + " "
+                            + t
+                            + " and the condition in FILTER. If the link is meant, write it: "
+                            + f
+                            + " VIA "
+                            + crit
+                            + " "
+                            + toBlock
+                            + " "
+                            + t);
+        }
+    }
+
+    /**
+     * The columns a link would add to a block and thereby change its rows, by the names of the
+     * model; null if this is no block, if it returns them, or if its rows stay the same.
+     */
+    private String addedColumns(String name, List<String> columns) {
+        Set set = blockIdToSet.get(name);
+        if (set == null) {
+            return null;
+        }
+        Select select = SelectScopeCollector.getLeadingSelect(set);
+        Source leading = select.getStart();
+        if (!resolver.isEntity(leading.getName())
+                || !(set.getOperator() != null || select.isDistinct() || aggregates(select))) {
+            return null;
+        }
+        List<String> missing =
+                columns.stream()
+                        .map(c -> resolver.getModelAttribute(leading.getName(), c).orElse(c))
+                        .filter(c -> select.getOut().stream().noneMatch(o -> reads(o, leading, c)))
+                        .toList();
+        return missing.isEmpty() ? null : String.join(", ", missing);
+    }
+
+    private static boolean aggregates(Select select) {
+        return select.getOut().stream()
+                .anyMatch(o -> FunctionValidator.containsAggregate(o.getExpression()));
+    }
+
+    private static boolean reads(Out out, Source source, String column) {
+        Field field = out.getExpression().getField();
+        return field != null
+                && source.getAlias().equals(field.getAlias())
+                && column.equals(field.getName());
+    }
+
+    /** The name written with an alias, here or in a query around this one. */
+    private static String nameOf(RuleContext link, String alias) {
+        for (RuleContext c = link.parent; c != null; c = c.parent) {
+            for (int i = 0; i < c.getChildCount(); i++) {
+                KQLParser.SourceContext s =
+                        c.getChild(i) instanceof KQLParser.LinkContext l
+                                ? l.source()
+                                : c.getChild(i) instanceof KQLParser.SourceContext x ? x : null;
+                if (s != null && s.alias != null && alias.equals(s.alias.getText())) {
+                    return s.name == null ? null : s.name.getText();
+                }
+            }
+        }
+        return null;
     }
 
     /** The entity a source stands for: a block for the one it leads with, through other blocks. */

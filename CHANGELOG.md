@@ -6,6 +6,13 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A link nobody wrote no longer regroups a query block.** `WITH b AS (FIND inventory i FETCH max(i.date_sk) d)
+  FIND inventory i, i date_dim d, b x` looked up the link from `d` to the block, which added `date_sk` to the
+  block and grouped by it: one row for each day in place of the last day, **without an error**, and another
+  result with the sources in another order. A block with an aggregate, `DISTINCT` or a set operation that would
+  have to return such a column is refused now if the link gives neither the alias it starts from nor `VIA`. The
+  message offers both meanings, `d CROSS b x` and `d VIA same_date b x`. `c sales s`, where the link is written,
+  still adds the column.
 - **A link from an unknown alias, and two sources no link joins, are reported in words and at their place.**
   `FIND item i, sales VIA same_item store s` ended in a NullPointerException, `FIND a x, b y` in the bare names
   of the two sources (`o orders b y 11:22-11:36`), both at line 1.

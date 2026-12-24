@@ -256,6 +256,12 @@ When query blocks (CTEs) are linked to other tables, required join columns must 
 The `sales` query block is linked to `customers`.
 Therefore, the join column `o.customer_id` must be added automatically to the block.
 
+Adding a column to a block that groups makes it group by that column too: `sales` is one row for each
+customer here, which is what `c sales s` asks for. So the link has to be written, with the alias it starts from
+or with `VIA`. `FIND customers c, sales s` is refused if the block has an aggregate, `DISTINCT` or a set
+operation and does not return the column itself. To compare the block as it is, write `c CROSS sales s` and the
+condition in `FILTER`.
+
 The inferred column is held to the same rule as any other: it has to be an attribute of the entity in the
 model. A model that leaves a foreign key out (the English northwind model has no `employee_id` on
 `orders`) does not expose that join, and a block that would need it is refused with

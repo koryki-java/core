@@ -23,6 +23,7 @@ import ai.koryki.antlr.RangeException;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.iql.LinkResolver;
 import java.io.IOException;
+import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +57,61 @@ public class LinkErrorTest {
                         + " FIND a y, b z FILTER y.n > z.mean FETCH y.country country",
                 "no link joins y and z: name one with VIA, or the columns both have in"
                         + " brackets, or write CROSS and the condition in FILTER");
+    }
+
+    /** Was one row for each day an order was placed, or for each customer, without an error. */
+    @Test
+    void aLinkNobodyWroteDoesNotRegroupABlock() {
+        String block = "WITH a AS (FIND orders o FETCH max(o.order_date) last_day)";
+        assertError(
+                block + " FIND customers c, a l FETCH l.last_day last_day",
+                "no link is written between c and l. The link same_customer would make the block a"
+                        + " group by customer_id as well, which changes its result. To use the"
+                        + " block as it is, write c CROSS a l and the condition in FILTER. If the"
+                        + " link is meant, write it: c VIA same_customer a l");
+        // the block may come first
+        assertThrows(
+                RangeException.class,
+                () ->
+                        violations(
+                                block
+                                        + " FIND a l, customers c"
+                                        + " FETCH c.company_name name, l.last_day last_day"));
+        assertThrows(
+                RangeException.class,
+                () ->
+                        violations(
+                                "WITH a AS (FIND orders o FETCH DISTINCT o.ship_country country)"
+                                        + " FIND customers c, a l FETCH c.company_name name"));
+    }
+
+    @Test
+    void aLinkThatIsWrittenOrChangesNothingStays() throws Exception {
+        String block = "WITH a AS (FIND orders o FETCH max(o.order_date) last_day)";
+        String fetch = " FETCH c.company_name name, l.last_day last_day";
+        assertEquals(List.of(), violations(block + " FIND customers c, c a l" + fetch));
+        assertEquals(
+                List.of(),
+                violations(block + " FIND customers c, c VIA same_customer a l" + fetch));
+        assertEquals(List.of(), violations(block + " FIND customers c, c CROSS a l" + fetch));
+        // the block returns the column of the link, or the rows it reads
+        assertEquals(
+                List.of(),
+                violations(
+                        "WITH a AS (FIND orders o"
+                                + " FETCH o.customer_id cust, max(o.order_date) last_day)"
+                                + " FIND customers c, a l"
+                                + fetch));
+        assertEquals(
+                List.of(),
+                violations(
+                        "WITH a AS (FIND orders o FETCH o.order_date last_day)"
+                                + " FIND customers c, a l"
+                                + fetch));
+    }
+
+    private static List<?> violations(String kql) {
+        return new KQLTranspiler(kql, resolver).violations();
     }
 
     private static void assertError(String kql, String message) {
