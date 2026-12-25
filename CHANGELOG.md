@@ -20,6 +20,10 @@ All notable changes to this project are documented here.
   customer of the sale, **without an error**, because that link exists from `s` too; where it does not, the
   query was refused. Also from inside another `EXISTS`, whose filter was not looked at before: an `EXISTS` in
   there with a condition ended in a NullPointerException, and an unknown column was left to the database.
+- **Counting the rows of a block reads the key, whatever the block calls its columns.** `count(x)` adds the key of the
+  block's first source to the block. Where the block returned another column under that name, there were two of one
+  name: `WITH b AS (FIND orders o, o customers c FETCH c.company_name order_id) FIND b x FETCH count_distinct(x)`
+  counted 89 names instead of 830 orders, **without an error** on DuckDB. The added column gets a name of its own now.
 - An `EXISTS` from an unknown alias says so, and one that gives its own source the alias it starts from
   (`EXISTS (o order_details o)`) is refused: the condition held for every row.
 
