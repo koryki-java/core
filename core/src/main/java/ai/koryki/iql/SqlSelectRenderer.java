@@ -765,11 +765,31 @@ public class SqlSelectRenderer {
         b.append(SqlRenderer.NL);
 
         SqlSelectRenderer s2s = subSelect(iqlToContext, exists);
-        b.append(s2s.existsSubselect(left, exists, indent));
+        b.append(s2s.existsSubselect(startOf(exists, left), exists, indent));
 
         b.append(indent(indent) + ")");
 
         return b.toString();
+    }
+
+    /**
+     * The source an EXISTS starts from: the one it names, which need not be the leading one.
+     *
+     * <p>Looked up here, in the enclosing scope, and not in the one of the EXISTS: that may bind
+     * the same alias again for a source of its own. Joining to the leading source instead is wrong
+     * in silence wherever the link happens to exist between the two as well — {@code FIND
+     * order_details od, od orders o FILTER EXISTS (o ...)} asked about the order line.
+     */
+    private Source startOf(Exists exists, Source leading) {
+        if (exists.getParent() == null) {
+            return leading;
+        }
+        Source start = visibilityContext.getSource(exists.getParent());
+        if (start == null) {
+            throw new KorykiaiException(
+                    "unknown source alias '" + exists.getParent() + "' in EXISTS");
+        }
+        return start;
     }
 
     protected SqlSelectRenderer subSelect(Map<Object, RuleContext> iqlToContext, Object child) {
