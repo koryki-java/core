@@ -517,8 +517,25 @@ public class KQLQueryMapper {
         e.setParent(parentAlias);
 
         Source fromTable = aliasToTable.get(parentAlias);
+        if (fromTable == null) {
+            throw new RangeException(
+                    Range.range(first),
+                    "unknown alias '"
+                            + parentAlias
+                            + "': no source with that alias is in scope here");
+        }
 
         Source toTable = toTable(first.source());
+        if (parentAlias.equals(toTable.getAlias())) {
+            // Inside the EXISTS the name means the inner source: it would be joined to itself, and
+            // the condition would hold for every row.
+            throw new RangeException(
+                    Range.range(first),
+                    "EXISTS starts from '"
+                            + parentAlias
+                            + "' and gives its own source the same name: use another alias for "
+                            + toTable.getName());
+        }
 
         ParsedJoin parsed = parseJoin(first.join());
         e.setCrit(parsed.crit());
@@ -557,8 +574,11 @@ public class KQLQueryMapper {
         iterateLinks(exists.link(), from, aToT, joins);
 
         if (exists.filterClause() != null) {
+            // An EXISTS in here may start from a source outside as well as from one of its own.
+            Map<String, Source> scope = new HashMap<>(aliasToTable);
+            scope.putAll(aToT);
             LogicalExpression node =
-                    toLogicalNode(aToT, exists.filterClause().logical_expression());
+                    toLogicalNode(scope, exists.filterClause().logical_expression());
             node = Normalizer.normalize(node);
             e.setFilter(node);
         }

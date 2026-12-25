@@ -6,6 +6,23 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **A `FIND` used as a value needs one column.** `FILTER i.date_sk IN (FIND last l)`, without FETCH, was written
+  as `IN (SELECT 1 ...)`: it compared with the number 1 and returned nothing or wrong rows, **without an error**.
+  It is refused now, and the message says what to add. More than one column is refused too; so far only the
+  database did.
+- **A name stands once in a `FETCH`.** `FETCH i.category a, i.brand a` was accepted: the result had two columns
+  and one heading, and from a query block `x.a` returned the category under the heading of the brand, **without
+  an error** on DuckDB. It is refused now, in a block also when one of the two names is the column's own
+  (`FETCH i.brand, i.category brand`). The same names in every branch of a `UNION` stay valid, and so do two
+  columns without a header in the final `FETCH`.
+- **An `EXISTS` starts from the source it names.** It was always joined to the first source of FIND. `FIND
+  store_sales s, s date_dim d FILTER EXISTS (d VIA same_first_sales_date customer x)` therefore compared the
+  customer of the sale, **without an error**, because that link exists from `s` too; where it does not, the
+  query was refused. Also from inside another `EXISTS`, whose filter was not looked at before: an `EXISTS` in
+  there with a condition ended in a NullPointerException, and an unknown column was left to the database.
+- An `EXISTS` from an unknown alias says so, and one that gives its own source the alias it starts from
+  (`EXISTS (o order_details o)`) is refused: the condition held for every row.
+
 - **A link nobody wrote no longer regroups a query block.** `WITH b AS (FIND inventory i FETCH max(i.date_sk) d)
   FIND inventory i, i date_dim d, b x` looked up the link from `d` to the block, which added `date_sk` to the
   block and grouped by it: one row for each day in place of the last day, **without an error**, and another

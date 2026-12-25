@@ -280,8 +280,9 @@ public class Walker {
                         exists,
                         () ->
                                 walk(exists.getStart(), visitor)
-                                        && exists.getJoin().stream()
-                                                .allMatch(j -> walk(j, visitor)),
+                                        && exists.getJoin().stream().allMatch(j -> walk(j, visitor))
+                                        && walk(exists.getFilter(), visitor)
+                                        && walk(exists.getHaving(), visitor),
                         visitor::leave);
     }
 
