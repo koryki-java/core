@@ -326,8 +326,11 @@ public class IdentityRule {
                     }
                     return h;
                 } else {
-                    enrichBlocksource(blockSource, column);
-                    return column;
+                    String name = enrichBlocksource(source.getName(), blockSource, column);
+                    if (expression.getField() != null) {
+                        expression.getField().setName(name);
+                    }
+                    return name;
                 }
             } else {
 
@@ -374,7 +377,13 @@ public class IdentityRule {
             }
         }
 
-        private void enrichBlocksource(Source blockSource, String fieldName) {
+        /**
+         * Adds the key column to the block, unless it returns it already.
+         *
+         * @return the name the block returns it under: a numbered one where another column of the
+         *     block has the name of the key, or the count would read that column
+         */
+        private String enrichBlocksource(String block, Source blockSource, String fieldName) {
 
             if (blockSource.getOut().stream()
                     .noneMatch(
@@ -392,11 +401,19 @@ public class IdentityRule {
                 expression.setField(field);
                 Out bout = new Out();
                 bout.setExpression(expression);
+                Optional<String> free =
+                        blockColumns.freeName(
+                                block,
+                                fieldName,
+                                blockColumns.sqlName(blockSource.getName(), fieldName));
+                free.ifPresent(bout::setHeader);
                 // The projection exists so the outer access sees the column: its origin is the
                 // block source it is placed on.
                 Rules.inherit(iqlToContext, blockSource, bout, expression, field);
                 blockSource.getOut().add(bout);
+                return free.orElse(fieldName);
             }
+            return fieldName;
         }
     }
 }
