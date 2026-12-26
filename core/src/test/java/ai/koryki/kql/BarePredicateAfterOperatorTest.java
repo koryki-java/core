@@ -62,7 +62,9 @@ class BarePredicateAfterOperatorTest {
     /** The reported case: the bare predicate stands after the comparison. */
     @Test
     void predicateAfterAComparisonSurvives() {
-        String sql = sql("FIND products p FILTER p.unit_price > 10 AND p.discontinued");
+        String sql =
+                sql(
+                        "FIND products p FILTER p.unit_price > 10 AND p.discontinued FETCH p.product_id");
         assertTrue(sql.contains("p.unit_price > 10"), sql);
         assertTrue(
                 sql.contains("p.discontinued <> 0"),
@@ -75,8 +77,14 @@ class BarePredicateAfterOperatorTest {
      */
     @Test
     void theSameConditionInTheOtherOrderIsIdentical() {
-        String forward = where(sql("FIND products p FILTER p.unit_price > 10 AND p.discontinued"));
-        String reversed = where(sql("FIND products p FILTER p.discontinued AND p.unit_price > 10"));
+        String forward =
+                where(
+                        sql(
+                                "FIND products p FILTER p.unit_price > 10 AND p.discontinued FETCH p.product_id"));
+        String reversed =
+                where(
+                        sql(
+                                "FIND products p FILTER p.discontinued AND p.unit_price > 10 FETCH p.product_id"));
 
         assertTrue(
                 forward.contains("p.unit_price > 10") && forward.contains("p.discontinued <> 0"),
@@ -91,7 +99,7 @@ class BarePredicateAfterOperatorTest {
     void theMiddlePredicateOfAChainSurvives() {
         String sql =
                 sql(
-                        "FIND products p FILTER p.unit_price > 10 AND p.discontinued AND p.units_in_stock > 5");
+                        "FIND products p FILTER p.unit_price > 10 AND p.discontinued AND p.units_in_stock > 5 FETCH p.product_id");
         assertTrue(sql.contains("p.unit_price > 10"), sql);
         assertTrue(
                 sql.contains("p.discontinued <> 0"),
@@ -105,7 +113,9 @@ class BarePredicateAfterOperatorTest {
      */
     @Test
     void parenthesesAroundThePredicateAlsoSurvive() {
-        String sql = sql("FIND products p FILTER p.unit_price > 10 AND (p.discontinued)");
+        String sql =
+                sql(
+                        "FIND products p FILTER p.unit_price > 10 AND (p.discontinued) FETCH p.product_id");
         assertTrue(sql.contains("p.unit_price > 10"), sql);
         assertTrue(
                 sql.contains("p.discontinued <> 0"),
@@ -116,7 +126,9 @@ class BarePredicateAfterOperatorTest {
     @Test
     void betweenKeepsItsPair() {
         assertTrue(
-                where(sql("FIND products p FILTER p.unit_price BETWEEN 5 AND 10"))
+                where(
+                                sql(
+                                        "FIND products p FILTER p.unit_price BETWEEN 5 AND 10 FETCH p.product_id"))
                         .contains("BETWEEN 5 AND 10"));
     }
 
@@ -127,7 +139,9 @@ class BarePredicateAfterOperatorTest {
      */
     @Test
     void betweenFollowedByAPredicateKeepsBoth() {
-        String sql = sql("FIND products p FILTER p.unit_price BETWEEN 5 AND 10 AND p.discontinued");
+        String sql =
+                sql(
+                        "FIND products p FILTER p.unit_price BETWEEN 5 AND 10 AND p.discontinued FETCH p.product_id");
         assertTrue(sql.contains("BETWEEN 5 AND 10"), sql);
         assertTrue(
                 sql.contains("p.discontinued <> 0"),
@@ -143,9 +157,14 @@ class BarePredicateAfterOperatorTest {
     @Test
     void aCompoundBoundNeedsNoParentheses() {
         assertTrue(
-                where(sql("FIND products p FILTER p.unit_price BETWEEN 1 + 2 AND 5"))
+                where(
+                                sql(
+                                        "FIND products p FILTER p.unit_price BETWEEN 1 + 2 AND 5 FETCH p.product_id"))
                         .contains("BETWEEN 1 + 2 AND 5"),
-                () -> where(sql("FIND products p FILTER p.unit_price BETWEEN 1 + 2 AND 5")));
+                () ->
+                        where(
+                                sql(
+                                        "FIND products p FILTER p.unit_price BETWEEN 1 + 2 AND 5 FETCH p.product_id")));
     }
 
     /**
@@ -156,7 +175,8 @@ class BarePredicateAfterOperatorTest {
     @Test
     void aNonBooleanPredicateIsNowReported() {
         List<Violation> violations =
-                transpiler("FIND products p FILTER p.unit_price > 10 AND p.product_name")
+                transpiler(
+                                "FIND products p FILTER p.unit_price > 10 AND p.product_name FETCH p.product_id")
                         .violations();
 
         assertFalse(violations.isEmpty(), "the non-boolean expression is not reported");
@@ -175,7 +195,9 @@ class BarePredicateAfterOperatorTest {
         RuntimeException e =
                 org.junit.jupiter.api.Assertions.assertThrows(
                         RuntimeException.class,
-                        () -> sql("FIND products p FILTER p.unit_price BETWEEN 5"));
+                        () ->
+                                sql(
+                                        "FIND products p FILTER p.unit_price BETWEEN 5 FETCH p.product_id"));
         assertFalse(
                 e.getMessage() != null && e.getMessage().contains("template"),
                 () -> "should fail at the parser, not in the renderer: " + e.getMessage());
@@ -190,9 +212,9 @@ class BarePredicateAfterOperatorTest {
     void theSameQueryThroughIqlProducesIdenticalSql() {
         for (String kql :
                 List.of(
-                        "FIND products p FILTER p.unit_price > 10 AND p.discontinued",
-                        "FIND products p FILTER p.unit_price BETWEEN 5 AND 10",
-                        "FIND products p FILTER p.unit_price BETWEEN 5 AND 10 AND p.discontinued")) {
+                        "FIND products p FILTER p.unit_price > 10 AND p.discontinued FETCH p.product_id",
+                        "FIND products p FILTER p.unit_price BETWEEN 5 AND 10 FETCH p.product_id",
+                        "FIND products p FILTER p.unit_price BETWEEN 5 AND 10 AND p.discontinued FETCH p.product_id")) {
 
             KQLTranspiler kqlTranspiler = transpiler(kql);
             String viaKql = kqlTranspiler.getSql(renderer());

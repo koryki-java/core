@@ -107,6 +107,7 @@ So never use `AND` or `OR` to guard against an error. In
 
     FIND order_details od
     FILTER NOT od.quantity = 0 AND od.unit_price / od.quantity > 5
+    FETCH od.order_id
 
 the division is not protected by the left operand and may still be evaluated. Use `case`,
 which tests its conditions in order and stops at the first match. Because `case` yields a
@@ -114,6 +115,7 @@ value rather than a predicate, the guard moves inside it and the comparison wrap
 
     FIND order_details od
     FILTER case(od.quantity = 0, 0, od.unit_price / od.quantity) > 5
+    FETCH od.order_id
 
 ## AND
 

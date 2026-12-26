@@ -71,6 +71,7 @@ Nicht optionale Verknüpfungen sind INNER JOINs. Das verknüpfte Element muss ex
 Optionale Verknüpfungen sind OUTER JOINs. Das verknüpfte Element muss nicht existieren. Das `+` Zeichen an einem Ende der Verknüpfung platzieren.
 
     FIND mitarbeiter m, m VIA berichtet_an + mitarbeiter boss
+    FETCH m.nachname mitarbeiter, boss.nachname chef
 
 ### FILTER-Abschnitt
 

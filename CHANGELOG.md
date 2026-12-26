@@ -22,6 +22,8 @@ All notable changes to this project are documented here.
   as `IN (SELECT 1 ...)`: it compared with the number 1 and returned nothing or wrong rows, **without an error**.
   It is refused now, and the message says what to add. More than one column is refused too; so far only the
   database did.
+- **A query needs a `FETCH`.** Without one, the last `FIND` was written as `SELECT 1` and answered with a 1 for each row,
+  **without an error**. It is refused now, and the message says what to add. A query block and an `EXISTS` still need none.
 - **A name stands once in a `FETCH`.** `FETCH i.category a, i.brand a` was accepted: the result had two columns
   and one heading, and from a query block `x.a` returned the category under the heading of the brand, **without
   an error** on DuckDB. It is refused now, in a block also when one of the two names is the column's own

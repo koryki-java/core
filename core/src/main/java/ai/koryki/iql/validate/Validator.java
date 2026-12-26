@@ -118,6 +118,7 @@ public class Validator {
             violations.addAll(Walker.apply(bean, new SetOperationValidator(iqlToContext)));
             violations.addAll(Walker.apply(bean, new SubqueryColumnValidator(iqlToContext)));
             violations.addAll(Walker.apply(bean, new ExistsGroupValidator(iqlToContext)));
+            violations.addAll(Walker.apply(bean, new ResultColumnValidator(iqlToContext)));
             violations.addAll(Walker.apply(bean, new HeaderValidator(iqlToContext)));
 
             // The dialect last: what it cannot express is only interesting once the query itself
