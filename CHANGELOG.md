@@ -4,8 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-26
+
+### Added
+
+- **Northwind's worked examples ship with its prompts**, as `ai/koryki/prompts/northwind/en/examples.md` in
+  `koryki-northwind`, beside `prompt.md` and `schema.md`. A test validates every query in them. English only.
+- Short Northwind texts for a chat that works in steps (`steps/overview.md`, `steps/instructions.md` and
+  `steps/samples.md`), small enough for the first prompt of a local model.
+
 ### Fixed
 
+- **An alias bound only inside `EXISTS` and used in `FETCH` is a violation, not a crash.** The validation ended in
+  a NullPointerException, also for any other alias `FETCH` could not resolve. The message says that the alias is
+  not visible outside `EXISTS` and is to be linked in `FIND`, or names the alias that was probably meant.
 - **A `FIND` used as a value needs one column.** `FILTER i.date_sk IN (FIND last l)`, without FETCH, was written
   as `IN (SELECT 1 ...)`: it compared with the number 1 and returned nothing or wrong rows, **without an error**.
   It is refused now, and the message says what to add. More than one column is refused too; so far only the
