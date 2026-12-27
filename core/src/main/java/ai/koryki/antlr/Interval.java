@@ -30,7 +30,7 @@ public class Interval {
 
     private int start;
     private int stop;
-    private String msg;
+    private Message msg;
     private int line;
     private int col;
     private List<String> expected = List.of();
@@ -43,7 +43,7 @@ public class Interval {
         }
         this.start = start;
         this.stop = stop;
-        this.msg = msg;
+        this.msg = Message.plain(msg);
     }
 
     /**
@@ -67,6 +67,19 @@ public class Interval {
         this.col = col;
         this.expected = List.copyOf(expected);
         this.didYouMean = List.copyOf(didYouMean);
+    }
+
+    /** The same with a text that can be read in several languages. */
+    public Interval(
+            int start,
+            int stop,
+            Message text,
+            int line,
+            int col,
+            List<String> expected,
+            List<String> didYouMean) {
+        this(start, stop, text.toString(), line, col, expected, didYouMean);
+        this.msg = text;
     }
 
     public boolean contains(int i) {
@@ -100,6 +113,11 @@ public class Interval {
     }
 
     public String getMsg() {
+        return msg.toString();
+    }
+
+    /** The message, to be read in a language. */
+    public Message getText() {
         return msg;
     }
 

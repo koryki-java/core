@@ -17,6 +17,7 @@
 
 package ai.koryki.iql.typing;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.catalog.MemberNames;
 import ai.koryki.catalog.types.TypeDescriptor;
@@ -126,14 +127,10 @@ public final class UnnestElements {
                                     IdentityUseValidator.IDENTITY,
                                     expression,
                                     Range.of(iqlToContext, expression),
-                                    "'"
-                                            + expression.getIdentity()
-                                            + "' is a list made into rows and has no key to count:"
-                                            + " count one of its fields, as in count("
-                                            + expression.getIdentity()
-                                            + "."
-                                            + example(named)
-                                            + ")"));
+                                    Message.of(
+                                            "unnest.no-key",
+                                            expression.getIdentity(),
+                                            example(named))));
                 }
             }
             return true;
@@ -153,8 +150,7 @@ public final class UnnestElements {
                                     "source",
                                     source,
                                     Range.of(iqlToContext, source),
-                                    "unnest needs a list, and this JSON is not declared as one:"
-                                            + " the catalog says where the array is, as in .a.b[]"));
+                                    Message.of("unnest.not-declared")));
                 }
             }
             return true;

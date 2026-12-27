@@ -17,6 +17,7 @@
 package ai.koryki.iql.rules;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
 import ai.koryki.catalog.schema.Relation;
@@ -142,11 +143,7 @@ public class InferJoinColumnsToBlockRule {
 
         if (r.getCondition() != null
                 && (!resolver.isEntity(start.getName()) || !resolver.isEntity(end.getName()))) {
-            throw new KorykiaiException(
-                    "relation "
-                            + r.getName()
-                            + " has a condition and joins a block: only entities can be joined"
-                            + " that way");
+            throw new KorykiaiException(Message.of("relation.condition", r.getName()));
         }
         enhance(block, start, startEntity, r.getStartColumns());
         enhance(block, end, endEntity, r.getEndColumns());
@@ -188,14 +185,12 @@ public class InferJoinColumnsToBlockRule {
             // Adding the column to every block in between would change what they group by.
             throw new RangeException(
                     Range.of(iqlToContext, source),
-                    "block '"
-                            + id
-                            + "' does not return "
-                            + String.join(
-                                    ", ", missing.stream().map(c -> modelName(entity, c)).toList())
-                            + " of "
-                            + entity
-                            + ", which the join compares: add it to the FETCH of the block");
+                    Message.of(
+                            "join.block-column",
+                            id,
+                            String.join(
+                                    ", ", missing.stream().map(c -> modelName(entity, c)).toList()),
+                            entity));
         }
         enhanceReferencedBlock(block, id, leading, missing);
     }

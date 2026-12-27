@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
@@ -105,13 +106,7 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
                 join.isOptional()
                         || deque.stream().anyMatch(o -> o instanceof Join j && j.isOptional());
         if (outer) {
-            report(
-                    source,
-                    support.name()
-                            + " cannot filter the rows of an outer unnest ("
-                            + source.getAlias()
-                            + "): its outer join takes no condition. Filter after the join, or use"
-                            + " an inner join");
+            report(source, Message.of("unnest.outer", support.name(), source.getAlias()));
         }
         return true;
     }
@@ -126,12 +121,7 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
         }
         Source source = scopes.peek().getSource(field.getAlias());
         if (source != null && source.getCall() != null) {
-            report(
-                    field,
-                    support.name()
-                            + " has no position for the elements of a collection in a lateral join:"
-                            + " 'ordinal' is not available on "
-                            + field.getAlias());
+            report(field, Message.of("unnest.position", support.name(), field.getAlias()));
         }
         return true;
     }
@@ -162,14 +152,13 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
             if (!support.selectable().contains(type.getTypeFamily())) {
                 report(
                         expression,
-                        support.name()
-                                + " cannot select from "
-                                + type.portable()
-                                + " with a selector"
-                                + (support.selectable()
-                                                .equals(java.util.Set.of(CoreTypeFamily.JSON))
-                                        ? ": only JSON is a nested value here"
-                                        : ""));
+                        Message.of(
+                                "selector.unsupported",
+                                support.name(),
+                                type.portable(),
+                                (support.selectable().equals(java.util.Set.of(CoreTypeFamily.JSON))
+                                        ? Message.of("selector.only-json")
+                                        : "")));
                 return;
             }
             if (CoreTypeFamily.JSON.equals(type.getTypeFamily())
@@ -178,9 +167,10 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
                     && step.getIndex() < 0) {
                 report(
                         expression,
-                        support.name()
-                                + " has no position from the end in JSON: "
-                                + ai.koryki.iql.IQLSerializer.selector(step));
+                        Message.of(
+                                "json.from-end",
+                                support.name(),
+                                ai.koryki.iql.IQLSerializer.selector(step)));
                 return;
             }
             try {
@@ -195,7 +185,7 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
     public boolean visit(Deque<Object> deque, Function function) {
         if (("min".equals(function.getFunc()) || "max".equals(function.getFunc()))
                 && function.getArguments().size() == 1) {
-            operand(function.getArguments().get(0), function.getFunc() + " of");
+            operand(function.getArguments().get(0), Message.of("compare.of", function.getFunc()));
         }
         if (support.lambdaOverJsonList()
                 || function.getArguments().isEmpty()
@@ -214,14 +204,7 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
                     && CoreTypeFamily.JSON.equals(base.getTypeFamily())
                     && result != null
                     && CoreTypeFamily.ARRAY.equals(result.getTypeFamily())) {
-                report(
-                        list,
-                        function.getFunc()
-                                + " cannot be applied to a JSON array on "
-                                + support.name()
-                                + ": the list is built inside a derived table, where "
-                                + support.name()
-                                + " returns nothing. The list functions without a lambda work.");
+                report(list, Message.of("json.lambda", function.getFunc(), support.name()));
             }
         } catch (RuntimeException unresolved) {
             // not typed: whoever reports that has the position
@@ -234,13 +217,13 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
 
     @Override
     public boolean visit(Deque<Object> deque, ai.koryki.iql.query.Group group) {
-        operand(group.getExpression(), "group by");
+        operand(group.getExpression(), Message.of("compare.group"));
         return true;
     }
 
     @Override
     public boolean visit(Deque<Object> deque, ai.koryki.iql.query.Order order) {
-        operand(order.getExpression(), "order by");
+        operand(order.getExpression(), Message.of("compare.order"));
         return true;
     }
 
@@ -250,13 +233,13 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
         if (comparison.getOp() == null || !COMPARISONS.contains(comparison.getOp())) {
             return true;
         }
-        operand(comparison.getLeft(), "compare");
-        comparison.getRight().forEach(e -> operand(e, "compare"));
+        operand(comparison.getLeft(), Message.of("compare.compare"));
+        comparison.getRight().forEach(e -> operand(e, Message.of("compare.compare")));
         return true;
     }
 
     /** A value an engine may refuse to compare: a collection, on an engine that cannot. */
-    private void operand(Expression expression, String what) {
+    private void operand(Expression expression, Message what) {
         ExpressionTypeResolver types = types();
         if (types == null || expression == null) {
             return;
@@ -273,18 +256,16 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
                 && !support.comparable().contains(family)) {
             report(
                     expression,
-                    support.name()
-                            + " cannot "
-                            + what
-                            + " "
-                            + type.portable()
-                            + ": a "
-                            + family.name().toLowerCase(java.util.Locale.ROOT)
-                            + " is not a value it compares");
+                    Message.of(
+                            "compare.not",
+                            support.name(),
+                            what,
+                            type.portable(),
+                            family.name().toLowerCase(java.util.Locale.ROOT)));
         }
     }
 
-    private void report(Object node, String message) {
+    private void report(Object node, Message message) {
         violations.add(
                 new Violation(Violation.UNSUPPORTED, node, Range.of(iqlToContext, node), message));
     }

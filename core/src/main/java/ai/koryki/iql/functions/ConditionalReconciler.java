@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.functions;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.EncodingLattice;
@@ -106,10 +107,17 @@ public final class ConditionalReconciler {
         }
 
         private final Kind kind;
+        private final Message text;
 
-        public ReconcileException(Kind kind, String message) {
-            super(message);
+        public ReconcileException(Kind kind, Message message) {
+            super(message.toString());
+            this.text = message;
             this.kind = kind;
+        }
+
+        /** The message, to be read in a language. */
+        public Message getText() {
+            return text;
         }
 
         public Kind getKind() {
@@ -151,10 +159,7 @@ public final class ConditionalReconciler {
                 if (!b.portable().equals(typed.get(0).portable())) {
                     throw new ReconcileException(
                             ReconcileException.Kind.FAMILY_GROUP,
-                            "cannot bring these values to a common type — different structures: "
-                                    + typed.get(0).portable()
-                                    + " and "
-                                    + b.portable());
+                            Message.of("types.structures", typed.get(0).portable(), b.portable()));
                 }
             }
             return new Result(typed.get(0), passthrough(branches.size()));
@@ -178,11 +183,8 @@ public final class ConditionalReconciler {
             if (!sameGroup(targetFamily, b.getTypeFamily())) {
                 throw new ReconcileException(
                         ReconcileException.Kind.FAMILY_GROUP,
-                        "cannot bring these values to a common type — different "
-                                + "family-groups: "
-                                + targetFamily.name()
-                                + " and "
-                                + b.getTypeFamily().name());
+                        Message.of(
+                                "types.families", targetFamily.name(), b.getTypeFamily().name()));
             }
             targetFamily = widen(targetFamily, b.getTypeFamily());
         }
@@ -228,8 +230,7 @@ public final class ConditionalReconciler {
         }
         if (candidates.isEmpty()) {
             throw new ReconcileException(
-                    ReconcileException.Kind.ENCODING,
-                    "no lossless common encoding for these values " + encodings);
+                    ReconcileException.Kind.ENCODING, Message.of("types.encodings", encodings));
         }
         TypeEncoding best = null;
         int bestCost = Integer.MAX_VALUE;

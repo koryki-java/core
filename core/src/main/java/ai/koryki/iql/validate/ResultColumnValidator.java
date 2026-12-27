@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.SqlQueryRenderer;
@@ -61,12 +62,12 @@ public class ResultColumnValidator implements Visitor, Collector<List<Violation>
                         CATEGORY,
                         select,
                         Range.of(iqlToContext, select),
-                        "the query returns no columns: add FETCH "
-                                + (alias == null ? "" : alias + ".")
-                                + "<column> after its last FIND"
-                                + (query.getSet().getOperator() == null
+                        Message.of(
+                                "columns.none",
+                                (alias == null ? "" : alias + "."),
+                                (query.getSet().getOperator() == null
                                         ? ""
-                                        : ", with the same columns in every branch")));
+                                        : Message.of("columns.every-branch")))));
         return true;
     }
 

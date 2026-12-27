@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.Visitor;
@@ -61,11 +62,7 @@ public class DurationValidator implements Visitor, Collector<List<Violation>> {
                             "duration",
                             expression,
                             Range.of(iqlToContext, expression),
-                            "duration '"
-                                    + duration
-                                    + "' must list components largest-unit-first — write '"
-                                    + canonical
-                                    + "'"));
+                            Message.of("duration.order", duration, canonical)));
         }
         return true;
     }

@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -172,16 +173,15 @@ public final class Suggest {
      * for a message that has already been through {@code suggesting}.
      */
     public static String hint(List<String> names) {
+        return text(names).toString();
+    }
+
+    /** The same, to be read in a language. */
+    public static Message text(List<String> names) {
         if (names == null || names.isEmpty()) {
-            return "";
+            return Message.plain("");
         }
-        StringBuilder b = new StringBuilder(" — did you mean ");
-        for (int i = 0; i < names.size(); i++) {
-            if (i > 0) {
-                b.append(i == names.size() - 1 ? " or " : ", ");
-            }
-            b.append('\'').append(names.get(i)).append('\'');
-        }
-        return b.append('?').toString();
+        return Message.of(
+                "did-you-mean", Message.or(names.stream().map(n -> "'" + n + "'").toList()));
     }
 }

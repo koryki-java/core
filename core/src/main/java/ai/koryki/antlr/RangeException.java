@@ -52,6 +52,18 @@ public class RangeException extends KorykiaiException {
         this.range = range;
     }
 
+    public RangeException(Range range, Message text) {
+
+        super(text);
+        this.range = range;
+    }
+
+    public RangeException(Range range, Message text, Throwable cause) {
+
+        super(text, cause);
+        this.range = range;
+    }
+
     public Range getRange() {
         return range;
     }

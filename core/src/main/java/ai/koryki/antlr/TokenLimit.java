@@ -53,7 +53,7 @@ public final class TokenLimit implements TokenSource {
                 new Interval(
                         t.getStartIndex(),
                         Math.max(t.getStartIndex(), t.getStopIndex()),
-                        "the query is too long: more than " + max + " tokens",
+                        Message.of("syntax.too-many-words", max),
                         t.getLine(),
                         t.getCharPositionInLine() + 1,
                         List.of(),

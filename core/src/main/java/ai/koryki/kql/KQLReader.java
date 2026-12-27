@@ -23,6 +23,7 @@ import ai.koryki.antlr.FriendlyErrorStrategy;
 import ai.koryki.antlr.Interval;
 import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.antlr.LimitExceededException;
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.MsgErrorListener;
 import ai.koryki.antlr.TokenLimit;
 import java.io.*;
@@ -38,16 +39,16 @@ import org.antlr.v4.runtime.CommonTokenStream;
 public class KQLReader extends AbstractReader<KQLLexer, KQLParser, KQLParser.QueryContext> {
 
     /** What a writer calls the grammar's tokens that have no fixed spelling. */
-    private static final Map<String, String> NAMES =
+    private static final Map<String, Message> NAMES =
             Map.of(
-                    "SELECTOR_INT", "@index",
-                    "SELECTOR_ID", "@name",
-                    "SELECTOR_NAME", "@'name'",
-                    "DATE_STRING", "a date",
-                    "TIME_STRING", "a time",
-                    "TIMESTAMP_STRING", "a timestamp",
-                    "DURATION", "a duration",
-                    "PLACEHOLDER", "a #placeholder");
+                    "SELECTOR_INT", Message.plain("@index"),
+                    "SELECTOR_ID", Message.plain("@name"),
+                    "SELECTOR_NAME", Message.plain("@'name'"),
+                    "DATE_STRING", Message.of("token.date"),
+                    "TIME_STRING", Message.of("token.time"),
+                    "TIMESTAMP_STRING", Message.of("token.timestamp"),
+                    "DURATION", Message.of("token.duration"),
+                    "PLACEHOLDER", Message.of("token.placeholder"));
 
     private KQLLexer lexer;
     private KQLParser parser;

@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.Visitor;
@@ -77,10 +78,7 @@ public class PlaceholderValidator implements Visitor, Collector<List<Violation>>
                             PLACEHOLDER,
                             expression,
                             Range.of(iqlToContext, expression),
-                            "placeholder '"
-                                    + expression.getPlaceholder()
-                                    + "' is not bound — supply a value"
-                                    + " for it before the query is rendered"));
+                            Message.of("placeholder.value", expression.getPlaceholder())));
         }
         return true;
     }
@@ -93,11 +91,8 @@ public class PlaceholderValidator implements Visitor, Collector<List<Violation>>
                             PLACEHOLDER,
                             block,
                             Range.of(iqlToContext, block),
-                            "block '"
-                                    + block.getId()
-                                    + "' is bound to placeholder '"
-                                    + block.getPlaceholder()
-                                    + "' — supply the sub-query for it before the query is rendered"));
+                            Message.of(
+                                    "placeholder.block", block.getId(), block.getPlaceholder())));
         }
         return true;
     }

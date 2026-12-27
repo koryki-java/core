@@ -35,6 +35,18 @@ public class PanicException extends KorykiaiException {
         return panic.stream().map(v -> v.toString()).collect(Collectors.joining(Text.NL));
     }
 
+    @Override
+    public Message getText() {
+        List<Object> lines = new java.util.ArrayList<>();
+        for (Interval i : panic) {
+            if (!lines.isEmpty()) {
+                lines.add(Text.NL);
+            }
+            lines.add(i.getText());
+        }
+        return Message.join(lines.toArray());
+    }
+
     public List<Interval> getPanic() {
         return panic;
     }

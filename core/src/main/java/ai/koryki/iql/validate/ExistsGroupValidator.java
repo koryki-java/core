@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.SqlQueryRenderer;
@@ -68,10 +69,7 @@ public class ExistsGroupValidator implements Visitor, Collector<List<Violation>>
                                     CATEGORY,
                                     exists,
                                     Range.of(iqlToContext, exists),
-                                    "a figure cannot be grouped by EXISTS: fetch it under a name in"
-                                            + " a query of WITH, one row for each "
-                                            + exists.getParent()
-                                            + ", and group by that name in the next one"));
+                                    Message.of("exists.group", exists.getParent())));
                 }
                 return true;
             }

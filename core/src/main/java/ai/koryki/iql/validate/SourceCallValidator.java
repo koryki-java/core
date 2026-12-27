@@ -17,6 +17,7 @@
 
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.Visitor;
@@ -75,19 +76,12 @@ public class SourceCallValidator implements Visitor, Collector<List<Violation>> 
                 && join.getKind() != JoinKind.CROSS
                 && join.getCrit() == null
                 && join.getColumns() == null) {
-            report(
-                    source,
-                    "a join to '" + source.getName() + "' names no criterion and no columns");
+            report(source, Message.of("join.no-criterion", source.getName()));
         }
         if (source != null
                 && join.getKind() == JoinKind.CROSS
                 && (join.getCrit() != null || join.getColumns() != null)) {
-            report(
-                    source,
-                    "a CROSS join to '"
-                            + source.getName()
-                            + "' has no condition: it takes no VIA"
-                            + " and no columns");
+            report(source, Message.of("join.cross", source.getName()));
         }
         return true;
     }
@@ -101,56 +95,37 @@ public class SourceCallValidator implements Visitor, Collector<List<Violation>> 
         Object parent = deque.peek();
 
         if (!UNNEST.equals(call.getFunc())) {
-            report(
-                    source,
-                    "'"
-                            + call.getFunc()
-                            + "' cannot be a source: only unnest(list) makes a list into rows");
+            report(source, Message.of("unnest.only", call.getFunc()));
             return true;
         }
         if (call.getWindow() != null) {
-            report(source, "unnest takes no window");
+            report(source, Message.of("unnest.window"));
         }
         if (call.getArguments().size() != 1) {
-            report(
-                    source,
-                    "unnest takes one list, as in unnest(o.items); it was given "
-                            + call.getArguments().size());
+            report(source, Message.of("unnest.one-list", call.getArguments().size()));
         } else {
             Expression argument = call.getArguments().get(0);
             if (argument.getLambda() != null) {
-                report(source, "unnest takes a list, not a lambda");
+                report(source, Message.of("unnest.lambda"));
             } else if (argument.getLogical() != null) {
-                report(source, "unnest takes a list, not a condition");
+                report(source, Message.of("unnest.condition"));
             } else if (argument.getIdentity() != null) {
-                report(
-                        source,
-                        "unnest takes a list, not the alias '"
-                                + argument.getIdentity()
-                                + "': name the column that holds it, as in unnest("
-                                + argument.getIdentity()
-                                + ".items)");
+                report(source, Message.of("unnest.alias", argument.getIdentity()));
             }
         }
 
         if (parent instanceof Select) {
-            report(
-                    source,
-                    "unnest makes the list of a source before it into rows: write it after that"
-                            + " source, as in FIND orders o, o unnest(o.items) i");
+            report(source, Message.of("unnest.before"));
         } else if (parent instanceof Exists) {
-            report(source, "unnest cannot start an EXISTS");
+            report(source, Message.of("unnest.exists"));
         } else if (parent instanceof Join join
                 && (join.getCrit() != null || join.getColumns() != null)) {
-            report(
-                    source,
-                    "a list made into rows is joined to the source it comes from: it takes no VIA"
-                            + " and no columns");
+            report(source, Message.of("unnest.join"));
         }
         return true;
     }
 
-    private void report(Source source, String message) {
+    private void report(Source source, Message message) {
         violations.add(new Violation(SOURCE, source, Range.of(iqlToContext, source), message));
     }
 

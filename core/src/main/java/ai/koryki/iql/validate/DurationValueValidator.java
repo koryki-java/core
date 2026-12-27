@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.TypeDescriptor;
@@ -149,13 +150,11 @@ public class DurationValueValidator implements Visitor, Collector<List<Violation
                             Violation.UNSUPPORTED,
                             durationOperand,
                             Range.of(iqlToContext, durationOperand),
-                            "duration '"
-                                    + duration
-                                    + "' is a "
-                                    + (durationIsCalendar ? "YEAR TO MONTH" : "DAY TO SECOND")
-                                    + " amount and the other side is "
-                                    + (columnIsCalendar ? "YEAR TO MONTH" : "DAY TO SECOND")
-                                    + " — this dialect keeps the two interval types apart and cannot compare them"));
+                            Message.of(
+                                    "duration.classes",
+                                    duration,
+                                    (durationIsCalendar ? "YEAR TO MONTH" : "DAY TO SECOND"),
+                                    (columnIsCalendar ? "YEAR TO MONTH" : "DAY TO SECOND"))));
         }
         return true;
     }
@@ -197,21 +196,10 @@ public class DurationValueValidator implements Visitor, Collector<List<Violation
         return true;
     }
 
-    private String message(Duration duration) {
-        String tail = " Adding it to a date works; using it as a value does not";
-        if (support == SqlDialect.IntervalSupport.NONE) {
-            return "duration '"
-                    + duration
-                    + "' cannot be a value on this dialect — it has no "
-                    + "interval type."
-                    + tail;
-        }
-        return "duration '"
-                + duration
-                + "' mixes calendar units (y, q, mo) with clock units, and "
-                + "this dialect keeps YEAR TO MONTH and DAY TO SECOND apart with no type spanning "
-                + "both."
-                + tail;
+    private Message message(Duration duration) {
+        return Message.of(
+                support == SqlDialect.IntervalSupport.NONE ? "duration.no-type" : "duration.mixed",
+                duration);
     }
 
     private static boolean isMixed(Duration duration) {

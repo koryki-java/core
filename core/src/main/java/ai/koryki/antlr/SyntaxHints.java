@@ -57,7 +57,7 @@ public final class SyntaxHints {
      * @param keyword the keyword that was probably meant
      * @param message the hint, ready to append to an error message
      */
-    public record Hint(String keyword, String message) {}
+    public record Hint(String keyword, Message message) {}
 
     /** The keywords of the grammar behind {@code vocabulary}, sorted. */
     public static List<String> keywords(Vocabulary vocabulary) {
@@ -95,7 +95,7 @@ public final class SyntaxHints {
         }
         String upper = text.toUpperCase(Locale.ROOT);
         if (!text.equals(upper) && keywords(vocabulary).contains(upper)) {
-            return new Hint(upper, "keywords are upper-case: use " + upper);
+            return new Hint(upper, Message.of("syntax.upper-case", upper));
         }
         return null;
     }
@@ -131,7 +131,7 @@ public final class SyntaxHints {
                 bestDistance = d;
             }
         }
-        return best == null ? null : new Hint(best, "did you mean " + best + "?");
+        return best == null ? null : new Hint(best, Message.of("syntax.did-you-mean", best));
     }
 
     /** Levenshtein distance, two rows wide: the words are short and the sets small. */

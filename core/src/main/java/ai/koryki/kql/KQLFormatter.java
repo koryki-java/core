@@ -17,6 +17,7 @@
 package ai.koryki.kql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
 import ai.koryki.iql.BlockLeadingSourceCollector;
@@ -718,7 +719,7 @@ public class KQLFormatter {
             KQLParser.SourceContext source = visibilityContext.getSource(alias);
 
             if (source == null) {
-                throw new RangeException(Range.range(column), "missing source: " + alias);
+                throw new RangeException(Range.range(column), Message.of("source.missing", alias));
             }
 
             if (source.call != null) {

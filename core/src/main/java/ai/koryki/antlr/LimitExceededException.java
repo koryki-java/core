@@ -16,6 +16,8 @@
  */
 package ai.koryki.antlr;
 
+import java.util.List;
+
 /**
  * A query exceeded a {@link ParserLimits} bound. With {@code abort} the reader throws it; without,
  * the reader stops and reports {@link #getInterval()} as a panic, like any other syntax error.
@@ -27,7 +29,7 @@ public class LimitExceededException extends GrammarException {
     private final transient Interval interval;
 
     public LimitExceededException(Interval interval) {
-        super(interval.getLine(), interval.getCol(), interval.getMsg());
+        super(interval.getLine(), interval.getCol(), interval.getText(), List.of());
         this.interval = interval;
     }
 

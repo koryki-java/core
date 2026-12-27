@@ -17,6 +17,7 @@
 package ai.koryki.iql.typing;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 
 /**
  * A selector that does not fit the value it is applied to: a field the struct does not have, a
@@ -27,7 +28,7 @@ public class SelectorException extends KorykiaiException {
 
     private static final long serialVersionUID = 4097418203985551219L;
 
-    public SelectorException(String message) {
+    public SelectorException(Message message) {
         super(message);
     }
 }

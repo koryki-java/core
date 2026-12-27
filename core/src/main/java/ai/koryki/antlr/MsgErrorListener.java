@@ -56,7 +56,8 @@ public class MsgErrorListener extends BaseErrorListener {
             Token t = (offendingSymbol instanceof Token) ? (Token) offendingSymbol : null;
             SyntaxHints.Hint hint =
                     t == null ? null : SyntaxHints.wrongCase(parser.getVocabulary(), t.getText());
-            String hinted = hint == null ? msg : msg + "; " + hint.message();
+            Message said = FriendlyErrorStrategy.said(parser, msg);
+            Message hinted = hint == null ? said : Message.join(said, "; ", hint.message());
 
             if (abort) {
                 abort(parser, line, charPositionInLine, hinted, hint);
@@ -70,11 +71,9 @@ public class MsgErrorListener extends BaseErrorListener {
             int to = Math.max(from, input.index());
             String text = input.getText(org.antlr.v4.runtime.misc.Interval.of(from, to));
             SyntaxHints.Hint hint = SyntaxHints.unknownWord(lexer.getVocabulary(), text);
-            String hinted =
-                    "unrecognized input '"
-                            + text.strip()
-                            + "'"
-                            + (hint == null ? "" : " \u2014 " + hint.message());
+            Message unknown = Message.of("syntax.unrecognized", text.strip());
+            Message hinted =
+                    hint == null ? unknown : Message.join(unknown, " \u2014 ", hint.message());
             List<String> didYouMean = hint == null ? List.of() : List.of(hint.keyword());
 
             if (abort) {
@@ -118,7 +117,7 @@ public class MsgErrorListener extends BaseErrorListener {
             Parser recognizer,
             int line,
             int charPositionInLine,
-            String msg,
+            Message msg,
             SyntaxHints.Hint hint) {
         List<String> stack = recognizer.getRuleInvocationStack();
         Collections.reverse(stack);
@@ -140,7 +139,7 @@ public class MsgErrorListener extends BaseErrorListener {
             Token offendingToken,
             int line,
             int charPositionInLine,
-            String msg,
+            Message msg,
             SyntaxHints.Hint hint) {
         ParserRuleContext context = recognizer.getContext();
         int startIndex = least(context);
