@@ -4,12 +4,26 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-12-26
+
+### Added
+
+- **Northwind's worked examples ship with its prompts**, as `ai/koryki/prompts/northwind/en/examples.md` in
+  `koryki-northwind`, beside `prompt.md` and `schema.md`. A test validates every query in them. English only.
+- Short Northwind texts for a chat that works in steps (`steps/overview.md`, `steps/instructions.md` and
+  `steps/samples.md`), small enough for the first prompt of a local model.
+
 ### Fixed
 
+- **An alias bound only inside `EXISTS` and used in `FETCH` is a violation, not a crash.** The validation ended in
+  a NullPointerException, also for any other alias `FETCH` could not resolve. The message says that the alias is
+  not visible outside `EXISTS` and is to be linked in `FIND`, or names the alias that was probably meant.
 - **A `FIND` used as a value needs one column.** `FILTER i.date_sk IN (FIND last l)`, without FETCH, was written
   as `IN (SELECT 1 ...)`: it compared with the number 1 and returned nothing or wrong rows, **without an error**.
   It is refused now, and the message says what to add. More than one column is refused too; so far only the
   database did.
+- **A query needs a `FETCH`.** Without one, the last `FIND` was written as `SELECT 1` and answered with a 1 for each row,
+  **without an error**. It is refused now, and the message says what to add. A query block and an `EXISTS` still need none.
 - **A name stands once in a `FETCH`.** `FETCH i.category a, i.brand a` was accepted: the result had two columns
   and one heading, and from a query block `x.a` returned the category under the heading of the brand, **without
   an error** on DuckDB. It is refused now, in a block also when one of the two names is the column's own
@@ -24,6 +38,12 @@ All notable changes to this project are documented here.
   block's first source to the block. Where the block returned another column under that name, there were two of one
   name: `WITH b AS (FIND orders o, o customers c FETCH c.company_name order_id) FIND b x FETCH count_distinct(x)`
   counted 89 names instead of 830 orders, **without an error** on DuckDB. The added column gets a name of its own now.
+- **An `EXISTS` inside a function starts from the sources of its query.** `FIND customers c FETCH sum(case(EXISTS
+  (c orders o), 1, 0))` was refused with "unknown alias 'c'", although `FIND` names it. The same for an `EXISTS` in a
+  function of `FILTER`. SQL Server does not allow a subquery inside an aggregate: there, fetch the `EXISTS` in a query
+  block and add it up in the next one.
+- A figure grouped by an `EXISTS`, `FETCH case(EXISTS (c orders o), 'yes', 'no') kind, count(c)`, is refused, and the
+  message says how to write it. Most databases do not run it, and MariaDB answers with a wrong number.
 - An `EXISTS` from an unknown alias says so, and one that gives its own source the alias it starts from
   (`EXISTS (o order_details o)`) is refused: the condition held for every row.
 

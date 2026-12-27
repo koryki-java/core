@@ -65,6 +65,7 @@ INNER-Link resolves to INNER JOIN in SQL. Connected entity must exist. Write the
 OPTIONAL-Link resolves to OUTER JOIN in SQL. Connected entity may not exist. Place `+` at one end of the link.
 
     FIND employees emp, emp VIA reports_to + employees boss
+    FETCH emp.last_name employee, boss.last_name boss
 
 ### FILTER-Clause
 

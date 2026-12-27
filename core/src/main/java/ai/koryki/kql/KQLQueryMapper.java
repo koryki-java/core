@@ -52,6 +52,12 @@ public class KQLQueryMapper {
     private final Map<String, Set> blockIdToSet = new HashMap<>();
 
     /**
+     * The sources a condition inside a function can start an {@code EXISTS} from: those of the
+     * query it stands in, or of the {@code EXISTS} whose filter it is part of.
+     */
+    private Map<String, Source> visible = Map.of();
+
+    /**
      * Node → parse context, keyed by <em>identity</em>.
      *
      * <p>An {@code IdentityHashMap} rather than a {@code HashMap}: the key is the model node
@@ -137,10 +143,20 @@ public class KQLQueryMapper {
     }
 
     private Select toSelect(KQLParser.SelectContext select) {
+        Map<String, Source> outside = visible;
+        try {
+            return toSelectBody(select);
+        } finally {
+            visible = outside;
+        }
+    }
+
+    private Select toSelectBody(KQLParser.SelectContext select) {
 
         Select bean = build(select, Select::new);
 
         Map<String, Source> aliasToTable = buildJoinTree(select, bean);
+        visible = aliasToTable;
 
         if (select.filterClause() != null) {
             LogicalExpression node =
@@ -577,10 +593,15 @@ public class KQLQueryMapper {
             // An EXISTS in here may start from a source outside as well as from one of its own.
             Map<String, Source> scope = new HashMap<>(aliasToTable);
             scope.putAll(aToT);
-            LogicalExpression node =
-                    toLogicalNode(scope, exists.filterClause().logical_expression());
-            node = Normalizer.normalize(node);
-            e.setFilter(node);
+            Map<String, Source> outside = visible;
+            visible = scope;
+            try {
+                LogicalExpression node =
+                        toLogicalNode(scope, exists.filterClause().logical_expression());
+                e.setFilter(Normalizer.normalize(node));
+            } finally {
+                visible = outside;
+            }
         }
         return e;
     }
@@ -769,7 +790,7 @@ public class KQLQueryMapper {
             bean.setBody(toExpression(unary.expression(0)));
         } else {
             Expression e = build(body, Expression::new);
-            e.setLogical(toLogicalNode(java.util.Map.of(), body));
+            e.setLogical(toLogicalNode(visible, body));
             bean.setBody(e);
         }
         return bean;
@@ -866,7 +887,7 @@ public class KQLQueryMapper {
                 f.getArguments().add(e);
             } else if (a.logical_expression() != null) {
                 Expression e = build(a, Expression::new);
-                e.setLogical(toLogicalNode(java.util.Map.of(), a.logical_expression()));
+                e.setLogical(toLogicalNode(visible, a.logical_expression()));
                 f.getArguments().add(e);
             } else if (a.expression() != null) {
                 KQLParser.ExpressionContext argument = a.expression();
