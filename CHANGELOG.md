@@ -36,6 +36,12 @@ All notable changes to this project are documented here.
   block's first source to the block. Where the block returned another column under that name, there were two of one
   name: `WITH b AS (FIND orders o, o customers c FETCH c.company_name order_id) FIND b x FETCH count_distinct(x)`
   counted 89 names instead of 830 orders, **without an error** on DuckDB. The added column gets a name of its own now.
+- **An `EXISTS` inside a function starts from the sources of its query.** `FIND customers c FETCH sum(case(EXISTS
+  (c orders o), 1, 0))` was refused with "unknown alias 'c'", although `FIND` names it. The same for an `EXISTS` in a
+  function of `FILTER`. SQL Server does not allow a subquery inside an aggregate: there, fetch the `EXISTS` in a query
+  block and add it up in the next one.
+- A figure grouped by an `EXISTS`, `FETCH case(EXISTS (c orders o), 'yes', 'no') kind, count(c)`, is refused, and the
+  message says how to write it. Most databases do not run it, and MariaDB answers with a wrong number.
 - An `EXISTS` from an unknown alias says so, and one that gives its own source the alias it starts from
   (`EXISTS (o order_details o)`) is refused: the condition held for every row.
 
