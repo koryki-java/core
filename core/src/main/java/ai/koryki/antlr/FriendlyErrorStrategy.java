@@ -17,7 +17,7 @@
 package ai.koryki.antlr;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -26,6 +26,7 @@ import org.antlr.v4.runtime.FailedPredicateException;
 import org.antlr.v4.runtime.InputMismatchException;
 import org.antlr.v4.runtime.NoViableAltException;
 import org.antlr.v4.runtime.Parser;
+import org.antlr.v4.runtime.RecognitionException;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.Vocabulary;
 import org.antlr.v4.runtime.misc.IntervalSet;
@@ -50,16 +51,17 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
     private static final Pattern KEYWORD = Pattern.compile("[A-Z][A-Z_]*");
 
     /** What the grammar-independent tokens are called when they are not spelled. */
-    private static final Map<String, String> COMMON =
+    private static final Map<String, Message> COMMON =
             Map.of(
-                    "ID", "a name",
-                    "INT", "an integer",
-                    "NUMBER", "a number",
-                    "STRING", "a string",
-                    "SQ_STRING", "a string",
-                    "EOF", "end of query");
+                    "ID", Message.of("token.name"),
+                    "INT", Message.of("token.integer"),
+                    "NUMBER", Message.of("token.number"),
+                    "STRING", Message.of("token.string"),
+                    "SQ_STRING", Message.of("token.string"),
+                    "EOF", Message.of("token.end"));
 
-    private final Map<String, String> names;
+    private final Map<String, Message> names;
+    private Message said;
 
     /** Without grammar-specific names; a symbolic token not known here is shown lower-cased. */
     public FriendlyErrorStrategy() {
@@ -70,13 +72,14 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
      * @param names what the grammar's symbolic tokens are called for a writer, by token name; they
      *     take precedence over the common names
      */
-    public FriendlyErrorStrategy(Map<String, String> names) {
+    public FriendlyErrorStrategy(Map<String, Message> names) {
         this.names = names;
     }
 
     @Override
     protected void reportInputMismatch(Parser recognizer, InputMismatchException e) {
-        recognizer.notifyErrorListeners(
+        report(
+                recognizer,
                 e.getOffendingToken(),
                 unexpected(recognizer, e.getOffendingToken(), e.getExpectedTokens()),
                 e);
@@ -84,7 +87,8 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
 
     @Override
     protected void reportNoViableAlternative(Parser recognizer, NoViableAltException e) {
-        recognizer.notifyErrorListeners(
+        report(
+                recognizer,
                 e.getOffendingToken(),
                 unexpected(recognizer, e.getOffendingToken(), e.getExpectedTokens()),
                 e);
@@ -102,12 +106,14 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
         }
         beginErrorCondition(recognizer);
         Token t = recognizer.getCurrentToken();
-        String expected = expected(recognizer, getExpectedTokens(recognizer));
-        String msg =
+        Message expected = expected(recognizer, getExpectedTokens(recognizer));
+        report(
+                recognizer,
+                t,
                 expected == null
-                        ? "unexpected " + display(t)
-                        : "missing " + expected + " before " + display(t);
-        recognizer.notifyErrorListeners(t, msg, null);
+                        ? Message.of("syntax.unexpected", display(t))
+                        : Message.of("syntax.missing", expected, display(t)),
+                null);
     }
 
     @Override
@@ -117,38 +123,53 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
         }
         beginErrorCondition(recognizer);
         Token t = recognizer.getCurrentToken();
-        recognizer.notifyErrorListeners(
-                t, unexpected(recognizer, t, getExpectedTokens(recognizer)), null);
+        report(recognizer, t, unexpected(recognizer, t, getExpectedTokens(recognizer)), null);
     }
 
-    private String unexpected(Parser recognizer, Token found, IntervalSet expectedTokens) {
-        String expected = expected(recognizer, expectedTokens);
+    /** ANTLR hands listeners a String; the message it was made from is kept for {@link #said}. */
+    private void report(Parser recognizer, Token at, Message message, RecognitionException e) {
+        said = message;
+        recognizer.notifyErrorListeners(at, message.toString(), e);
+    }
+
+    /** The message behind the text a listener was given, to be read in a language. */
+    static Message said(Parser recognizer, String text) {
+        return recognizer.getErrorHandler() instanceof FriendlyErrorStrategy f
+                        && f.said != null
+                        && f.said.toString().equals(text)
+                ? f.said
+                : Message.plain(text);
+    }
+
+    private Message unexpected(Parser recognizer, Token found, IntervalSet expectedTokens) {
+        Message expected = expected(recognizer, expectedTokens);
         return expected == null
-                ? "unexpected " + display(found)
-                : "unexpected " + display(found) + "; expected " + expected;
+                ? Message.of("syntax.unexpected", display(found))
+                : Message.of("syntax.unexpected-expected", display(found), expected);
     }
 
-    private static String display(Token t) {
+    private static Message display(Token t) {
         if (t == null || t.getType() == Token.EOF) {
-            return "end of query";
+            return Message.of("token.end");
         }
-        return "'"
-                + t.getText().replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
-                + "'";
+        return Message.plain(
+                "'"
+                        + t.getText().replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+                        + "'");
     }
 
     /**
      * The alternatives as one phrase, or {@code null} when they are too many to be a help. "one of"
      * is left out of a pair, where "A or B" says it.
      */
-    private String expected(Parser recognizer, IntervalSet expectedTokens) {
+    private Message expected(Parser recognizer, IntervalSet expectedTokens) {
         if (expectedTokens == null || expectedTokens.isNil()) {
             return null;
         }
         Vocabulary vocabulary = recognizer.getVocabulary();
-        List<String> parts = new ArrayList<>();
+        List<Message> parts = new ArrayList<>();
         for (int type : expectedTokens.toArray()) {
-            String part = name(vocabulary, type);
+            Message part = name(vocabulary, type);
             if (part != null && !parts.contains(part)) {
                 parts.add(part);
             }
@@ -156,18 +177,28 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
         if (parts.isEmpty() || parts.size() > MAX_EXPECTED) {
             return null;
         }
-        Collections.sort(parts);
+        parts.sort(Comparator.comparing(Message::toString));
         if (parts.size() == 1) {
             return parts.get(0);
         }
-        String last = parts.remove(parts.size() - 1);
-        return String.join(", ", parts) + (parts.size() == 1 ? " or " : ", or ") + last;
+        Message last = parts.remove(parts.size() - 1);
+        if (parts.size() == 1) {
+            return Message.of("or", parts.get(0), last);
+        }
+        List<Object> list = new ArrayList<>();
+        for (Message part : parts) {
+            if (!list.isEmpty()) {
+                list.add(", ");
+            }
+            list.add(part);
+        }
+        return Message.of("or-list", Message.join(list.toArray()), last);
     }
 
-    private String name(Vocabulary vocabulary, int type) {
+    private Message name(Vocabulary vocabulary, int type) {
         String symbolic = vocabulary.getSymbolicName(type);
         if (symbolic != null) {
-            String mapped = names.get(symbolic);
+            Message mapped = names.get(symbolic);
             if (mapped == null) {
                 mapped = COMMON.get(symbolic);
             }
@@ -177,10 +208,11 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
         }
         String literal = SyntaxHints.literal(vocabulary, type);
         if (literal != null) {
-            return KEYWORD.matcher(literal).matches() ? literal : "'" + literal + "'";
+            return Message.plain(
+                    KEYWORD.matcher(literal).matches() ? literal : "'" + literal + "'");
         }
         return symbolic == null
                 ? null
-                : symbolic.toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+                : Message.plain(symbolic.toLowerCase(java.util.Locale.ROOT).replace('_', ' '));
     }
 }

@@ -16,6 +16,7 @@
  */
 package ai.koryki.sqlite.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.catalog.types.WallClockEncoding;
 import ai.koryki.iql.Collector;
@@ -87,12 +88,10 @@ public class SqliteValidator implements Visitor, Collector<List<Violation>> {
                             Violation.UNSUPPORTED,
                             expression,
                             Range.of(iqlToContext, expression),
-                            "column '"
-                                    + expression.getField().getName()
-                                    + "' is stored as a wall-clock in "
-                                    + wc.getZone().getId()
-                                    + ", and SQLite has no time-zone database to "
-                                    + "convert it to the model zone"));
+                            Message.of(
+                                    "sqlite.wall-clock",
+                                    expression.getField().getName(),
+                                    wc.getZone().getId())));
         }
         return true;
     }
@@ -141,7 +140,7 @@ public class SqliteValidator implements Visitor, Collector<List<Violation>> {
                             Violation.UNSUPPORTED,
                             select,
                             Range.of(iqlToContext, select),
-                            "ROLLUP is not supported by SQLite"));
+                            Message.of("sqlite.rollup")));
         }
         return true;
     }

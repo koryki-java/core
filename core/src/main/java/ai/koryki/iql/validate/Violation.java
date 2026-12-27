@@ -16,8 +16,10 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import java.util.List;
+import java.util.Locale;
 
 public class Violation {
 
@@ -57,7 +59,7 @@ public class Violation {
 
     private final String category;
     private final Severity severity;
-    private String message;
+    private Message message;
     private Object iql;
     private Range range;
     private Range related;
@@ -82,6 +84,19 @@ public class Violation {
         this(category, Severity.ERROR, iql, range, message, related);
     }
 
+    /** The same with a text that can be read in several languages. */
+    public Violation(String category, Object iql, Range range, Message text) {
+        this(category, iql, range, text, null);
+    }
+
+    public Violation(String category, Object iql, Range range, Message text, Range related) {
+        this(category, Severity.ERROR, iql, range, text, related);
+    }
+
+    public static Violation warning(String category, Object iql, Range range, Message text) {
+        return new Violation(category, Severity.WARNING, iql, range, text, null);
+    }
+
     /** An advisory violation: reported, but the query still transpiles. */
     public static Violation warning(String category, Object iql, Range range, String message) {
         return new Violation(category, Severity.WARNING, iql, range, message, null);
@@ -93,6 +108,16 @@ public class Violation {
             Object iql,
             Range range,
             String message,
+            Range related) {
+        this(category, severity, iql, range, Message.plain(message), related);
+    }
+
+    public Violation(
+            String category,
+            Severity severity,
+            Object iql,
+            Range range,
+            Message message,
             Range related) {
         this.category = category;
         this.severity = severity;
@@ -137,12 +162,22 @@ public class Violation {
         this.related = related;
     }
 
+    /** The message in English. */
     public String getMessage() {
+        return message.toString();
+    }
+
+    public String getMessage(Locale locale) {
+        return message.in(locale);
+    }
+
+    /** The message, to be read in a language. */
+    public Message getText() {
         return message;
     }
 
     public void setMessage(String message) {
-        this.message = message;
+        this.message = Message.plain(message);
     }
 
     @Override
@@ -207,7 +242,7 @@ public class Violation {
             return this;
         }
         this.didYouMean = List.copyOf(names);
-        this.message = message + Suggest.hint(this.didYouMean);
+        this.message = Message.join(message, Suggest.text(this.didYouMean));
         return this;
     }
 }

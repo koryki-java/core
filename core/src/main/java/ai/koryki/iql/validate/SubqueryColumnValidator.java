@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.SqlQueryRenderer;
@@ -63,12 +64,8 @@ public class SubqueryColumnValidator implements Visitor, Collector<List<Violatio
                             select,
                             Range.of(iqlToContext, select),
                             columns == 0
-                                    ? "a FIND used as a value needs FETCH with one column: add"
-                                            + " FETCH "
-                                            + select.getStart().getAlias()
-                                            + ".<column> inside the parentheses"
-                                    : "a FIND used as a value returns one column, this one returns "
-                                            + columns));
+                                    ? Message.of("subquery.no-column", select.getStart().getAlias())
+                                    : Message.of("subquery.columns", columns)));
         }
         return true;
     }

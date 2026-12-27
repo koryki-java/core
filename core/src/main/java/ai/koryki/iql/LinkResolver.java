@@ -17,6 +17,7 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
 import ai.koryki.catalog.CatalogLoader;
@@ -215,20 +216,20 @@ public class LinkResolver {
         Link link1 = model.getLink(link).orElse(null);
         if (link1 == null) {
             throw new RangeException(
-                    range, "cant resolve link " + link + " " + startTable + " " + endTable);
+                    range, Message.of("link.unresolved", link, startTable, endTable));
         }
         String ll = getLink(link1);
         Link v = linkMap.get(ll);
         if (v == null) {
             throw new RangeException(
-                    range, "cant resolve link " + link + " " + startTable + " " + endTable);
+                    range, Message.of("link.unresolved", link, startTable, endTable));
         }
 
         List<String> list = v.getRelations();
 
         if (list == null) {
             if (strict) {
-                throw new RangeException(range, "cant resolve link " + link);
+                throw new RangeException(range, Message.of("link.unknown", link));
             }
             return link;
         }
@@ -255,7 +256,7 @@ public class LinkResolver {
 
         if (strict && foreignKey == null) {
             throw new RangeException(
-                    range, "cant resolve link " + link + " " + startTable + " " + endTable);
+                    range, Message.of("link.unresolved", link, startTable, endTable));
         }
         return foreignKey;
     }
@@ -447,18 +448,15 @@ public class LinkResolver {
         } else if (strict && check.size() > 1) {
             throw new RangeException(
                     range,
-                    "must not find more than one foreignKey: "
-                            + startTable
-                            + " "
-                            + endTable
-                            + " "
-                            + foreignKey
-                            + " -- name the link with VIA ("
-                            + check.stream()
+                    Message.of(
+                            "link.several",
+                            startTable,
+                            endTable,
+                            foreignKey,
+                            check.stream()
                                     .map(r -> linkNameOf(r.getName()))
                                     .distinct()
-                                    .collect(Collectors.joining(", "))
-                            + "), or flag one of them default in the model");
+                                    .collect(Collectors.joining(", "))));
         }
         return null;
     }

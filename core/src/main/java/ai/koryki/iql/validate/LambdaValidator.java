@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.IQLVisibilityContext;
@@ -122,13 +123,9 @@ public class LambdaValidator implements Visitor, Collector<List<Violation>> {
         }
         if (insideLambda > 0) {
             if (function.getWindow() != null) {
-                violation(function, "a window function is not allowed inside a lambda");
+                violation(function, Message.of("lambda.window"));
             } else if (StandardFunctions.isAggregate(function.getFunc())) {
-                violation(
-                        function,
-                        "the aggregate "
-                                + function.getFunc()
-                                + " is not allowed inside a lambda; it works on the rows, a lambda on one element");
+                violation(function, Message.of("lambda.aggregate", function.getFunc()));
             }
         }
         return true;
@@ -145,7 +142,7 @@ public class LambdaValidator implements Visitor, Collector<List<Violation>> {
                     if (!functions.overloads(function.getFunc()).isEmpty()) {
                         violation(
                                 argument,
-                                function.getFunc() + " takes no lambda as argument " + (i + 1));
+                                Message.of("lambda.no-argument", function.getFunc(), i + 1));
                     }
                     continue;
                 }
@@ -153,13 +150,16 @@ public class LambdaValidator implements Visitor, Collector<List<Violation>> {
                 if (n < spec.minParameters() || n > spec.maxParameters()) {
                     violation(
                             argument,
-                            function.getFunc()
-                                    + " passes "
-                                    + (spec.minParameters() == spec.maxParameters()
+                            Message.of(
+                                    "lambda.parameters",
+                                    function.getFunc(),
+                                    (spec.minParameters() == spec.maxParameters()
                                             ? spec.minParameters()
-                                            : spec.minParameters() + " or " + spec.maxParameters())
-                                    + " parameters to its lambda, this one declares "
-                                    + n);
+                                            : Message.or(
+                                                    List.of(
+                                                            String.valueOf(spec.minParameters()),
+                                                            String.valueOf(spec.maxParameters())))),
+                                    n));
                 }
             }
         }
@@ -172,36 +172,20 @@ public class LambdaValidator implements Visitor, Collector<List<Violation>> {
             Set<String> declared = new HashSet<>();
             for (String name : lambda.getParameters()) {
                 if (!declared.add(name)) {
-                    violation(expression, "the lambda declares the parameter " + name + " twice");
+                    violation(expression, Message.of("lambda.twice", name));
                 } else if (!aliases.isEmpty() && aliases.peek().aliases().contains(name)) {
-                    violation(
-                            expression,
-                            "the parameter "
-                                    + name
-                                    + " has the name of the alias "
-                                    + name
-                                    + "; give it another name, so that "
-                                    + name
-                                    + ".x and "
-                                    + name
-                                    + "@x cannot be taken for each other");
+                    violation(expression, Message.of("lambda.alias", name));
                 } else if (scopes.stream().anyMatch(s -> s.contains(name))) {
-                    violation(
-                            expression,
-                            "the parameter "
-                                    + name
-                                    + " hides the one of the lambda around it; give it another name");
+                    violation(expression, Message.of("lambda.hides", name));
                 }
             }
             scopes.push(declared);
             insideLambda++;
         } else if (expression.getParameter() != null
                 && scopes.stream().noneMatch(s -> s.contains(expression.getParameter()))) {
-            violation(
-                    expression,
-                    expression.getParameter() + " is not a parameter of a lambda around it");
+            violation(expression, Message.of("lambda.unknown", expression.getParameter()));
         } else if (insideLambda > 0 && expression.getSelect() != null) {
-            violation(expression, "a subselect is not allowed inside a lambda");
+            violation(expression, Message.of("lambda.subselect"));
         }
         return true;
     }
@@ -214,7 +198,7 @@ public class LambdaValidator implements Visitor, Collector<List<Violation>> {
         }
     }
 
-    private void violation(Object node, String message) {
+    private void violation(Object node, Message message) {
         violations.add(new Violation("lambda", node, Range.of(iqlToContext, node), message));
     }
 

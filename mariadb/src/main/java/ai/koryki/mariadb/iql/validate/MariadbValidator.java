@@ -16,6 +16,7 @@
  */
 package ai.koryki.mariadb.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.query.Join;
@@ -64,9 +65,7 @@ public class MariadbValidator implements Collector<List<Violation>> {
                             Violation.UNSUPPORTED,
                             select,
                             range(select),
-                            "MariaDB does not support ORDER BY combined with ROLLUP"
-                                    + " (server error 1221: \"Incorrect usage of CUBE/ROLLUP and ORDER BY\"); "
-                                    + "remove the ORDER BY, or wrap the rollup query in a sub-select and sort the outer query."));
+                            Message.of("mariadb.rollup")));
         }
         return true;
     }

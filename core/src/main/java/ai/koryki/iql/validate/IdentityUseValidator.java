@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.Visitor;
@@ -86,12 +87,7 @@ public class IdentityUseValidator implements Visitor, Collector<List<Violation>>
                             IDENTITY,
                             expression,
                             Range.of(iqlToContext, expression),
-                            "'"
-                                    + expression.getIdentity()
-                                    + "' is an entity, not a value — name a column of"
-                                    + " it, or count it with count("
-                                    + expression.getIdentity()
-                                    + ")"));
+                            Message.of("entity.no-value", expression.getIdentity())));
             return true;
         }
         if (!COUNTING.contains(parent.getFunc())) {
@@ -100,12 +96,10 @@ public class IdentityUseValidator implements Visitor, Collector<List<Violation>>
                             IDENTITY,
                             parent,
                             Range.of(iqlToContext, parent),
-                            "'"
-                                    + parent.getFunc()
-                                    + "' needs a value, not the entity '"
-                                    + expression.getIdentity()
-                                    + "' — name the column to apply it to."
-                                    + " Only count and count_distinct take an entity."));
+                            Message.of(
+                                    "entity.argument",
+                                    parent.getFunc(),
+                                    expression.getIdentity())));
         }
         return true;
     }

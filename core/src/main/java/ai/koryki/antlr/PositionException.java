@@ -50,6 +50,13 @@ public class PositionException extends KorykiaiException {
         this.pos = pos;
     }
 
+    public PositionException(int line, int pos, Message text) {
+
+        super(text);
+        this.line = line;
+        this.pos = pos;
+    }
+
     public int getLine() {
 
         return line;

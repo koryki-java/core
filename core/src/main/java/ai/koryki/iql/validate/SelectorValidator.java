@@ -107,10 +107,7 @@ public class SelectorValidator implements Visitor, Collector<List<Violation>> {
         } catch (SelectorException e) {
             violations.add(
                     new Violation(
-                            "type",
-                            expression,
-                            Range.of(iqlToContext, expression),
-                            e.getMessage()));
+                            "type", expression, Range.of(iqlToContext, expression), e.getText()));
         }
         return true;
     }

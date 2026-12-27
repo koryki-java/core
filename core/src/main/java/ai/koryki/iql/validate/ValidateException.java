@@ -73,6 +73,19 @@ public class ValidateException extends KorykiaiException {
         return !errors.isEmpty() && errors.stream().allMatch(Violation::isDialectLimitation);
     }
 
+    /** What each violation says, one on a line; their places are in {@link #getViolations()}. */
+    @Override
+    public ai.koryki.antlr.Message getText() {
+        List<Object> lines = new java.util.ArrayList<>();
+        for (Violation v : violations) {
+            if (!lines.isEmpty()) {
+                lines.add(Text.NL);
+            }
+            lines.add(v.getText());
+        }
+        return ai.koryki.antlr.Message.join(lines.toArray());
+    }
+
     @Override
     public String getMessage() {
         return violations.stream().map(v -> v.toString()).collect(Collectors.joining(Text.NL));

@@ -17,6 +17,7 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
 import ai.koryki.antlr.Text;
@@ -510,8 +511,7 @@ public class SqlSelectRenderer {
                     if (!dialect.supportsFullJoin()) {
                         throw new RangeException(
                                 Range.of(iqlToContext, join),
-                                "FULL JOIN is not supported by this database: "
-                                        + join.getSource().getName());
+                                Message.of("join.full-source", join.getSource().getName()));
                     }
                     b.append("FULL OUTER ");
                 }
@@ -524,8 +524,7 @@ public class SqlSelectRenderer {
                 if ((underOptional || join.isOptional()) && join.getSource().getFilter() != null) {
                     throw new RangeException(
                             Range.of(iqlToContext, join),
-                            "a CROSS join below an optional join cannot carry a filter: "
-                                    + join.getSource().getName());
+                            Message.of("join.cross-filter", join.getSource().getName()));
                 }
                 b.append(SqlRenderer.NL);
                 return b.toString();
@@ -533,7 +532,7 @@ public class SqlSelectRenderer {
             if (on.isBlank()) {
                 throw new RangeException(
                         Range.of(iqlToContext, join),
-                        "an outer join needs a condition: " + join.getSource().getName());
+                        Message.of("join.outer", join.getSource().getName()));
             }
             b.append(" ON");
             b.append(SqlRenderer.NL);
@@ -975,12 +974,7 @@ public class SqlSelectRenderer {
         }
         if (r.getCondition() != null) {
             if (startBlock != null || endBlock != null) {
-                throw new RangeException(
-                        range,
-                        "relation "
-                                + r.getName()
-                                + " has a condition and joins a block: only entities can be"
-                                + " joined that way");
+                throw new RangeException(range, Message.of("relation.condition", r.getName()));
             }
             for (RelationCondition.Term t : RelationCondition.parse(r.getCondition()).terms()) {
                 Expression leftExpr =

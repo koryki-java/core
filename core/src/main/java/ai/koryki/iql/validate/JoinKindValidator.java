@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.SqlDialect;
@@ -52,8 +53,7 @@ public class JoinKindValidator implements Visitor, Collector<List<Violation>> {
                             Violation.UNSUPPORTED,
                             join,
                             Range.of(iqlToContext, join),
-                            "FULL JOIN is not supported by this database: use + for a LEFT join"
-                                    + " and swap the sides for a RIGHT join"));
+                            Message.of("join.full")));
         }
         return true;
     }

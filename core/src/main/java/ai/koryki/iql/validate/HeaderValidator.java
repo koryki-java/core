@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.BlockColumns;
 import ai.koryki.iql.Collector;
@@ -90,9 +91,7 @@ public class HeaderValidator implements Visitor, Collector<List<Violation>> {
                         CATEGORY,
                         out,
                         Range.of(iqlToContext, out),
-                        "duplicate header '"
-                                + name
-                                + "' in this FETCH: give each column a name of its own"));
+                        Message.of("header.duplicate", name)));
     }
 
     @Override

@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.query.*;
 import ai.koryki.iql.query.Set;
@@ -78,7 +79,7 @@ public class SelectScopeCollector implements Visitor, Collector<Map<Object, Map<
                                 "reference",
                                 join,
                                 Range.of(iqlToContext, join),
-                                "invalid reference " + join.getRef()));
+                                Message.of("reference", join.getRef())));
             }
         }
         join.getJoin().forEach(j -> aliases(j, aliases));
@@ -109,7 +110,7 @@ public class SelectScopeCollector implements Visitor, Collector<Map<Object, Map<
                             "ambiguous",
                             next,
                             Range.of(iqlToContext, next),
-                            "ambiguous alias: " + next.getAlias(),
+                            Message.of("alias.ambiguous", next.getAlias()),
                             Range.of(iqlToContext, related)));
         }
     }

@@ -17,6 +17,7 @@
 package ai.koryki.kql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.PositionException;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
@@ -228,9 +229,7 @@ public class KQLQueryMapper {
             if (link.source().call != null
                     && blockIdToSourceMap.get(f) == null
                     && aliasToTable.get(f) == null) {
-                throw aliasError(
-                        link,
-                        "unknown alias '" + f + "': no source with that alias is in scope here");
+                throw aliasError(link, Message.of("alias.no-source", f));
             }
             // A CROSS join has no condition: nothing to look up and nothing to infer.
             if (join.getKind() != JoinKind.CROSS
@@ -244,21 +243,12 @@ public class KQLQueryMapper {
                     fromTable = aliasToTable.get(f);
                 }
                 if (fromTable == null) {
-                    throw aliasError(
-                            link,
-                            "unknown alias '"
-                                    + f
-                                    + "': no source with that alias is in scope here");
+                    throw aliasError(link, Message.of("alias.no-source", f));
                 }
                 String t = link.source().alias.getText();
 
                 if (fromTable.getCall() != null) {
-                    throw aliasError(
-                            link,
-                            "'"
-                                    + f
-                                    + "' is a list made into rows and has no link to follow: join"
-                                    + " the entity to the source the list comes from");
+                    throw aliasError(link, Message.of("unnest.no-link", f));
                 }
 
                 // first test for blockId, as visibilityContext may already contain alias, but this
@@ -268,11 +258,7 @@ public class KQLQueryMapper {
                     toTable = aliasToTable.get(t);
                 }
                 if (toTable == null) {
-                    throw aliasError(
-                            link,
-                            "unknown alias '"
-                                    + t
-                                    + "': no source with that alias is in scope here");
+                    throw aliasError(link, Message.of("alias.no-source", t));
                 }
 
                 Optional<String> l =
@@ -283,14 +269,7 @@ public class KQLQueryMapper {
                                 null);
 
                 if (l.isEmpty()) {
-                    throw aliasError(
-                            link,
-                            "no link joins "
-                                    + f
-                                    + " and "
-                                    + t
-                                    + ": name one with VIA, or the columns both have in brackets,"
-                                    + " or write CROSS and the condition in FILTER");
+                    throw aliasError(link, Message.of("link.none", f, t));
                 }
 
                 join.setCrit(l.get());
@@ -302,9 +281,7 @@ public class KQLQueryMapper {
             List<Join> j = findStartLink(f, joins);
             if (j == null) {
                 // `web_sales VIA same_item item i`: a link starts at an alias, not at an entity
-                throw aliasError(
-                        link,
-                        "unknown alias '" + f + "': no source with that alias is in scope here");
+                throw aliasError(link, Message.of("alias.no-source", f));
             }
             j.add(join);
             if (join.getSource() != null) {
@@ -346,32 +323,7 @@ public class KQLQueryMapper {
         }
         if (added != null) {
             throw aliasError(
-                    link,
-                    "no link is written between "
-                            + f
-                            + " and "
-                            + t
-                            + ". The link "
-                            + crit
-                            + " would make the block "
-                            + block
-                            + " group by "
-                            + added
-                            + " as well, which changes its result. To use the block as it is,"
-                            + " write "
-                            + f
-                            + " CROSS "
-                            + toBlock
-                            + " "
-                            + t
-                            + " and the condition in FILTER. If the link is meant, write it: "
-                            + f
-                            + " VIA "
-                            + crit
-                            + " "
-                            + toBlock
-                            + " "
-                            + t);
+                    link, Message.of("link.not-written", f, t, crit, block, added, toBlock));
         }
     }
 
@@ -535,10 +487,7 @@ public class KQLQueryMapper {
         Source fromTable = aliasToTable.get(parentAlias);
         if (fromTable == null) {
             throw new RangeException(
-                    Range.range(first),
-                    "unknown alias '"
-                            + parentAlias
-                            + "': no source with that alias is in scope here");
+                    Range.range(first), Message.of("alias.no-source", parentAlias));
         }
 
         Source toTable = toTable(first.source());
@@ -547,10 +496,7 @@ public class KQLQueryMapper {
             // the condition would hold for every row.
             throw new RangeException(
                     Range.range(first),
-                    "EXISTS starts from '"
-                            + parentAlias
-                            + "' and gives its own source the same name: use another alias for "
-                            + toTable.getName());
+                    Message.of("exists.same-name", parentAlias, toTable.getName()));
         }
 
         ParsedJoin parsed = parseJoin(first.join());
@@ -939,7 +885,7 @@ public class KQLQueryMapper {
             } else if (limit.PRECEDING() != null) {
                 return build(limit, () -> Limit.PRECEDING(i));
             } else {
-                throw new KorykiaiException("invalid limit");
+                throw new RangeException(Range.range(limit), Message.of("window.limit"));
             }
         } else if (limit.CURRENT() != null) {
             return build(limit, Limit::CURRENT_ROW);
@@ -949,10 +895,10 @@ public class KQLQueryMapper {
             } else if (limit.PRECEDING() != null) {
                 return build(limit, Limit::UNBOUNDED_PRECEDING);
             } else {
-                throw new KorykiaiException("invalid limit");
+                throw new RangeException(Range.range(limit), Message.of("window.limit"));
             }
         } else {
-            throw new KorykiaiException("invalid limit");
+            throw new RangeException(Range.range(limit), Message.of("window.limit"));
         }
     }
 
@@ -1022,12 +968,11 @@ public class KQLQueryMapper {
             if (toTableName == null || !toTableName.equals(t.getName())) {
                 throw aliasError(
                         link,
-                        "ambiguous alias '"
-                                + toAlias
-                                + "': already bound to "
-                                + (t.getName() != null ? t.getName() : "a list")
-                                + ", cannot rebind it to "
-                                + (toTableName != null ? toTableName : "a list"));
+                        Message.of(
+                                "alias.bound",
+                                toAlias,
+                                (t.getName() != null ? t.getName() : Message.of("alias.list")),
+                                (toTableName != null ? toTableName : Message.of("alias.list"))));
             }
             bean.setRef(toAlias);
         }
@@ -1041,7 +986,7 @@ public class KQLQueryMapper {
      * trip over the same gap. {@link PositionException} carries line/column, so the caller can
      * point at it.
      */
-    private static RangeException aliasError(KQLParser.LinkContext link, String message) {
+    private static RangeException aliasError(KQLParser.LinkContext link, Message message) {
         Range r = Range.range(link);
         return new RangeException(r, message);
     }

@@ -20,8 +20,27 @@ public class KorykiaiException extends RuntimeException {
 
     private static final long serialVersionUID = 7209328349741153513L;
 
+    private Message text;
+
     public KorykiaiException() {
         super();
+    }
+
+    /**
+     * With a text that can be read in several languages; {@link #getMessage()} is the English one.
+     */
+    public KorykiaiException(Message text) {
+        this(text, null);
+    }
+
+    public KorykiaiException(Message text, Throwable cause) {
+        super(text.toString(), cause);
+        this.text = text;
+    }
+
+    /** What went wrong, to be read in a language. */
+    public Message getText() {
+        return text != null ? text : Message.plain(getMessage());
     }
 
     public KorykiaiException(String msg) {

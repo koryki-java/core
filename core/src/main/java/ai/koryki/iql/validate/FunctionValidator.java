@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
@@ -127,9 +128,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             function,
                             Range.of(iqlToContext, function),
-                            "'agg' reads a measure and is not a function of the database: the"
-                                    + " query has to be rewritten by the measures project before it"
-                                    + " is transpiled"));
+                            Message.of("agg.not-rewritten")));
         }
     }
 
@@ -150,12 +149,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                 "function",
                                 function,
                                 Range.of(iqlToContext, function),
-                                "'"
-                                        + function.getFunc()
-                                        + "' makes a list into rows, so it is written as a source,"
-                                        + " not used in an expression: FIND orders o, o "
-                                        + function.getFunc()
-                                        + "(o.items) i"));
+                                Message.of("unnest.as-source", function.getFunc())));
             }
             return;
         }
@@ -201,12 +195,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             function,
                             Range.of(iqlToContext, function),
-                            "'"
-                                    + function.getFunc()
-                                    + "' needs an OVER clause saying which rows it looks at — "
-                                    + "e.g. "
-                                    + function.getFunc()
-                                    + "(...) OVER (PARTITION BY ... ORDER BY ...)"));
+                            Message.of("window.over", function.getFunc())));
             return;
         }
         if (NEEDS_ORDER.contains(function.getFunc().toLowerCase(Locale.ROOT))
@@ -216,10 +205,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             function,
                             Range.of(iqlToContext, function),
-                            "'"
-                                    + function.getFunc()
-                                    + "' needs an ORDER inside its OVER clause — without one "
-                                    + "there is nothing to order by, so the result would be arbitrary"));
+                            Message.of("window.order", function.getFunc())));
         }
         // A ranking or navigation function reads the whole partition by definition, so a frame has
         // nothing to narrow and the SQL standard bars the combination. Only aggregates used with
@@ -237,11 +223,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             function,
                             Range.of(iqlToContext, function),
-                            "'"
-                                    + function.getFunc()
-                                    + "' cannot take a frame (ROWS BETWEEN …) — it looks at "
-                                    + "the whole partition by definition. Frames belong to aggregates used "
-                                    + "with OVER, such as sum(...) or avg(...)"));
+                            Message.of("window.frame", function.getFunc())));
         }
     }
 
@@ -270,10 +252,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                 "type",
                                 function,
                                 Range.of(iqlToContext, function),
-                                "calendar_distance(...) is projection-only — it may only be a FETCH output, not used "
-                                        + "in FILTER, a comparison, ORDER, GROUP or as an argument to another function "
-                                        + "(its value is a decode-only form). Use TIMESTAMP − TIMESTAMP for an elapsed "
-                                        + "span you can filter or sort."));
+                                Message.of("calendar-distance")));
             }
             return; // decided at the first structural ancestor
         }
@@ -300,12 +279,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                 "type",
                                 function,
                                 Range.of(iqlToContext, function),
-                                "a boolean condition (logical expression) is only valid as a condition of case, "
-                                        + "not as argument "
-                                        + (i + 1)
-                                        + " of '"
-                                        + function.getFunc()
-                                        + "'"));
+                                Message.of("condition.argument", i + 1, function.getFunc())));
             }
         }
     }
@@ -348,9 +322,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                 "type",
                                 args.get(i),
                                 Range.of(iqlToContext, args.get(i)),
-                                function.getFunc()
-                                        + " takes a lambda that answers yes or no, but this one gives "
-                                        + body.portable()));
+                                Message.of("lambda.yes-no", function.getFunc(), body.portable())));
             }
         }
     }
@@ -383,8 +355,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
             ConditionalReconciler.reconcile(branches);
         } catch (ConditionalReconciler.ReconcileException e) {
             violations.add(
-                    new Violation(
-                            "type", function, Range.of(iqlToContext, function), e.getMessage()));
+                    new Violation("type", function, Range.of(iqlToContext, function), e.getText()));
         }
     }
 
@@ -444,10 +415,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                     "type",
                                     function,
                                     Range.of(iqlToContext, function),
-                                    "cannot add "
-                                            + c.unit()
-                                            + " to a TIME value — only fixed clock units "
-                                            + "(h, m, s, ms) apply to a time-of-day"));
+                                    Message.of("time.unit", c.unit())));
                     return;
                 }
             }
@@ -486,11 +454,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "type",
                             function,
                             Range.of(iqlToContext, function),
-                            "INTERVAL "
-                                    + fn
-                                    + " DATE/TIMESTAMP is not valid — write DATE/TIMESTAMP "
-                                    + fn
-                                    + " INTERVAL"));
+                            Message.of("interval.first", fn)));
         }
     }
 
@@ -526,10 +490,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                     "function",
                                     function,
                                     Range.of(iqlToContext, function),
-                                    "'"
-                                            + function.getFunc()
-                                            + "' is not a KQL function; it is passed through to SQL "
-                                            + "unchanged and may not exist on other dialects")
+                                    Message.of("function.unknown", function.getFunc()))
                             .suggesting(Suggest.closest(function.getFunc(), functions.names())));
             return;
         }
@@ -557,15 +518,17 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             Violation.UNSUPPORTED,
                             function,
                             Range.of(iqlToContext, function),
-                            "function '"
-                                    + function.getFunc()
-                                    + "' is not supported by this dialect"
-                                    + (set.size() > 1 ? " with " + arity + " argument(s)" : "")
+                            Message.join(
+                                    set.size() > 1
+                                            ? Message.of(
+                                                    "function.unsupported-with",
+                                                    function.getFunc(),
+                                                    arity)
+                                            : Message.of(
+                                                    "function.unsupported", function.getFunc()),
                                     // A rejection that names a way out is worth more than one that
-                                    // does not;
-                                    // most have none, so the hint is optional rather than a
-                                    // required field.
-                                    + (selected.getUnsupportedHint() != null
+                                    // does not; most have none, so the hint is optional.
+                                    selected.getUnsupportedHint() != null
                                             ? " — " + selected.getUnsupportedHint()
                                             : "")));
             return;
@@ -583,9 +546,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             Violation.UNSUPPORTED,
                             function,
                             Range.of(iqlToContext, function),
-                            "function '"
-                                    + function.getFunc()
-                                    + "' does not support an OVER clause in this dialect"));
+                            Message.of("function.no-over", function.getFunc())));
             return;
         }
         if (set.stream().anyMatch(d -> d.getSignature() == null)) {
@@ -600,12 +561,11 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             function,
                             Range.of(iqlToContext, function),
-                            "no overload of '"
-                                    + function.getFunc()
-                                    + "' matches "
-                                    + argCount
-                                    + " argument(s) — candidates: "
-                                    + candidates(set)));
+                            Message.of(
+                                    "function.arity",
+                                    function.getFunc(),
+                                    argCount,
+                                    candidates(set))));
             return;
         }
         // Type-overload ambiguity: registration (collides) guarantees same-arity overloads are
@@ -621,12 +581,11 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                     "function",
                                     function,
                                     Range.of(iqlToContext, function),
-                                    "ambiguous call to '"
-                                            + function.getFunc()
-                                            + "': argument "
-                                            + (i + 1)
-                                            + " is untyped (NULL) but its overloads differ by type — candidates: "
-                                            + candidates(arityMatches)));
+                                    Message.of(
+                                            "function.ambiguous",
+                                            function.getFunc(),
+                                            i + 1,
+                                            candidates(arityMatches))));
                     return;
                 }
             }
@@ -662,13 +621,12 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "type",
                             function,
                             Range.of(iqlToContext, function),
-                            "no overload of '"
-                                    + function.getFunc()
-                                    + "' accepts argument types "
-                                    + describe(callFamilies)
-                                    + " — candidates: "
-                                    + candidates(arityMatches)
-                                    + jsonHint(callFamilies, arityMatches)));
+                            Message.of(
+                                    "function.types",
+                                    function.getFunc(),
+                                    describe(callFamilies),
+                                    candidates(arityMatches),
+                                    jsonHint(callFamilies, arityMatches))));
         }
     }
 
@@ -677,20 +635,17 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
      * declares the elements of the array, and a number or a text only after a cast or a declared
      * member. Empty when no JSON argument is the cause.
      */
-    private static String jsonHint(List<TypeFamily> call, List<FunctionDefinition> candidates) {
+    private static Object jsonHint(List<TypeFamily> call, List<FunctionDefinition> candidates) {
         for (int i = 0; i < call.size(); i++) {
             if (!ai.koryki.catalog.types.CoreTypeFamily.JSON.equals(call.get(i))) {
                 continue;
             }
             if (fits(call, i, ai.koryki.catalog.types.CoreTypeFamily.ARRAY, candidates)) {
-                return ". A JSON value is a list only where the catalog declares the elements of"
-                        + " the array and a selector reaches it (t.doc@a@b); a list of objects"
-                        + " stays JSON";
+                return Message.of("json.list");
             }
             if (fits(call, i, ai.koryki.catalog.types.CoreTypeFamily.TEXT, candidates)
                     || fits(call, i, ai.koryki.catalog.types.CoreTypeFamily.INTEGER, candidates)) {
-                return ". A JSON value is no text or number until it is cast (to_text, to_integer)"
-                        + " or the catalog declares the member it comes from";
+                return Message.of("json.cast");
             }
         }
         return "";
@@ -741,7 +696,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                                 "function",
                                                 e,
                                                 Range.of(iqlToContext, e),
-                                                "invalid aggregation"));
+                                                Message.of("aggregation.invalid")));
                             }
                         });
         if (typeChecks()) {
@@ -768,7 +723,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             logicalExpression,
                             Range.of(iqlToContext, logicalExpression),
-                            "invalid aggregation"));
+                            Message.of("aggregation.invalid")));
         }
         checkOperatorArity(logicalExpression);
         checkOperandFamilies(logicalExpression);
@@ -802,7 +757,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                 "type",
                                 function,
                                 Range.of(iqlToContext, function),
-                                "division by zero"));
+                                Message.of("division-by-zero")));
                 return;
             }
         }
@@ -841,11 +796,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             node,
                             Range.of(iqlToContext, node),
-                            "'"
-                                    + op
-                                    + "' is not a KQL operator — write it as '"
-                                    + canonical
-                                    + "'; KQL keywords are upper case"));
+                            Message.of("operator.case", op, canonical)));
             return;
         }
         violations.add(
@@ -853,10 +804,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                         "function",
                         node,
                         Range.of(iqlToContext, node),
-                        "'"
-                                + op
-                                + "' is not a KQL operator; it is passed through to SQL "
-                                + "unchanged and may not exist on other dialects"));
+                        Message.of("operator.unknown", op)));
     }
 
     /** True if {@code name} is registered as an operator (any fixity other than a plain call). */
@@ -904,12 +852,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                 anyInterval = true;
                 java.util.EnumSet<IntervalUnitClass> dc = durationClasses(dur);
                 if (dc.size() > 1) {
-                    intervalViolation(
-                            node,
-                            "a mixed-unit DURATION '"
-                                    + dur
-                                    + "' has no anchor-independent order — "
-                                    + "order is defined only within one unit class (clock / days / months)");
+                    intervalViolation(node, Message.of("interval.mixed", dur));
                     return;
                 }
                 classes.addAll(dc);
@@ -928,11 +871,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
             TypeEncoding enc = t.getTypeEncoding();
             if (enc instanceof IntervalStringEncoding
                     || CoreTypeEncoding.INTERVAL_FROM_STRING.equals(enc)) {
-                intervalViolation(
-                        node,
-                        "ordered comparison (<, >, BETWEEN) is not supported on a string-encoded "
-                                + "INTERVAL (INTERVAL_FROM_STRING) — store it as a numeric INTERVAL:<unit> or a native "
-                                + "interval, or compare with = / !=");
+                intervalViolation(node, Message.of("interval.text"));
                 return;
             }
             if (enc instanceof IntervalTypeEncoding it) {
@@ -942,15 +881,11 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
             // unconstrained
         }
         if (anyInterval && classes.size() > 1) {
-            intervalViolation(
-                    node,
-                    "cannot order DURATIONs of different unit classes "
-                            + classes
-                            + " — clock, day and month amounts have no anchor-independent common order");
+            intervalViolation(node, Message.of("interval.classes", classes));
         }
     }
 
-    private void intervalViolation(UnaryLogicalExpression node, String message) {
+    private void intervalViolation(UnaryLogicalExpression node, Message message) {
         violations.add(new Violation("type", node, Range.of(iqlToContext, node), message));
     }
 
@@ -1002,19 +937,16 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             node,
                             Range.of(iqlToContext, node),
-                            "operator '"
-                                    + node.getOp()
-                                    + "' takes "
-                                    + (signature.maxArgs() == Integer.MAX_VALUE
-                                            ? "at least " + signature.minArgs() + " operand(s)"
+                            Message.of(
+                                    signature.maxArgs() == Integer.MAX_VALUE
+                                            ? "operator.at-least"
                                             : signature.minArgs() == signature.maxArgs()
-                                                    ? signature.minArgs() + " operand(s)"
-                                                    : signature.minArgs()
-                                                            + " to "
-                                                            + signature.maxArgs()
-                                                            + " operands")
-                                    + " but got "
-                                    + arity));
+                                                    ? "operator.arity"
+                                                    : "operator.between",
+                                    node.getOp(),
+                                    signature.minArgs(),
+                                    arity,
+                                    signature.maxArgs())));
         }
     }
 
@@ -1070,9 +1002,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                         "type",
                         node,
                         Range.of(iqlToContext, node),
-                        "a filter condition must be a yes/no test, but this is "
-                                + t.getTypeFamily().name()
-                                + " — compare it with an operator, e.g. `= 'x'` or `> 0`"));
+                        Message.of("condition.type", t.getTypeFamily().name())));
     }
 
     private static final java.util.Set<String> SIZE_NAMES =
@@ -1102,9 +1032,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "function",
                             function,
                             Range.of(iqlToContext, function),
-                            function.getFunc()
-                                    + " is not a function of a list; the number of its elements is"
-                                    + " list_size(list)"));
+                            Message.of("list.size", function.getFunc())));
         }
     }
 
@@ -1171,11 +1099,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         try {
             ConditionalReconciler.reconcile(operands);
         } catch (ConditionalReconciler.ReconcileException e) {
-            String message =
-                    "operands of '"
-                            + node.getOp()
-                            + "' do not share a common type: "
-                            + e.getMessage();
+            Message message = Message.of("operator.common-type", node.getOp(), e.getText());
             Range range = Range.of(iqlToContext, node);
             violations.add(
                     e.getKind() == ConditionalReconciler.ReconcileException.Kind.FAMILY_GROUP
@@ -1218,14 +1142,12 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                             "type",
                             node,
                             Range.of(iqlToContext, node),
-                            "operator '"
-                                    + node.getOp()
-                                    + "' requires "
-                                    + declared.name()
-                                    + " at argument "
-                                    + (position + 1)
-                                    + " but got "
-                                    + got.name()));
+                            Message.of(
+                                    "operator.type",
+                                    node.getOp(),
+                                    declared.name(),
+                                    position + 1,
+                                    got.name())));
         }
     }
 

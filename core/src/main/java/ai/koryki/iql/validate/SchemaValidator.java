@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.*;
 import ai.koryki.iql.query.*;
@@ -127,20 +128,9 @@ public class SchemaValidator implements Collector<List<Violation>> {
     private Violation unknownAlias(Object anchor, String alias) {
         Range range = Range.of(iqlToContext, anchor);
         if (!existsAliases.isEmpty() && existsAliases.peek().contains(alias)) {
-            return new Violation(
-                    "schema",
-                    anchor,
-                    range,
-                    "unknown alias "
-                            + alias
-                            + ": "
-                            + alias
-                            + " is defined only inside EXISTS (...) and is not visible outside"
-                            + " it; to fetch, count or order by "
-                            + alias
-                            + ", link it in FIND instead");
+            return new Violation("schema", anchor, range, Message.of("alias.exists-only", alias));
         }
-        return new Violation("schema", anchor, range, "unknown alias " + alias)
+        return new Violation("schema", anchor, range, Message.of("alias.unknown", alias))
                 .suggesting(Suggest.closest(alias, aliases()));
     }
 
@@ -243,7 +233,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                         Violation.UNKNOWN_COLUMN,
                                         anchor,
                                         Range.of(iqlToContext, anchor),
-                                        "unknown column '" + column + "' on " + source.getName())
+                                        Message.of("column.unknown", column, source.getName()))
                                 .suggesting(columnSuggestions(entity.get(), column)));
             }
         }
@@ -273,12 +263,11 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                         Violation.UNKNOWN_COLUMN,
                                         anchor,
                                         Range.of(iqlToContext, anchor),
-                                        "unknown column '"
-                                                + column
-                                                + "': block '"
-                                                + source.getName()
-                                                + "' returns "
-                                                + String.join(", ", names))
+                                        Message.of(
+                                                "column.not-in-block",
+                                                column,
+                                                source.getName(),
+                                                String.join(", ", names)))
                                 .suggesting(Suggest.closest(column, names)));
             }
         }
@@ -332,7 +321,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                         "schema",
                                         source,
                                         Range.of(iqlToContext, source),
-                                        "invalid source '" + source.getName() + "'")
+                                        Message.of("source.invalid", source.getName()))
                                 .suggesting(Suggest.closest(source.getName(), entityNames())));
             }
         }
@@ -359,7 +348,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                             "schema",
                                             field,
                                             Range.of(iqlToContext, field),
-                                            "unknown header " + field.getName())
+                                            Message.of("column.header", field.getName()))
                                     .suggesting(headerSuggestions(field.getName(), outs)));
                 }
             } else {
@@ -371,7 +360,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                             "schema",
                                             field,
                                             Range.of(iqlToContext, field),
-                                            "invalid table " + selectTable.getName())
+                                            Message.of("table.invalid", selectTable.getName()))
                                     .suggesting(
                                             Suggest.closest(selectTable.getName(), entityNames())));
                 } else {
@@ -418,7 +407,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                 Violation.UNKNOWN_COLUMN,
                                 field,
                                 Range.of(iqlToContext, field),
-                                "unknown column '" + field.getName() + "' on " + entity.getName())
+                                Message.of("column.unknown", field.getName(), entity.getName()))
                         .suggesting(columnSuggestions(entity, field.getName())));
     }
 
@@ -443,12 +432,11 @@ public class SchemaValidator implements Collector<List<Violation>> {
                                 Violation.UNKNOWN_COLUMN,
                                 field,
                                 Range.of(iqlToContext, field),
-                                "unknown column '"
-                                        + field.getName()
-                                        + "' on the rows of '"
-                                        + field.getAlias()
-                                        + "'; its columns are "
-                                        + String.join(", ", words))
+                                Message.of(
+                                        "column.rows",
+                                        field.getName(),
+                                        field.getAlias(),
+                                        String.join(", ", words)))
                         .suggesting(Suggest.closest(field.getName(), words)));
     }
 

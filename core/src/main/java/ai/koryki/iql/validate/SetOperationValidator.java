@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.validate;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.iql.Collector;
 import ai.koryki.iql.SqlQueryRenderer;
@@ -68,12 +69,7 @@ public class SetOperationValidator implements Visitor, Collector<List<Violation>
                             CATEGORY,
                             branch,
                             Range.of(iqlToContext, branch),
-                            operator(set)
-                                    + " needs the same number of columns in every branch: the first"
-                                    + " branch returns "
-                                    + expected
-                                    + ", this one returns "
-                                    + actual));
+                            Message.of("columns.branches", operator(set), expected, actual)));
         }
         return true;
     }

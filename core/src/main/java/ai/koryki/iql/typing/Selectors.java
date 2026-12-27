@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.typing;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.PartNames;
 import ai.koryki.catalog.types.TypeDescriptor;
@@ -127,7 +128,7 @@ public final class Selectors {
     public static TypeDescriptor step(TypeDescriptor type, Selector step, PartNames names) {
         String text = IQLSerializer.selector(step);
         if (type == null || type.getTypeFamily() == null) {
-            throw new SelectorException("cannot apply " + text + " to a value without a type");
+            throw new SelectorException(Message.of("selector.no-type", text));
         }
         if (step.getId() != null || step.getName() != null) {
             return byName(type, step.key(), text, names);
@@ -144,36 +145,35 @@ public final class Selectors {
                     .orElseThrow(
                             () ->
                                     new SelectorException(
-                                            "no field '"
-                                                    + name
-                                                    + "' in "
-                                                    + type.portable(names)
-                                                    + "; its fields are "
-                                                    + type.fieldNames().stream()
+                                            Message.of(
+                                                    "selector.no-field",
+                                                    name,
+                                                    type.portable(names),
+                                                    type.fieldNames().stream()
                                                             .map(names::of)
                                                             .collect(
                                                                     java.util.stream.Collectors
-                                                                            .joining(", "))));
+                                                                            .joining(", ")))));
         } else if (CoreTypeFamily.MAP.equals(type.getTypeFamily())) {
             if (!CoreTypeFamily.TEXT.equals(type.key().getTypeFamily())) {
                 throw new SelectorException(
-                        text
-                                + " selects a text key, but the keys of "
-                                + type.portable(names)
-                                + " are "
-                                + type.key().portable(names.part("key")));
+                        Message.of(
+                                "selector.text-key",
+                                text,
+                                type.portable(names),
+                                type.key().portable(names.part("key"))));
             }
             return type.value();
         } else if (CoreTypeFamily.JSON.equals(type.getTypeFamily())) {
             return inJson(type, shape -> member(shape, name, text));
         }
-        throw refused(type, text, names, "by name; that needs a struct, a map or JSON");
+        throw refused(type, text, names, Message.of("selector.by-name"));
     }
 
     private static TypeDescriptor byPosition(
             TypeDescriptor type, int position, String text, PartNames names) {
         if (position == 0) {
-            throw new SelectorException(text + ": positions count from 1, there is no position 0");
+            throw new SelectorException(Message.of("selector.zero", text));
         }
         if (CoreTypeFamily.ARRAY.equals(type.getTypeFamily())) {
             return type.element();
@@ -182,40 +182,35 @@ public final class Selectors {
             int index = position > 0 ? position : n + position + 1;
             if (index < 1 || index > n) {
                 throw new SelectorException(
-                        text
-                                + " is outside "
-                                + type.portable(names)
-                                + ", which has "
-                                + n
-                                + " fields");
+                        Message.of("selector.outside", text, type.portable(names), n));
             }
             return type.children().get(index - 1);
         } else if (CoreTypeFamily.MAP.equals(type.getTypeFamily())) {
             if (!CoreTypeFamily.INTEGER.equals(type.key().getTypeFamily())) {
                 throw new SelectorException(
-                        text
-                                + " selects an integer key, but the keys of "
-                                + type.portable(names)
-                                + " are "
-                                + type.key().portable(names.part("key")));
+                        Message.of(
+                                "selector.integer-key",
+                                text,
+                                type.portable(names),
+                                type.key().portable(names.part("key"))));
             }
             return type.value();
         } else if (CoreTypeFamily.JSON.equals(type.getTypeFamily())) {
             return inJson(type, shape -> positional(shape, text));
         }
-        throw refused(type, text, names, "by position; that needs a list, a struct, a map or JSON");
+        throw refused(type, text, names, Message.of("selector.by-position"));
     }
 
     private static TypeDescriptor byRange(
             TypeDescriptor type, Selector step, String text, PartNames names) {
         if (Integer.valueOf(0).equals(step.getFrom()) || Integer.valueOf(0).equals(step.getTo())) {
-            throw new SelectorException(text + ": positions count from 1, there is no position 0");
+            throw new SelectorException(Message.of("selector.zero", text));
         }
         if (CoreTypeFamily.ARRAY.equals(type.getTypeFamily())) {
             // a slice of a fixed-size array is a list: its length depends on the bounds
             return TypeDescriptor.array(type.element());
         }
-        throw refused(type, text, names, "as a range; that needs a list");
+        throw refused(type, text, names, Message.of("selector.by-range"));
     }
 
     /**
@@ -243,11 +238,11 @@ public final class Selectors {
         } else if (CoreTypeFamily.MAP.equals(shape.getTypeFamily())) {
             if (!CoreTypeFamily.TEXT.equals(shape.key().getTypeFamily())) {
                 throw new SelectorException(
-                        text
-                                + " selects a text key, but the keys of "
-                                + shape.portable()
-                                + " are "
-                                + shape.key().portable());
+                        Message.of(
+                                "selector.text-key",
+                                text,
+                                shape.portable(),
+                                shape.key().portable()));
             }
             return shape.value();
         }
@@ -261,11 +256,11 @@ public final class Selectors {
         } else if (CoreTypeFamily.MAP.equals(shape.getTypeFamily())) {
             if (!CoreTypeFamily.INTEGER.equals(shape.key().getTypeFamily())) {
                 throw new SelectorException(
-                        text
-                                + " selects an integer key, but the keys of "
-                                + shape.portable()
-                                + " are "
-                                + shape.key().portable());
+                        Message.of(
+                                "selector.integer-key",
+                                text,
+                                shape.portable(),
+                                shape.key().portable()));
             }
             return shape.value();
         }
@@ -312,8 +307,8 @@ public final class Selectors {
     }
 
     private static SelectorException refused(
-            TypeDescriptor type, String text, PartNames names, String why) {
+            TypeDescriptor type, String text, PartNames names, Message why) {
         return new SelectorException(
-                "cannot select " + text + " from " + type.portable(names) + ": " + why);
+                Message.of("selector.refused", text, type.portable(names), why));
     }
 }

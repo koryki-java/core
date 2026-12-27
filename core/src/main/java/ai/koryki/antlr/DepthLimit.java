@@ -92,7 +92,7 @@ public final class DepthLimit implements ParseTreeListener {
                 new Interval(
                         t.getTokenIndex(),
                         t.getTokenIndex(),
-                        "the query is nested too deeply: more than " + max + " levels",
+                        Message.of("syntax.too-deep", max),
                         t.getLine(),
                         t.getCharPositionInLine() + 1,
                         List.of(),

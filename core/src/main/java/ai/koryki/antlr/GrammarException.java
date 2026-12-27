@@ -45,6 +45,12 @@ public class GrammarException extends PositionException {
         this.didYouMean = List.copyOf(didYouMean);
     }
 
+    public GrammarException(int line, int pos, Message text, List<String> didYouMean) {
+
+        super(line, pos, text);
+        this.didYouMean = List.copyOf(didYouMean);
+    }
+
     /** Keywords that were probably meant; empty when nothing is close. */
     public List<String> getDidYouMean() {
         return didYouMean;

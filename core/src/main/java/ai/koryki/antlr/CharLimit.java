@@ -80,7 +80,7 @@ public final class CharLimit {
                 new Interval(
                         max,
                         max,
-                        "the query is too long: more than " + max + " characters",
+                        Message.of("syntax.too-many-characters", max),
                         line,
                         col,
                         List.of(),
