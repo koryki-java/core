@@ -127,13 +127,13 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
 
     public void execute(PreparedStatement statement, C processor) {
 
-        List<? extends ColumnInfo> infos = processor.getInfos();
+        List<? extends ColumnInfo> infos = processor.getColumns();
         try (ResultSet r = statement.executeQuery()) {
 
             ResultSetMetaData meta = r.getMetaData();
             processor.metadata(meta);
             int columns = meta.getColumnCount();
-            boolean typed = infos != null && infos.size() == columns;
+            boolean typed = infos.size() == columns;
             while (r.next()) {
 
                 List<Object> row = new ArrayList<>();

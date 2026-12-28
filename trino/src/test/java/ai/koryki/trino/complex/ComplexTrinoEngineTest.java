@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.iql.SqlQueryRenderer;
 import ai.koryki.trino.northwind.TrinoMemory;
@@ -41,7 +41,7 @@ import org.junit.jupiter.api.BeforeAll;
  * and no position from the end in a JSON path, so the answers and the types are its own.
  */
 @TrinoUnavailable
-public class ComplexTrinoEngineTest extends BaseEngineTest<HeaderInfo> {
+public class ComplexTrinoEngineTest extends BaseEngineTest<Headers> {
 
     private static final String DB = "/ai/koryki/trino/databases/complex";
     private static final String MODEL = "/ai/koryki/trino/databases/complex/model";
@@ -84,7 +84,7 @@ public class ComplexTrinoEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("complex"),
+                                TrinoMemory.<ListWithSqlResult<Headers>>database("complex"),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

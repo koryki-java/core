@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.iql.SqlQueryRenderer;
 import ai.koryki.mssql.northwind.NorthwindMssql;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.BeforeAll;
  * northwind project, over the complex bed.
  */
 @MssqlUnavailable
-public class UnnestDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class UnnestDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -59,7 +59,7 @@ public class UnnestDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindMssql<ListWithSqlResult<HeaderInfo>>(ZoneId.of("UTC")),
+                                new NorthwindMssql<ListWithSqlResult<Headers>>(ZoneId.of("UTC")),
                                 resolver,
                                 () -> new SqlQueryRenderer(ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

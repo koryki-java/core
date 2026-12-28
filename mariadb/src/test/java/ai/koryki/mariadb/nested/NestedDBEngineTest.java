@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mariadb.MariadbUnavailable;
 import ai.koryki.mariadb.iql.SqlQueryRenderer;
 import ai.koryki.mariadb.northwind.NorthwindMariadb;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.BeforeAll;
  * schema {@code nested} in the northwind project.
  */
 @MariadbUnavailable
-public class NestedDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class NestedDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -59,8 +59,7 @@ public class NestedDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindMariadb<ListWithSqlResult<HeaderInfo>>(
-                                        ZoneId.of("UTC")),
+                                new NorthwindMariadb<ListWithSqlResult<Headers>>(ZoneId.of("UTC")),
                                 resolver,
                                 () -> new SqlQueryRenderer(ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

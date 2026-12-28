@@ -23,7 +23,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.databases.temporal.duckdb.TemporalService;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.time.ZoneId;
 import java.util.Locale;
 
@@ -37,9 +37,9 @@ import java.util.Locale;
 public class ModelZoneCurrentTimeTest extends ModelZoneContract {
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> newEngine(ZoneId zone) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> newEngine(ZoneId zone) {
         return EngineBuilder.headers(
-                        NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(zone),
+                        NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(zone),
                         TemporalService.resolver(),
                         () -> new SqlQueryRenderer(zone))
                 .valueFormat(new StableFormat(Locale.ROOT))

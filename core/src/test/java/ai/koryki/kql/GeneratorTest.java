@@ -43,7 +43,7 @@ import org.junit.jupiter.api.Test;
  */
 public class GeneratorTest {
 
-    private static Generator<HeaderInfo> generator;
+    private static Generator<Headers> generator;
 
     @BeforeAll
     public static void buildWithoutADatabase() {
@@ -52,7 +52,7 @@ public class GeneratorTest {
                 new Generator<>(
                         NorthwindService.resolver(),
                         () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                        HeaderInfo::new);
+                        Headers::of);
     }
 
     @Test
@@ -122,7 +122,9 @@ public class GeneratorTest {
     @Test
     void theAnalysisNamesEveryOutputColumn() {
         List<HeaderInfo> infos =
-                generator.analyze("FIND customers c FETCH c.company_name, c.contact_name");
+                generator
+                        .analyze("FIND customers c FETCH c.company_name, c.contact_name")
+                        .columns();
 
         assertEquals(2, infos.size(), String.valueOf(infos));
     }

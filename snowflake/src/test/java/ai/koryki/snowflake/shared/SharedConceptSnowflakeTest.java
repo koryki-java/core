@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
@@ -48,10 +48,10 @@ public class SharedConceptSnowflakeTest extends SharedConceptContract {
     }
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(Locale locale) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> engine(Locale locale) {
         try {
             return EngineBuilder.headers(
-                            new NorthwindSnowflake<ListWithSqlResult<HeaderInfo>>(),
+                            new NorthwindSnowflake<ListWithSqlResult<Headers>>(),
                             resolver(locale),
                             () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                     .valueFormat(new StableFormat(Locale.ROOT))

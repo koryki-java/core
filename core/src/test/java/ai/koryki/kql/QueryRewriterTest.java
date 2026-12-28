@@ -72,12 +72,12 @@ class QueryRewriterTest {
                         });
             };
 
-    private static Generator<HeaderInfo> generator(QueryRewriter rewriter) {
+    private static Generator<Headers> generator(QueryRewriter rewriter) {
         LinkResolver resolver = NorthwindService.resolver().queryRewriter(rewriter);
         return new Generator<>(
                 resolver,
                 new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                HeaderInfo::new);
+                Headers::of);
     }
 
     @Test

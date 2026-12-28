@@ -30,7 +30,7 @@ import ai.koryki.iql.LinkResolver;
 import ai.koryki.jdbc.ListResult;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeDatabase;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
@@ -121,16 +121,16 @@ class HostileNameSnowflakeTest {
     @Test
     void theEngineCanQueryIt() throws Exception {
 
-        SnowflakeDatabase<ListResult<HeaderInfo>> database =
+        SnowflakeDatabase<ListResult<Headers>> database =
                 new SnowflakeDatabase<>("hostile", NorthwindSnowflake.connection());
 
         // The module's own renderer, which wires SnowflakeDialect for us.
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
+        Engine<Headers, ListResult<Headers>> engine =
                 EngineBuilder.headers(
                                 database, catalog(), () -> new SqlQueryRenderer(ZoneId.of("UTC")))
                         .build();
 
-        ListResult<HeaderInfo> result =
+        ListResult<Headers> result =
                 engine.executeKQL(
                         "FIND umsatz u FETCH u.order_date, u.bestellnummer, u.betrag",
                         ListResult::new);

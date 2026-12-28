@@ -19,7 +19,7 @@ package ai.koryki.mariadb.record;
 
 import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mariadb.MariadbUnavailable;
 import ai.koryki.mariadb.northwind.NorthwindMariadb;
 
@@ -36,7 +36,7 @@ public class MariadbVersionTest extends DatabaseVersionRecorder {
     protected String version() throws Exception {
         return "MariaDB "
                 + first(
-                        new NorthwindMariadb<ListWithSqlResult<HeaderInfo>>(
+                        new NorthwindMariadb<ListWithSqlResult<Headers>>(
                                 java.time.ZoneId.of("UTC")),
                         "SELECT VERSION()");
     }

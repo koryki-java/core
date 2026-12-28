@@ -28,7 +28,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.kql.KQLTranspiler;
 import java.io.IOException;
 import java.time.ZoneId;
@@ -48,7 +48,7 @@ import org.junit.jupiter.api.Test;
 class ExistsInFunctionEngineTest {
 
     private static LinkResolver resolver;
-    private static Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine;
+    private static Engine<Headers, ListWithSqlResult<Headers>> engine;
 
     @BeforeAll
     static void engine() {
@@ -56,7 +56,7 @@ class ExistsInFunctionEngineTest {
         resolver = NorthwindService.resolver();
         engine =
                 EngineBuilder.headers(
-                                NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(utc),
+                                NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(utc),
                                 resolver,
                                 () -> new SqlQueryRenderer(utc))
                         .valueFormat(new StableFormat(Locale.ROOT))

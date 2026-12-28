@@ -161,10 +161,10 @@ class SharedGeneratorTest {
      * result. Whoever reads the row knows exactly which SQL reached the database, and it may be
      * called from any number of threads at once.
      */
-    private static final class EchoDatabase implements Database<ListResult<HeaderInfo>> {
+    private static final class EchoDatabase implements Database<ListResult<Headers>> {
 
         @Override
-        public void executeInto(String sql, ListResult<HeaderInfo> processor) {
+        public void executeInto(String sql, ListResult<Headers> processor) {
             processor.append(List.<Object>of(sql));
         }
 
@@ -177,14 +177,14 @@ class SharedGeneratorTest {
         public void close() {}
     }
 
-    private static String echoed(ListResult<HeaderInfo> result) {
+    private static String echoed(ListResult<Headers> result) {
         return (String) result.getRows().get(0).get(0);
     }
 
     /** What each query is on its own, with nothing else going on -- the yardstick. */
     private static List<String> alone() {
-        Generator<HeaderInfo> generator =
-                new Generator<>(resolver(), SharedGeneratorTest::duckdb, HeaderInfo::new);
+        Generator<Headers> generator =
+                new Generator<>(resolver(), SharedGeneratorTest::duckdb, Headers::of);
         List<String> sql = new ArrayList<>();
         for (String kql : QUERIES) {
             sql.add(generator.toSql(kql));
@@ -256,8 +256,7 @@ class SharedGeneratorTest {
     @Test
     void oneGeneratorServesManyThreadsBecauseEachOperationHasARendererOfItsOwn() throws Exception {
         List<String> alone = alone();
-        Generator<HeaderInfo> shared =
-                new Generator<>(resolver(), StatefulRenderer::new, HeaderInfo::new);
+        Generator<Headers> shared = new Generator<>(resolver(), StatefulRenderer::new, Headers::of);
 
         List<String> wrong =
                 hammer(
@@ -274,9 +273,8 @@ class SharedGeneratorTest {
     @Test
     void oneEngineServesManyThreadsAndEachQueryReachesTheDatabaseAsItsOwnSql() throws Exception {
         List<String> alone = alone();
-        Engine<HeaderInfo, ListResult<HeaderInfo>> shared =
-                new Engine<>(
-                        new EchoDatabase(), resolver(), StatefulRenderer::new, HeaderInfo::new);
+        Engine<Headers, ListResult<Headers>> shared =
+                new Engine<>(new EchoDatabase(), resolver(), StatefulRenderer::new, Headers::of);
 
         List<String> wrong =
                 hammer(
@@ -296,7 +294,7 @@ class SharedGeneratorTest {
     @Test
     void theRealRendererWorksTheSameWayWhenTheEngineIsBuiltFromASupplier() throws Exception {
         List<String> alone = alone();
-        Engine<HeaderInfo, ListResult<HeaderInfo>> shared =
+        Engine<Headers, ListResult<Headers>> shared =
                 EngineBuilder.headers(new EchoDatabase(), resolver(), SharedGeneratorTest::duckdb)
                         .build();
 
@@ -319,17 +317,16 @@ class SharedGeneratorTest {
      * function catalog and the dialect from a renderer, so they take part too.
      *
      * <p>What this holds is the checking path of a shared generator -- resolver, transpiler and
-     * column-info function -- under many threads. It cannot tell a shared renderer from a private
+     * result-info function -- under many threads. It cannot tell a shared renderer from a private
      * one: {@link StatefulRenderer} keeps state only while it renders, and these operations do not.
      * The tests above are the ones that can.
      */
     @Test
     void theOperationsThatOnlyCheckCanBeSharedToo() throws Exception {
-        Generator<HeaderInfo> shared =
-                new Generator<>(resolver(), StatefulRenderer::new, HeaderInfo::new);
+        Generator<Headers> shared = new Generator<>(resolver(), StatefulRenderer::new, Headers::of);
         List<Integer> columns = new ArrayList<>();
         for (String kql : QUERIES) {
-            columns.add(shared.analyze(kql).size());
+            columns.add(shared.analyze(kql).columns().size());
         }
 
         List<String> wrong =
@@ -344,7 +341,7 @@ class SharedGeneratorTest {
                             if (!shared.warningsKQL(kql).isEmpty()) {
                                 return "warned: " + shared.warningsKQL(kql);
                             }
-                            int seen = shared.analyze(kql).size();
+                            int seen = shared.analyze(kql).columns().size();
                             return seen == columns.get(q) ? null : "analysed " + seen + " columns";
                         });
 
@@ -362,8 +359,8 @@ class SharedGeneratorTest {
                     return duckdb();
                 };
 
-        new Generator<>(resolver(), counting, HeaderInfo::new);
-        new Engine<>(new EchoDatabase(), resolver(), counting, HeaderInfo::new);
+        new Generator<>(resolver(), counting, Headers::of);
+        new Engine<>(new EchoDatabase(), resolver(), counting, Headers::of);
         EngineBuilder.headers(new EchoDatabase(), resolver(), counting).build();
 
         assertEquals(0, asked.get());
@@ -372,7 +369,7 @@ class SharedGeneratorTest {
     @Test
     void everyOperationAsksForExactlyOneRenderer() {
         AtomicInteger asked = new AtomicInteger();
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
+        Engine<Headers, ListResult<Headers>> engine =
                 new Engine<>(
                         new EchoDatabase(),
                         resolver(),
@@ -380,7 +377,7 @@ class SharedGeneratorTest {
                             asked.incrementAndGet();
                             return duckdb();
                         },
-                        HeaderInfo::new);
+                        Headers::of);
 
         engine.toSql(CUSTOMERS);
         assertEquals(1, asked.get(), "toSql");
@@ -410,11 +407,11 @@ class SharedGeneratorTest {
     void oneOperationUsesOneRendererForCatalogDialectAndRendering() {
         List<String> log = Collections.synchronizedList(new ArrayList<>());
         AtomicInteger made = new AtomicInteger();
-        Generator<HeaderInfo> generator =
+        Generator<Headers> generator =
                 new Generator<>(
                         resolver(),
                         () -> new TrackingRenderer("r" + made.incrementAndGet(), log),
-                        HeaderInfo::new);
+                        Headers::of);
 
         generator.toSql(CUSTOMERS);
 
@@ -433,8 +430,8 @@ class SharedGeneratorTest {
 
     @Test
     void getRendererIsANewRendererEachTimeWhenTheGeneratorMakesThem() {
-        Generator<HeaderInfo> generator =
-                new Generator<>(resolver(), SharedGeneratorTest::duckdb, HeaderInfo::new);
+        Generator<Headers> generator =
+                new Generator<>(resolver(), SharedGeneratorTest::duckdb, Headers::of);
 
         assertNotSame(generator.getRenderer(), generator.getRenderer());
     }
@@ -442,7 +439,7 @@ class SharedGeneratorTest {
     @Test
     void withInfoHandsOnTheMeansAndNotARenderer() {
         AtomicInteger asked = new AtomicInteger();
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
+        Engine<Headers, ListResult<Headers>> engine =
                 new Engine<>(
                         new EchoDatabase(),
                         resolver(),
@@ -450,10 +447,9 @@ class SharedGeneratorTest {
                             asked.incrementAndGet();
                             return duckdb();
                         },
-                        HeaderInfo::new);
+                        Headers::of);
 
-        Engine<HeaderInfo, ListResult<HeaderInfo>> other =
-                engine.withInfo(t -> t.infos(HeaderInfo::new));
+        Engine<Headers, ListResult<Headers>> other = engine.withInfo(Headers::of);
         assertEquals(0, asked.get(), "making the copy asks for nothing");
 
         assertNotSame(other.getRenderer(), other.getRenderer());
@@ -465,14 +461,14 @@ class SharedGeneratorTest {
     @Test
     void anInstanceGivenToTheDeprecatedConstructorsIsTheRendererEveryTime() {
         SqlRenderer given = duckdb();
-        Generator<HeaderInfo> generator = new Generator<>(resolver(), given, HeaderInfo::new);
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
-                new Engine<>(new EchoDatabase(), resolver(), given, HeaderInfo::new);
+        Generator<Headers> generator = new Generator<>(resolver(), given, Headers::of);
+        Engine<Headers, ListResult<Headers>> engine =
+                new Engine<>(new EchoDatabase(), resolver(), given, Headers::of);
 
         assertSame(given, generator.getRenderer());
         assertSame(given, generator.getRenderer());
         assertSame(given, engine.getRenderer());
-        assertSame(given, engine.withInfo(t -> t.infos(HeaderInfo::new)).getRenderer());
+        assertSame(given, engine.withInfo(Headers::of).getRenderer());
     }
 
     @Test
@@ -480,21 +476,19 @@ class SharedGeneratorTest {
         List<String> alone = alone();
         SqlRenderer given = duckdb();
         EchoDatabase database = new EchoDatabase();
-        List<Engine<HeaderInfo, ListResult<HeaderInfo>>> engines =
+        List<Engine<Headers, ListResult<Headers>>> engines =
                 List.of(
-                        new Engine<>(database, resolver(), given, HeaderInfo::new),
-                        new Engine<>(database, resolver(), given, t -> t.infos(HeaderInfo::new)),
-                        new Engine<>(
-                                database, resolver(), given, t -> t.infos(HeaderInfo::new), null),
-                        new EngineBuilder<HeaderInfo, ListResult<HeaderInfo>>(
-                                        database, resolver(), given)
-                                .info(HeaderInfo::new)
+                        new Engine<>(database, resolver(), given, Headers::of),
+                        new Engine<>(database, resolver(), given, Headers::of),
+                        new Engine<>(database, resolver(), given, Headers::of, null),
+                        new EngineBuilder<Headers, ListResult<Headers>>(database, resolver(), given)
+                                .info(Headers::of)
                                 .build(),
                         EngineBuilder.headers(database, resolver(), given).build());
 
         for (int i = 0; i < engines.size(); i++) {
             int form = i;
-            Engine<HeaderInfo, ListResult<HeaderInfo>> engine = engines.get(i);
+            Engine<Headers, ListResult<Headers>> engine = engines.get(i);
             assertAll(
                     () ->
                             assertEquals(
@@ -503,16 +497,15 @@ class SharedGeneratorTest {
                                     "engine form " + form),
                     () -> assertSame(given, engine.getRenderer(), "engine form " + form));
         }
-        Generator<HeaderInfo> generator =
-                new Generator<>(resolver(), given, t -> t.infos(HeaderInfo::new));
+        Generator<Headers> generator = new Generator<>(resolver(), given, Headers::of);
         assertEquals(alone.get(0), generator.toSql(CUSTOMERS));
     }
 
     @Test
     void theSupplierFormsAndTheInstanceFormsRenderTheSameSql() {
-        Generator<HeaderInfo> supplied =
-                new Generator<>(resolver(), SharedGeneratorTest::duckdb, HeaderInfo::new);
-        Generator<HeaderInfo> instance = new Generator<>(resolver(), duckdb(), HeaderInfo::new);
+        Generator<Headers> supplied =
+                new Generator<>(resolver(), SharedGeneratorTest::duckdb, Headers::of);
+        Generator<Headers> instance = new Generator<>(resolver(), duckdb(), Headers::of);
 
         for (String kql : QUERIES) {
             assertEquals(instance.toSql(kql), supplied.toSql(kql), kql);
@@ -524,7 +517,7 @@ class SharedGeneratorTest {
 
     @Test
     void aSupplierThatReturnsNothingIsNamedWhereItIsUsed() {
-        Generator<HeaderInfo> generator = new Generator<>(resolver(), () -> null, HeaderInfo::new);
+        Generator<Headers> generator = new Generator<>(resolver(), () -> null, Headers::of);
 
         NullPointerException e =
                 assertThrows(NullPointerException.class, () -> generator.toSql(CUSTOMERS));
@@ -544,7 +537,7 @@ class SharedGeneratorTest {
                                                 NullPointerException.class,
                                                 () ->
                                                         new Generator<>(
-                                                                resolver(), none, HeaderInfo::new))
+                                                                resolver(), none, Headers::of))
                                         .getMessage()),
                 () ->
                         assertEquals(
@@ -556,7 +549,7 @@ class SharedGeneratorTest {
                                                                 new EchoDatabase(),
                                                                 resolver(),
                                                                 none,
-                                                                HeaderInfo::new))
+                                                                Headers::of))
                                         .getMessage()),
                 () ->
                         assertEquals(
@@ -565,7 +558,7 @@ class SharedGeneratorTest {
                                                 NullPointerException.class,
                                                 () ->
                                                         new EngineBuilder<
-                                                                HeaderInfo, ListResult<HeaderInfo>>(
+                                                                Headers, ListResult<Headers>>(
                                                                 new EchoDatabase(),
                                                                 resolver(),
                                                                 none))

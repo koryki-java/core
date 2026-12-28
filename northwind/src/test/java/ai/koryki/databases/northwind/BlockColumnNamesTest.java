@@ -25,7 +25,7 @@ import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.iql.validate.Violation;
 import ai.koryki.kql.Generator;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -44,11 +44,11 @@ class BlockColumnNamesTest {
     private static final String BLOCK =
             "WITH a AS (FIND orders o FETCH o.customer_id cust, o.freight)\n";
 
-    private static final Generator<HeaderInfo> GENERATOR =
+    private static final Generator<Headers> GENERATOR =
             new Generator<>(
                     NorthwindService.resolver(Locale.ENGLISH),
                     () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                    HeaderInfo::new);
+                    Headers::of);
 
     private static void refused(String kql) {
         List<Violation> violations = GENERATOR.validateKQL(kql);

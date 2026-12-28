@@ -21,6 +21,7 @@ import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.databases.FileAsserter;
 import ai.koryki.iql.validate.ValidateException;
 import ai.koryki.jdbc.ColumnInfo;
+import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.kql.Engine;
 import java.io.File;
 import java.io.IOException;
@@ -175,10 +176,10 @@ public class TestUtil {
         return String.valueOf(t.getMessage());
     }
 
-    public static <I extends ColumnInfo> void test(
+    public static <D extends ResultInfo> void test(
             Path kql,
             String suffix,
-            Engine<I, ListWithSqlResult<I>> engine,
+            Engine<D, ListWithSqlResult<D>> engine,
             Path core,
             Path expCsv,
             Path expSql)
@@ -186,10 +187,10 @@ public class TestUtil {
         test(kql, suffix, engine, core, expCsv, expSql, null);
     }
 
-    public static <I extends ColumnInfo> void test(
+    public static <D extends ResultInfo> void test(
             Path kql,
             String suffix,
-            Engine<I, ListWithSqlResult<I>> engine,
+            Engine<D, ListWithSqlResult<D>> engine,
             Path core,
             Path expCsv,
             Path expSql,
@@ -198,10 +199,10 @@ public class TestUtil {
         test(kql, suffix, engine, core, expCsv, expSql, db, false);
     }
 
-    public static <I extends ColumnInfo> void test(
+    public static <D extends ResultInfo> void test(
             Path kql,
             String suffix,
-            Engine<I, ListWithSqlResult<I>> engine,
+            Engine<D, ListWithSqlResult<D>> engine,
             Path core,
             Path expCsv,
             Path expSql,
@@ -216,8 +217,8 @@ public class TestUtil {
      *     predate it). See {@code BaseEngineTest#expectedViolations()} for why it exists.
      */
     /** Compares the rendered SQL against this dialect's golden, or writes it when absent. */
-    private static <I extends ColumnInfo> void checkSqlGolden(
-            String sql, Path kql, Path core, Path expSql, CSVAssert<I> csv) throws IOException {
+    private static <D extends ResultInfo> void checkSqlGolden(
+            String sql, Path kql, Path core, Path expSql, CSVAssert<D> csv) throws IOException {
         if (sql == null) {
             return;
         }
@@ -234,10 +235,10 @@ public class TestUtil {
         }
     }
 
-    public static <I extends ColumnInfo> void test(
+    public static <D extends ResultInfo> void test(
             Path kql,
             String suffix,
-            Engine<I, ListWithSqlResult<I>> engine,
+            Engine<D, ListWithSqlResult<D>> engine,
             Path core,
             Path expCsv,
             Path expSql,
@@ -258,7 +259,7 @@ public class TestUtil {
             // Server: none of the three has such a function, all three reject the statement, and
             // the fixture was ignored on all eight dialects so nothing ever rendered it either.
             // Rendering does not execute, so this stays free of the result the marker excludes.
-            CSVAssert<I> render = new CSVAssert<>(engine, query, kql.toFile().getName());
+            CSVAssert<D> render = new CSVAssert<>(engine, query, kql.toFile().getName());
             String rendered;
             try {
                 rendered = render.renderSql();
@@ -287,7 +288,7 @@ public class TestUtil {
             return;
         }
 
-        CSVAssert<I> csv = new CSVAssert<>(engine, query, kql.toFile().getName());
+        CSVAssert<D> csv = new CSVAssert<>(engine, query, kql.toFile().getName());
 
         String result;
         boolean unsupported = false;
@@ -370,9 +371,9 @@ public class TestUtil {
      * The family is what koryki promises regardless of storage — a TIME column answers as a TIME
      * everywhere — and a shared golden can only assert what must be the same everywhere.
      */
-    private static <I extends ColumnInfo> String portableTypes(List<I> infos) {
+    private static String portableTypes(List<? extends ColumnInfo> columns) {
         StringBuilder b = new StringBuilder();
-        for (I info : infos) {
+        for (ColumnInfo info : columns) {
             TypeDescriptor t = info.getTypeDescriptor();
             b.append(info.getHeader())
                     .append(" : ")
@@ -387,9 +388,9 @@ public class TestUtil {
         return b.toString();
     }
 
-    private static <I extends ColumnInfo> void checkTypeGolden(
-            CSVAssert<I> csv, Path kql, Path core, Path expCsv) throws IOException {
-        String actual = portableTypes(csv.getResult().getInfos());
+    private static <D extends ResultInfo> void checkTypeGolden(
+            CSVAssert<D> csv, Path kql, Path core, Path expCsv) throws IOException {
+        String actual = portableTypes(csv.getResult().getInfo().columns());
         File golden = expected(kql, core, expCsv, ".json").toFile();
         if (golden.canRead()) {
             csv.check(actual, Files.readString(golden.toPath()), ".json");

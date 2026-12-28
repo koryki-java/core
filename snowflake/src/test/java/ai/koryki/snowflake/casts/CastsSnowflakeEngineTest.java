@@ -21,7 +21,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.BeforeAll;
  * tables, so this is the northwind engine pointed at the casts fixture directory.
  */
 @SnowflakeUnavailable
-public class CastsSnowflakeEngineTest extends BaseEngineTest<HeaderInfo> {
+public class CastsSnowflakeEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -50,7 +50,7 @@ public class CastsSnowflakeEngineTest extends BaseEngineTest<HeaderInfo> {
     public void setup() throws Exception {
         engine =
                 EngineBuilder.headers(
-                                new NorthwindSnowflake<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindSnowflake<ListWithSqlResult<Headers>>(),
                                 NorthwindService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

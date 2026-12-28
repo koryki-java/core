@@ -25,7 +25,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mariadb.MariadbUnavailable;
 import ai.koryki.mariadb.iql.SqlQueryRenderer;
 import java.io.IOException;
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @MariadbUnavailable
-public class MariadbEngineTest extends BaseEngineTest<HeaderInfo> {
+public class MariadbEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -52,7 +52,7 @@ public class MariadbEngineTest extends BaseEngineTest<HeaderInfo> {
     public void readNorthwindDB() throws IOException, SQLException {
         engine =
                 EngineBuilder.headers(
-                                new NorthwindMariadb<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindMariadb<ListWithSqlResult<Headers>>(),
                                 NorthwindService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

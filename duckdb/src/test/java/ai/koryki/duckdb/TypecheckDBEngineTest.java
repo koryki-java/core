@@ -23,14 +23,14 @@ import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.databases.typecheck.duckdb.TypecheckService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-public class TypecheckDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class TypecheckDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -45,7 +45,7 @@ public class TypecheckDBEngineTest extends BaseEngineTest<HeaderInfo> {
     public void setup() throws IOException {
         engine =
                 EngineBuilder.headers(
-                                NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(),
                                 TypecheckService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

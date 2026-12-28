@@ -28,7 +28,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -62,7 +62,7 @@ class GeneratedListsDuckDBEngineTest extends GeneratedListsContract {
     private static final Map<String, Boolean> SHAPES =
             GeneratedListsCatalog.shapes("gen_plain", "gen_json");
 
-    private Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine;
+    private Engine<Headers, ListWithSqlResult<Headers>> engine;
 
     private static String text(String value) {
         return value == null ? "NULL" : "'" + value.replace("'", "''") + "'";
@@ -88,7 +88,7 @@ class GeneratedListsDuckDBEngineTest extends GeneratedListsContract {
 
     @BeforeAll
     void load() throws SQLException {
-        var database = NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind();
+        var database = NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind();
         Connection connection = database.getConnection();
         try (Statement statement = connection.createStatement()) {
             for (Map.Entry<String, Boolean> shape : SHAPES.entrySet()) {
@@ -136,7 +136,7 @@ class GeneratedListsDuckDBEngineTest extends GeneratedListsContract {
     }
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine() {
+    protected Engine<Headers, ListWithSqlResult<Headers>> engine() {
         return engine;
     }
 

@@ -28,7 +28,7 @@ import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -84,7 +84,7 @@ class NonJdbcDatabaseTest {
             statements.add(sql);
             // What a database with no ResultSetMetaData types its values by: the columns the engine
             // has already put on the processor.
-            columnsAnnounced = processor.getInfos() == null ? 0 : processor.getInfos().size();
+            columnsAnnounced = processor.getColumns().size();
             for (List<Object> row : rows) {
                 if (!processor.append(row)) {
                     break;
@@ -138,8 +138,8 @@ class NonJdbcDatabaseTest {
                 true);
     }
 
-    private static Engine<HeaderInfo, ListResult<HeaderInfo>> engineOver(
-            Database<ListResult<HeaderInfo>> database) {
+    private static Engine<Headers, ListResult<Headers>> engineOver(
+            Database<ListResult<Headers>> database) {
         return EngineBuilder.headers(
                         database,
                         resolver(),
@@ -149,10 +149,10 @@ class NonJdbcDatabaseTest {
 
     @Test
     void anEngineRunsKqlOnADatabaseThatHasNoStatements() {
-        ServiceDatabase<ListResult<HeaderInfo>> database =
+        ServiceDatabase<ListResult<Headers>> database =
                 new ServiceDatabase<>(List.of(List.<Object>of("Alfreds Futterkiste")));
 
-        ListResult<HeaderInfo> result =
+        ListResult<Headers> result =
                 engineOver(database)
                         .executeKQL("FIND customers c FETCH c.company_name name", ListResult::new);
 
@@ -167,26 +167,26 @@ class NonJdbcDatabaseTest {
      */
     @Test
     void theColumnsAreOnTheProcessorBeforeTheFirstRow() {
-        ServiceDatabase<ListResult<HeaderInfo>> database =
+        ServiceDatabase<ListResult<Headers>> database =
                 new ServiceDatabase<>(List.of(List.<Object>of("Alfreds Futterkiste")));
 
-        ListResult<HeaderInfo> result =
+        ListResult<Headers> result =
                 engineOver(database)
                         .executeKQL("FIND customers c FETCH c.company_name name", ListResult::new);
 
         assertEquals(1, database.columnsAnnounced);
-        assertEquals("name", result.getInfos().get(0).getHeader());
-        assertNotNull(result.getInfos().get(0).getTypeDescriptor());
+        assertEquals("name", result.getColumns().get(0).getHeader());
+        assertNotNull(result.getColumns().get(0).getTypeDescriptor());
     }
 
     @Test
     void rawSqlAndRunSqlReachTheSameEntryPoint() {
-        ServiceDatabase<ListResult<HeaderInfo>> database =
+        ServiceDatabase<ListResult<Headers>> database =
                 new ServiceDatabase<>(List.of(List.<Object>of(1L)));
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine = engineOver(database);
+        Engine<Headers, ListResult<Headers>> engine = engineOver(database);
 
         engine.executeSQL("SELECT 1", ListResult::new);
-        ListResult<HeaderInfo> collected = engine.runSql("SELECT 2");
+        ListResult<ResultInfo> collected = engine.runSql("SELECT 2");
 
         assertEquals(List.of("SELECT 1", "SELECT 2"), database.statements);
         assertEquals(List.of(List.of(1L)), collected.getRows());
@@ -198,7 +198,7 @@ class NonJdbcDatabaseTest {
      */
     @Test
     void aStatementHookIsRefusedWhereThereIsNoStatement() {
-        ServiceDatabase<ListResult<HeaderInfo>> database = new ServiceDatabase<>(List.of());
+        ServiceDatabase<ListResult<Headers>> database = new ServiceDatabase<>(List.of());
 
         UnsupportedOperationException e =
                 assertThrows(
@@ -217,7 +217,7 @@ class NonJdbcDatabaseTest {
      */
     @Test
     void aDatabaseThatImplementsNeitherWayExplainsWhatItIsMissing() {
-        Database<ListResult<HeaderInfo>> nothing = () -> {};
+        Database<ListResult<Headers>> nothing = () -> {};
 
         UnsupportedOperationException e =
                 assertThrows(
@@ -230,13 +230,13 @@ class NonJdbcDatabaseTest {
 
     @Test
     void aDatabaseWrittenAgainstTheTwoJdbcMethodsStillWorks() {
-        StatementOnlyDatabase<ListResult<HeaderInfo>> statements = new StatementOnlyDatabase<>();
-        Database<ListResult<HeaderInfo>> database = statements;
+        StatementOnlyDatabase<ListResult<Headers>> statements = new StatementOnlyDatabase<>();
+        Database<ListResult<Headers>> database = statements;
 
         // Also the compile-time guard: had the entry point been an overload of execute(String, C),
         // this call would be ambiguous between it and execute(String, Supplier<C>).
-        ListResult<HeaderInfo> viaSupplier = database.execute("SELECT 1", ListResult::new);
-        ListResult<HeaderInfo> viaInto = new ListResult<>();
+        ListResult<Headers> viaSupplier = database.execute("SELECT 1", ListResult::new);
+        ListResult<Headers> viaInto = new ListResult<>();
         database.executeInto("SELECT 2", viaInto);
 
         assertEquals(List.of("SELECT 1", "SELECT 2"), statements.prepared);
@@ -246,9 +246,9 @@ class NonJdbcDatabaseTest {
 
     @Test
     void theEngineStillReachesADatabaseWrittenTheOldWay() {
-        StatementOnlyDatabase<ListResult<HeaderInfo>> statements = new StatementOnlyDatabase<>();
+        StatementOnlyDatabase<ListResult<Headers>> statements = new StatementOnlyDatabase<>();
 
-        ListResult<HeaderInfo> result =
+        ListResult<Headers> result =
                 engineOver(statements)
                         .executeKQL("FIND customers c FETCH c.company_name name", ListResult::new);
 
@@ -258,7 +258,7 @@ class NonJdbcDatabaseTest {
 
     @Test
     void theStatementHookStillReachesADatabaseWrittenTheOldWay() {
-        StatementOnlyDatabase<ListResult<HeaderInfo>> statements = new StatementOnlyDatabase<>();
+        StatementOnlyDatabase<ListResult<Headers>> statements = new StatementOnlyDatabase<>();
         List<PreparedStatement> hooked = new ArrayList<>();
 
         engineOver(statements)
@@ -277,13 +277,12 @@ class NonJdbcDatabaseTest {
      */
     @Test
     void aDatabaseIsSerializedUnlessItSaysOtherwise() {
-        Database<ListResult<HeaderInfo>> silent = () -> {};
+        Database<ListResult<Headers>> silent = () -> {};
 
         assertFalse(silent.allowsConcurrentExecution());
+        assertFalse(new StatementOnlyDatabase<ListResult<Headers>>().allowsConcurrentExecution());
         assertFalse(
-                new StatementOnlyDatabase<ListResult<HeaderInfo>>().allowsConcurrentExecution());
-        assertFalse(
-                new ServiceDatabase<ListResult<HeaderInfo>>(List.of()).allowsConcurrentExecution());
+                new ServiceDatabase<ListResult<Headers>>(List.of()).allowsConcurrentExecution());
     }
 
     /**
@@ -301,14 +300,14 @@ class NonJdbcDatabaseTest {
                                 });
 
         assertFalse(
-                new JdbcDatabase<ListResult<HeaderInfo>>("one connection", connection, UTC)
+                new JdbcDatabase<ListResult<Headers>>("one connection", connection, UTC)
                         .allowsConcurrentExecution());
     }
 
     @Test
     void aDatabaseCanSayItAllowsOverlappingCalls() {
         assertTrue(
-                new ServiceDatabase<ListResult<HeaderInfo>>(List.of(), true)
+                new ServiceDatabase<ListResult<Headers>>(List.of(), true)
                         .allowsConcurrentExecution());
     }
 }

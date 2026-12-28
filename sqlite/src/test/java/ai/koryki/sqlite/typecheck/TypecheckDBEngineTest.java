@@ -25,7 +25,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.sqlite.iql.SqlQueryRenderer;
 import ai.koryki.sqlite.northwind.NorthwindSqlite;
 import java.io.IOException;
@@ -35,7 +35,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-public class TypecheckDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class TypecheckDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -57,7 +57,7 @@ public class TypecheckDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, schema, true);
         engine =
                 EngineBuilder.headers(
-                                NorthwindSqlite.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindSqlite.<ListWithSqlResult<Headers>>northwind(),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

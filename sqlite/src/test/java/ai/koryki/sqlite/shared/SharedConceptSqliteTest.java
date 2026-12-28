@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.sqlite.iql.SqlQueryRenderer;
 import ai.koryki.sqlite.northwind.NorthwindSqlite;
 import java.util.Locale;
@@ -46,9 +46,9 @@ public class SharedConceptSqliteTest extends SharedConceptContract {
     }
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(Locale locale) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> engine(Locale locale) {
         return EngineBuilder.headers(
-                        NorthwindSqlite.<ListWithSqlResult<HeaderInfo>>northwind(),
+                        NorthwindSqlite.<ListWithSqlResult<Headers>>northwind(),
                         resolver(locale),
                         () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                 .valueFormat(new StableFormat(Locale.ROOT))

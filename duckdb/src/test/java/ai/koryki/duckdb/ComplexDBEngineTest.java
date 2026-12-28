@@ -22,7 +22,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.complex.duckdb.ComplexService;
 import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.BeforeAll;
  * The complex-types test bed ({@code check_complex}) against DuckDB: ARRAY, STRUCT, MAP and JSON
  * columns, nested to several levels. The queries are the corpus under {@code queries/kql/complex}.
  */
-public class ComplexDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class ComplexDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -46,7 +46,7 @@ public class ComplexDBEngineTest extends BaseEngineTest<HeaderInfo> {
     public void setup() throws IOException {
         engine =
                 EngineBuilder.headers(
-                                NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(),
                                 ComplexService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

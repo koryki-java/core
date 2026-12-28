@@ -57,9 +57,9 @@ class SignatureTest {
         return new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, UTC);
     }
 
-    private static final class EchoDatabase implements Database<ListResult<HeaderInfo>> {
+    private static final class EchoDatabase implements Database<ListResult<Headers>> {
         @Override
-        public void executeInto(String sql, ListResult<HeaderInfo> processor) {
+        public void executeInto(String sql, ListResult<Headers> processor) {
             processor.append(List.<Object>of(sql));
         }
 
@@ -72,14 +72,14 @@ class SignatureTest {
         public void close() {}
     }
 
-    private static String echoed(ListResult<HeaderInfo> result) {
+    private static String echoed(ListResult<Headers> result) {
         return (String) result.getRows().get(0).get(0);
     }
 
     @Test
     void noSignatureLeavesTheSqlUntouched() {
-        Generator<HeaderInfo> generator =
-                new Generator<>(resolver(), SignatureTest::duckdb, HeaderInfo::new);
+        Generator<Headers> generator =
+                new Generator<>(resolver(), SignatureTest::duckdb, Headers::of);
 
         String plain = generator.toSql(CUSTOMERS);
         String withNull = generator.withSignature(null).toSql(CUSTOMERS);
@@ -92,8 +92,8 @@ class SignatureTest {
 
     @Test
     void theSignatureIsACommentRightBehindTheFirstSelect() {
-        Generator<HeaderInfo> generator =
-                new Generator<>(resolver(), SignatureTest::duckdb, HeaderInfo::new)
+        Generator<Headers> generator =
+                new Generator<>(resolver(), SignatureTest::duckdb, Headers::of)
                         .withSignature("koryki");
 
         String sql = generator.toSql(CUSTOMERS);
@@ -104,9 +104,8 @@ class SignatureTest {
 
     @Test
     void withSignatureLeavesTheOriginalGeneratorUnchanged() {
-        Generator<HeaderInfo> plain =
-                new Generator<>(resolver(), SignatureTest::duckdb, HeaderInfo::new);
-        Generator<HeaderInfo> signed = plain.withSignature("koryki");
+        Generator<Headers> plain = new Generator<>(resolver(), SignatureTest::duckdb, Headers::of);
+        Generator<Headers> signed = plain.withSignature("koryki");
 
         assertNotSame(plain, signed);
         assertNull(plain.getSignature());
@@ -117,8 +116,8 @@ class SignatureTest {
 
     @Test
     void executeKqlCarriesTheSameSignatureToTheDatabase() {
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
-                new Engine<>(new EchoDatabase(), resolver(), SignatureTest::duckdb, HeaderInfo::new)
+        Engine<Headers, ListResult<Headers>> engine =
+                new Engine<>(new EchoDatabase(), resolver(), SignatureTest::duckdb, Headers::of)
                         .withSignature("koryki");
 
         String reached = echoed(engine.executeKQL(CUSTOMERS, ListResult::new));
@@ -128,7 +127,7 @@ class SignatureTest {
 
     @Test
     void engineBuilderExposesTheSignature() {
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
+        Engine<Headers, ListResult<Headers>> engine =
                 EngineBuilder.headers(new EchoDatabase(), resolver(), SignatureTest::duckdb)
                         .signature("koryki")
                         .build();
@@ -140,15 +139,14 @@ class SignatureTest {
 
     @Test
     void withInfoAndWithSignatureEachKeepTheOtherSetting() {
-        Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
-                new Engine<>(new EchoDatabase(), resolver(), SignatureTest::duckdb, HeaderInfo::new)
+        Engine<Headers, ListResult<Headers>> engine =
+                new Engine<>(new EchoDatabase(), resolver(), SignatureTest::duckdb, Headers::of)
                         .withSignature("koryki");
 
-        Engine<HeaderInfo, ListResult<HeaderInfo>> reInfoed =
-                engine.withInfo(t -> t.infos(HeaderInfo::new));
+        Engine<Headers, ListResult<Headers>> reInfoed = engine.withInfo(Headers::of);
         assertEquals("koryki", reInfoed.getSignature());
 
-        Engine<HeaderInfo, ListResult<HeaderInfo>> reSigned = engine.withSignature("other");
-        assertEquals(1, reSigned.analyze(CUSTOMERS).size());
+        Engine<Headers, ListResult<Headers>> reSigned = engine.withSignature("other");
+        assertEquals(1, reSigned.analyze(CUSTOMERS).columns().size());
     }
 }

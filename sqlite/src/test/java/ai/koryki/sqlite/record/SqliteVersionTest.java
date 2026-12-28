@@ -19,7 +19,7 @@ package ai.koryki.sqlite.record;
 
 import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.sqlite.northwind.NorthwindSqlite;
 
 /** The version of the sqlite database this suite ran against, for the record of a release. */
@@ -34,7 +34,7 @@ public class SqliteVersionTest extends DatabaseVersionRecorder {
     protected String version() throws Exception {
         return "SQLite "
                 + first(
-                        NorthwindSqlite.<ListWithSqlResult<HeaderInfo>>northwind(),
+                        NorthwindSqlite.<ListWithSqlResult<Headers>>northwind(),
                         "SELECT sqlite_version()");
     }
 }

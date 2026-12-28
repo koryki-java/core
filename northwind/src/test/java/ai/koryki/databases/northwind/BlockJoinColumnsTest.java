@@ -28,7 +28,7 @@ import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.iql.validate.Violation;
 import ai.koryki.kql.Generator;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -67,7 +67,7 @@ class BlockJoinColumnsTest {
             a AS (FIND base s FETCH s.cust buyer, sum(s.freight) f)
             """;
 
-    private static Generator<HeaderInfo> generator;
+    private static Generator<Headers> generator;
     private static Connection connection;
 
     @BeforeAll
@@ -76,11 +76,11 @@ class BlockJoinColumnsTest {
         connection = NorthwindDuckdb.fromResource(NorthwindDuckdb.DUCKDB);
     }
 
-    private static Generator<HeaderInfo> generator(Locale locale) {
+    private static Generator<Headers> generator(Locale locale) {
         return new Generator<>(
                 NorthwindService.resolver(locale),
                 () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                HeaderInfo::new);
+                Headers::of);
     }
 
     @AfterAll

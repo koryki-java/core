@@ -21,7 +21,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.postgresql.PostgreSQLUnavailable;
 import ai.koryki.postgresql.iql.SqlQueryRenderer;
 import ai.koryki.postgresql.northwind.NorthwindPostgresql;
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
  * northwind tables, so this is the northwind engine pointed at the casts fixture directory.
  */
 @PostgreSQLUnavailable
-public class CastsPostgreSQLEngineTest extends BaseEngineTest<HeaderInfo> {
+public class CastsPostgreSQLEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -52,7 +52,7 @@ public class CastsPostgreSQLEngineTest extends BaseEngineTest<HeaderInfo> {
     public void setup() throws IOException, SQLException {
         engine =
                 EngineBuilder.headers(
-                                new NorthwindPostgresql<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindPostgresql<ListWithSqlResult<Headers>>(),
                                 NorthwindService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

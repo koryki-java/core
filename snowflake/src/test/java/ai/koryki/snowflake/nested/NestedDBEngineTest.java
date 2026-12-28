@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.BeforeAll;
  * schema {@code nested} in the northwind project.
  */
 @SnowflakeUnavailable
-public class NestedDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class NestedDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -57,7 +57,7 @@ public class NestedDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindSnowflake<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindSnowflake<ListWithSqlResult<Headers>>(),
                                 resolver,
                                 () -> new SqlQueryRenderer(ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

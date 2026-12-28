@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.iql.SqlQueryRenderer;
 import ai.koryki.mssql.northwind.NorthwindMssql;
@@ -49,10 +49,10 @@ public class SharedConceptMssqlTest extends SharedConceptContract {
     }
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(Locale locale) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> engine(Locale locale) {
         try {
             return EngineBuilder.headers(
-                            new NorthwindMssql<ListWithSqlResult<HeaderInfo>>(
+                            new NorthwindMssql<ListWithSqlResult<Headers>>(
                                     java.time.ZoneId.of("UTC")),
                             resolver(locale),
                             () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))

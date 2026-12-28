@@ -25,7 +25,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.iql.SqlQueryRenderer;
 import java.io.IOException;
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @MssqlUnavailable
-public class MssqlEngineTest extends BaseEngineTest<HeaderInfo> {
+public class MssqlEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -53,7 +53,7 @@ public class MssqlEngineTest extends BaseEngineTest<HeaderInfo> {
     public void readNorthwindDB() throws IOException, SQLException {
         engine =
                 EngineBuilder.headers(
-                                new NorthwindMssql<ListWithSqlResult<HeaderInfo>>(ZoneId.of("UTC")),
+                                new NorthwindMssql<ListWithSqlResult<Headers>>(ZoneId.of("UTC")),
                                 NorthwindService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

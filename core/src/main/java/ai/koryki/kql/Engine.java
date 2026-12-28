@@ -18,13 +18,12 @@ package ai.koryki.kql;
 
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlRenderer;
-import ai.koryki.jdbc.ColumnInfo;
 import ai.koryki.jdbc.Database;
 import ai.koryki.jdbc.ListResult;
 import ai.koryki.jdbc.ResultConsumer;
+import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.jdbc.ValueFormat;
 import java.sql.*;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -51,7 +50,7 @@ import java.util.function.Supplier;
  * database's to answer: {@code Database.allowsConcurrentExecution}. An engine built from a renderer
  * instance (deprecated) renders every query on that one instance and is for one caller at a time.
  */
-public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends Generator<I> {
+public class Engine<D extends ResultInfo, C extends ResultConsumer<D>> extends Generator<D> {
 
     private final Database<C> database;
 
@@ -72,24 +71,13 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
 
     /**
      * @param renderers makes the renderer for one operation, see {@link Generator}
+     * @param info describes the result of a query, {@code Headers::of} for headers and types only
      */
     public Engine(
             Database<C> database,
             LinkResolver resolver,
             Supplier<? extends SqlRenderer> renderers,
-            Supplier<I> supplier) {
-
-        this(database, resolver, renderers, Generator.getInfo(supplier), null);
-    }
-
-    /**
-     * @param renderers makes the renderer for one operation, see {@link Generator}
-     */
-    public Engine(
-            Database<C> database,
-            LinkResolver resolver,
-            Supplier<? extends SqlRenderer> renderers,
-            Function<KQLTranspiler, List<I>> info) {
+            Function<KQLTranspiler, D> info) {
         this(database, resolver, renderers, info, null);
     }
 
@@ -97,7 +85,7 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
             Database<C> database,
             LinkResolver resolver,
             Supplier<? extends SqlRenderer> renderers,
-            Function<KQLTranspiler, List<I>> info,
+            Function<KQLTranspiler, D> info,
             ValueFormat valueFormat) {
         this(database, resolver, renderers, info, valueFormat, null);
     }
@@ -106,7 +94,7 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
             Database<C> database,
             LinkResolver resolver,
             Supplier<? extends SqlRenderer> renderers,
-            Function<KQLTranspiler, List<I>> info,
+            Function<KQLTranspiler, D> info,
             ValueFormat valueFormat,
             String signature) {
         super(resolver, renderers, info, signature);
@@ -123,25 +111,12 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
             Database<C> database,
             LinkResolver resolver,
             SqlRenderer renderer,
-            Supplier<I> supplier) {
-
-        this(database, resolver, shared(renderer), Generator.getInfo(supplier), null);
-    }
-
-    /**
-     * @deprecated see {@link #Engine(Database, LinkResolver, SqlRenderer, Supplier)}
-     */
-    @Deprecated
-    public Engine(
-            Database<C> database,
-            LinkResolver resolver,
-            SqlRenderer renderer,
-            Function<KQLTranspiler, List<I>> info) {
+            Function<KQLTranspiler, D> info) {
         this(database, resolver, shared(renderer), info, null);
     }
 
     /**
-     * @deprecated see {@link #Engine(Database, LinkResolver, SqlRenderer, Supplier)}
+     * @deprecated see {@link #Engine(Database, LinkResolver, SqlRenderer, Function)}
      * @param valueFormat how values become text, or null for the legacy {@code ColumnInfo.toString}
      *     path
      */
@@ -150,29 +125,29 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
             Database<C> database,
             LinkResolver resolver,
             SqlRenderer renderer,
-            Function<KQLTranspiler, List<I>> info,
+            Function<KQLTranspiler, D> info,
             ValueFormat valueFormat) {
         this(database, resolver, shared(renderer), info, valueFormat);
     }
 
     /**
-     * The same engine with a different column description -- connection, model, dialect and
+     * The same engine with a different result description -- connection, model, dialect and
      * formatting are kept.
      *
      * <p>The replacement for {@code setInfo}: whoever used to reconfigure someone else's engine now
      * builds a second one. That is the difference that matters -- the one passed in stays
      * untouched, and nobody has to know any more whether someone before them already changed it.
      */
-    public Engine<I, C> withInfo(Function<KQLTranspiler, List<I>> info) {
+    public Engine<D, C> withInfo(Function<KQLTranspiler, D> info) {
         return new Engine<>(
                 database, getResolver(), renderers(), info, valueFormat, getSignature());
     }
 
     /**
-     * The same engine with a different signature -- connection, model, formatting and column
+     * The same engine with a different signature -- connection, model, formatting and result
      * description are kept. See {@link Generator#getRenderer()} for what it does with it.
      */
-    public Engine<I, C> withSignature(String signature) {
+    public Engine<D, C> withSignature(String signature) {
         return new Engine<>(
                 database, getResolver(), renderers(), getInfo(), valueFormat, signature);
     }
@@ -244,9 +219,7 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
 
         p.setSql(sql);
 
-        if (getInfo() != null) {
-            p.setInfos(getInfo().apply(transpiler));
-        }
+        p.setInfo(getInfo().apply(transpiler));
 
         if (valueFormat != null) {
             p.setValueFormat(valueFormat);
@@ -260,10 +233,14 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
      * Runs SQL and collects the rows. Public on purpose: "execute SQL, return rows" is a general
      * operation an add-on such as {@code VisualizeEngine} needs, without Engine having to know its
      * types for it.
+     *
+     * <p>Bare SQL is not analyzed, so the result is described by {@link ResultInfo#NONE} and not by
+     * a {@code D}.
      */
-    public ListResult<I> runSql(String sql) {
-        ListResult<I> r = new ListResult<>();
-        runInto(sql, r);
+    public ListResult<ResultInfo> runSql(String sql) {
+        ListResult<ResultInfo> r = new ListResult<>();
+        r.setInfo(ResultInfo.NONE);
+        execute(sql, collector(r), null);
         return r;
     }
 
@@ -272,15 +249,15 @@ public class Engine<I extends ColumnInfo, C extends ResultConsumer<I>> extends G
      * TypeDescriptors and the format <em>before</em> decoding. Kept neutral: Engine needs to know
      * nothing about the caller for it.
      */
-    public void runInto(String sql, ListResult<I> target) {
+    public void runInto(String sql, ListResult<D> target) {
         execute(sql, collector(target), null);
     }
 
     @SuppressWarnings("unchecked")
-    private C collector(ListResult<I> result) {
+    private C collector(ListResult<?> result) {
         // A Database invokes only ResultConsumer interface methods
-        // (getInfos/metadata/append) on the processor, so a row-collecting
-        // ListResult<I> runs safely regardless of the engine's concrete C.
+        // (getColumns/metadata/append) on the processor, so a row-collecting
+        // ListResult runs safely regardless of the engine's concrete C.
         return (C) result;
     }
 

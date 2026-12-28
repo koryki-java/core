@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.iql.SqlQueryRenderer;
 import ai.koryki.trino.northwind.TrinoMemory;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.BeforeAll;
  * {@code nested} in the northwind project.
  */
 @TrinoUnavailable
-public class NestedDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class NestedDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -59,7 +59,7 @@ public class NestedDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("complex"),
+                                TrinoMemory.<ListWithSqlResult<Headers>>database("complex"),
                                 resolver,
                                 () -> new SqlQueryRenderer(ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

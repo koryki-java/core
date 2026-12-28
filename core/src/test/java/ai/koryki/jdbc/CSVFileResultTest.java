@@ -39,7 +39,7 @@ class CSVFileResultTest {
 
         File out = dir.resolve("rows.csv").toFile();
 
-        CSVFileResult<ColumnInfo> result = new CSVFileResult<>(out);
+        CSVFileResult<ResultInfo> result = new CSVFileResult<>(out);
         result.append(List.of("a", "b"));
         result.append(List.of("c", "d"));
         result.close();

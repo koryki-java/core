@@ -16,7 +16,7 @@
  */
 package ai.koryki.databases.cases;
 
-import ai.koryki.jdbc.ColumnInfo;
+import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.kql.Engine;
 import java.io.IOException;
 import java.nio.file.FileVisitOption;
@@ -28,9 +28,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-public abstract class BaseEngineTest<I extends ColumnInfo> {
+public abstract class BaseEngineTest<D extends ResultInfo> {
 
-    protected Engine<I, ListWithSqlResult<I>> engine;
+    protected Engine<D, ListWithSqlResult<D>> engine;
 
     protected String db;
     protected boolean checktype;

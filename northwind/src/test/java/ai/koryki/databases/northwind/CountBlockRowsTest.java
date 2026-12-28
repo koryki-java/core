@@ -23,7 +23,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.kql.Generator;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -47,7 +47,7 @@ import org.junit.jupiter.params.provider.CsvSource;
  */
 class CountBlockRowsTest {
 
-    private static Generator<HeaderInfo> generator;
+    private static Generator<Headers> generator;
     private static Connection connection;
 
     @BeforeAll
@@ -56,7 +56,7 @@ class CountBlockRowsTest {
                 new Generator<>(
                         NorthwindService.resolver(Locale.ENGLISH),
                         () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                        HeaderInfo::new);
+                        Headers::of);
         connection = NorthwindDuckdb.fromResource(NorthwindDuckdb.DUCKDB);
     }
 

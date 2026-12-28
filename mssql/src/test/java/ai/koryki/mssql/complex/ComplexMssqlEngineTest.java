@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.iql.SqlQueryRenderer;
 import ai.koryki.mssql.northwind.NorthwindMssql;
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.BeforeAll;
  * live in this module: a JSON path here has no position from the end.
  */
 @MssqlUnavailable
-public class ComplexMssqlEngineTest extends BaseEngineTest<HeaderInfo> {
+public class ComplexMssqlEngineTest extends BaseEngineTest<Headers> {
 
     private static final String RESOURCES = "src/test/resources/ai/koryki/mssql/";
 
@@ -81,7 +81,7 @@ public class ComplexMssqlEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindMssql<ListWithSqlResult<HeaderInfo>>(ZoneId.of("UTC")),
+                                new NorthwindMssql<ListWithSqlResult<Headers>>(ZoneId.of("UTC")),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

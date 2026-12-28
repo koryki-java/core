@@ -25,7 +25,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.sqlite.iql.SqlQueryRenderer;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -35,7 +35,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-public class SqliteEngineTest extends BaseEngineTest<HeaderInfo> {
+public class SqliteEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -50,7 +50,7 @@ public class SqliteEngineTest extends BaseEngineTest<HeaderInfo> {
     public void readNorthwindDB() throws IOException, SQLException {
         engine =
                 EngineBuilder.headers(
-                                NorthwindSqlite.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindSqlite.<ListWithSqlResult<Headers>>northwind(),
                                 NorthwindService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

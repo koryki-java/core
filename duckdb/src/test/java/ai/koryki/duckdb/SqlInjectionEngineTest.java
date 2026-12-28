@@ -30,7 +30,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.jdbc.ListResult;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,14 +63,14 @@ import org.junit.jupiter.api.Test;
  */
 public class SqlInjectionEngineTest {
 
-    private static Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine;
+    private static Engine<Headers, ListWithSqlResult<Headers>> engine;
 
     @BeforeAll
     static void engineOverItsOwnCopyOfNorthwind() throws IOException {
         Path db = Files.createTempFile("koryki-injection-", ".duckdb");
         engine =
                 EngineBuilder.headers(
-                                new DuckdbDatabase<ListWithSqlResult<HeaderInfo>>(
+                                new DuckdbDatabase<ListWithSqlResult<Headers>>(
                                         "ai/koryki/databases/northwind",
                                         DuckdbDatabase.fromResource(NorthwindDuckdb.DUCKDB, db),
                                         ZoneId.of("UTC")),
@@ -135,13 +135,13 @@ public class SqlInjectionEngineTest {
      */
     @Test
     void aCarriageReturnInTheLeadingCommentDoesNotBecomeAStatement() {
-        ListWithSqlResult<HeaderInfo> r =
+        ListWithSqlResult<Headers> r =
                 engine.executeKQL(
                         "/* note\rSELECT 42 AS injected -- */ FIND customers c FILTER"
                                 + " c.customer_id = 'AROUT' FETCH c.company_name",
                         ListWithSqlResult::new);
 
-        assertEquals(1, r.getInfos().size(), "the answer has a column the query did not ask for");
+        assertEquals(1, r.getColumns().size(), "the answer has a column the query did not ask for");
         assertEquals(1, r.getRows().size());
         assertTrue(
                 r.getRows().get(0).get(0).toString().contains("Around the Horn"),
@@ -186,7 +186,7 @@ public class SqlInjectionEngineTest {
     /** A known unit still runs, so the check above did not simply turn the function off. */
     @Test
     void anHonestIntervalUnitStillRuns() {
-        ListResult<HeaderInfo> r =
+        ListResult<Headers> r =
                 engine.executeKQL(
                         "FIND orders o FILTER o.order_id = 10248 FETCH o.order_date +"
                                 + " to_interval(30, 'DAY') due",

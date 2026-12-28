@@ -25,7 +25,7 @@ import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.iql.validate.Violation;
 import ai.koryki.kql.Generator;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
@@ -65,11 +65,11 @@ import org.junit.jupiter.params.provider.MethodSource;
 class PromptQueriesTest {
 
     /** Northwind's own dialect, the same one every consumer of this catalog renders with. */
-    private static Generator<HeaderInfo> generator(String language) {
+    private static Generator<Headers> generator(String language) {
         return new Generator<>(
                 NorthwindService.resolver(Locale.forLanguageTag(language)),
                 () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                HeaderInfo::new);
+                Headers::of);
     }
 
     static List<Arguments> queriesInTheGuide() {
@@ -147,7 +147,7 @@ class PromptQueriesTest {
     @ParameterizedTest(name = "[{0}] {1}")
     @MethodSource("queriesInTheGuide")
     void everyQueryInTheGuideIsValid(String language, String query) {
-        Generator<HeaderInfo> generator = generator(language);
+        Generator<Headers> generator = generator(language);
 
         List<Violation> errors = generator.validateKQL(query);
         assertTrue(errors.isEmpty(), () -> query + "\n-- " + errors);

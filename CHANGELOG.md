@@ -12,6 +12,29 @@ All notable changes to this project are documented here.
   `koryki-northwind`, beside `prompt.md` and `schema.md`. A test validates every query in them. English only.
 - Short Northwind texts for a chat that works in steps (`steps/overview.md`, `steps/instructions.md` and
   `steps/samples.md`), small enough for the first prompt of a local model.
+- **`ColumnInfo` can say what an analysis concluded about a column**: `getAlias`, `getMetric`, `getQuantity`, `getGrain`,
+  `isCyclic`, `getOrder` and `isSplit`, each with a default for a column nobody analyzed. New beside it are `Metric`,
+  `TimeGrain` and `ColumnOrder`. Core itself concludes none of it.
+- **Units and quantities are part of core**, in `ai.koryki.quantity`: `Quantity`, `Unit`, `QuantityKind`, `DimVector` and
+  the `UnitRegistry` with the codes a catalog can use. They were in `koryki-derivation`. Units that do not go together
+  stay mixed: euros and dollars and more euros are no euros. `comparableWith` replaces `compatibleWith` and asks for the
+  same unit, not only for the same dimension.
+- `UnitAudit.audit(schema)` lists the units and quantities of a schema that nobody knows.
+
+### Changed
+
+- **Breaking: a result is described as a whole, not as a list of columns.** `ResultInfo` has the columns and the
+  `RowGrain`, which says what one row stands for; both are new in `ai.koryki.jdbc`.
+  - The type parameter of `Generator`, `Engine`, `EngineBuilder`, `ResultConsumer`, `ResultProcessor`, `ListResult`,
+    `CSVFileResult`, `XMLFileResult`, the Northwind services and the testkit is `D extends ResultInfo` in place of
+    a `ColumnInfo`. With `EngineBuilder.headers` it is `Headers` in place of `HeaderInfo`.
+  - `Function<KQLTranspiler, List<I>>` is `Function<KQLTranspiler, D>`, and `Generator.analyze` returns `D`.
+  - `setInfos` and `getInfos` are `setInfo(D)` and `getInfo()`. `getColumns()` has the columns, and is empty and not
+    `null` if nobody described the result. `formatRow` and `formatHeader` take these columns.
+  - The constructors and methods that took a `Supplier` of columns are gone, `Generator.getInfo(Supplier)` too: pass
+    `Headers::of` for `HeaderInfo::new`. `KQLTranspiler.infos(Supplier)` stays.
+  - A `Generator`, an `Engine` and an `EngineBuilder` need such a function; `null` is refused.
+  - `Engine.runSql` returns a `ListResult<ResultInfo>` described by `ResultInfo.NONE`.
 
 ### Fixed
 

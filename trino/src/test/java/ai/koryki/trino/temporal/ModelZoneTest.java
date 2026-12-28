@@ -26,7 +26,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.iql.SqlQueryRenderer;
 import ai.koryki.trino.northwind.NorthwindTrino;
@@ -48,14 +48,14 @@ public class ModelZoneTest extends ModelZoneContract {
     private static final String MODEL = DB + "/model";
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> newEngine(ZoneId zone) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> newEngine(ZoneId zone) {
         try {
             Locale locale = Locale.ENGLISH;
             LinkResolver resolver =
                     new LinkResolver(
                             locale, CatalogLoader.db(DB), CatalogLoader.model(MODEL, locale), true);
             return EngineBuilder.headers(
-                            new NorthwindTrino<ListWithSqlResult<HeaderInfo>>(zone),
+                            new NorthwindTrino<ListWithSqlResult<Headers>>(zone),
                             resolver,
                             () -> new SqlQueryRenderer(zone))
                     .valueFormat(new StableFormat(Locale.ROOT))
@@ -73,7 +73,7 @@ public class ModelZoneTest extends ModelZoneContract {
      */
     @Override
     protected void assumeInstantColumnsKeepTheirInstant() {
-        try (NorthwindTrino<ListWithSqlResult<HeaderInfo>> db =
+        try (NorthwindTrino<ListWithSqlResult<Headers>> db =
                         new NorthwindTrino<>(ZoneId.of("UTC"));
                 ResultSet rs =
                         db.getMetadata()

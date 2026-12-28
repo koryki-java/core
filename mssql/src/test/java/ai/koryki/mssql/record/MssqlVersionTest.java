@@ -19,7 +19,7 @@ package ai.koryki.mssql.record;
 
 import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.northwind.NorthwindMssql;
 
@@ -35,7 +35,7 @@ public class MssqlVersionTest extends DatabaseVersionRecorder {
     @Override
     protected String version() throws Exception {
         return first(
-                new NorthwindMssql<ListWithSqlResult<HeaderInfo>>(java.time.ZoneId.of("UTC")),
+                new NorthwindMssql<ListWithSqlResult<Headers>>(java.time.ZoneId.of("UTC")),
                 "SELECT @@VERSION");
     }
 }

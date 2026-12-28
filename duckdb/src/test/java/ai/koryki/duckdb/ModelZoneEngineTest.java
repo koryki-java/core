@@ -28,7 +28,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.databases.temporal.duckdb.TemporalService;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -48,10 +48,10 @@ class ModelZoneEngineTest {
     private static final ZoneId EAST = ZoneId.of("Pacific/Kiritimati");
     private static final ZoneId WEST = ZoneId.of("Pacific/Pago_Pago");
 
-    private static EngineBuilder<HeaderInfo, ListWithSqlResult<HeaderInfo>> builder(
+    private static EngineBuilder<Headers, ListWithSqlResult<Headers>> builder(
             ZoneId database, ZoneId renderer) {
         return EngineBuilder.headers(
-                NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(database),
+                NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(database),
                 TemporalService.resolver(),
                 () -> new SqlQueryRenderer(renderer));
     }
@@ -72,7 +72,7 @@ class ModelZoneEngineTest {
     }
 
     private static Object cell(ZoneId zone, String kql) throws java.io.IOException {
-        Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine =
+        Engine<Headers, ListWithSqlResult<Headers>> engine =
                 builder(zone, zone).valueFormat(new StableFormat(Locale.ROOT)).build();
         return engine.executeKQL(kql, ListWithSqlResult::new).getRows().get(0).get(0);
     }

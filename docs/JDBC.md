@@ -13,20 +13,70 @@ statement and returns rows. See [A database that is not JDBC](#a-database-that-i
 
 ```
 AutoCloseable
-  └── ResultConsumer<C extends ColumnInfo>          base consumer
-        └── ResultProcessor<C extends ColumnInfo>   adds row-by-row append
-              ├── ListResult<C>                     in-memory accumulator
-              ├── CSVFileResult<C>                  streaming CSV writer
-              └── XMLFileResult<C>                  streaming XML writer
+  └── ResultConsumer<D extends ResultInfo>          base consumer
+        └── ResultProcessor<D extends ResultInfo>   adds row-by-row append
+              ├── ListResult<D>                     in-memory accumulator
+              ├── CSVFileResult<D>                  streaming CSV writer
+              └── XMLFileResult<D>                  streaming XML writer
 
 Database<C extends ResultConsumer<?>>               execution contract
   ├── JdbcDatabase<C extends ResultProcessor<?>>    JDBC implementation
   └── (any other)                                   implements executeInto only
 
-ColumnInfo                                          single-column metadata
+ResultInfo                                          what is known about a result before a row is read
+  ├── columns()   List<? extends ColumnInfo>        single-column metadata
+  └── rowGrain()  RowGrain                          what one row stands for
 SQLType                                             package-private JDBC type code enum
 ```
 
+
+
+## What is known about a result
+
+A result is described as a whole, by a `ResultInfo`: its columns, and by its `RowGrain` what one row
+stands for. The grain is a statement of its own and not a mark on the columns, because the key of a row
+can be known although the query does not return it. `toldApartBy` takes positions in `columns()`,
+counted from 0. Where nothing was derived it is `RowGrain.UNKNOWN`, never `null`.
+
+There is one type parameter, `D extends ResultInfo`, from `Generator` and `Engine` down to the
+processors. An implementation narrows the return types to its own, and nobody needs a cast:
+
+```java
+record Findings(List<Finding> columns, ResultGrain rowGrain) implements ResultInfo {}
+
+Engine<Findings, ListResult<Findings>> engine = ...;
+engine.analyze(kql).rowGrain();                                      // a ResultGrain
+engine.executeKQL(kql, ListResult::new).getInfo().columns().get(0);  // a Finding
+```
+
+Of a single column a `ColumnInfo` says each thing in one place:
+
+| Method | What it says | Default |
+|---|---|---|
+| `getHeader`, `getAlias` | The heading for a reader, and the name in the query | `null` |
+| `getMetric` | The figure the column is the value of: its name (`orders.revenue`), its label for a reader, and whether it is defined or only recognized by its formula | `null` |
+| `getTypeDescriptor` | What form a value has and how it is stored | `null` |
+| `getQuantity` | What the values measure, and in which unit | `Quantity.UNKNOWN` |
+| `getPresentation` | How a value is shown, decimal places included | `null` |
+| `getGrain`, `isCyclic` | The step of time a value stands for, and whether it comes again, as the month of the year does | `null`, `false` |
+| `getOrder` | Place and direction in the ORDER of the query | `null` |
+| `isSplit` | Whether the question split its result by the column | `false` |
+
+Core fills in the header and the type. The rest is for an analysis to conclude, and an implementation
+overrides what it knows.
+
+A unit in the type encoding (`INTERVAL:DAYS`, `EPOCH:MILLIS`) is one of storage. An INTERVAL column has
+no unit in its quantity, since each value carries its own. Whether two figures can share an axis is asked
+with `Quantity.comparableWith`: it takes the same dimension and the same unit, so euros and dollars
+cannot.
+
+`ai.koryki.kql.Headers` is the plain one: header and type of every column, and an unknown grain. An
+engine takes the function that makes the description, `Function<KQLTranspiler, D>`: `Headers::of`, or
+one's own.
+
+SQL that is run directly is not analyzed. `Engine.runSql` returns a result described by
+`ResultInfo.NONE`: no columns, unknown grain. After `executeSQL`, `getInfo()` is `null`, since nobody can
+make a `D` there. `getColumns()` is empty in both cases and never `null`.
 
 
 ## Execution flow
@@ -65,9 +115,9 @@ What the implementation owes the processor:
   the `java.time` classes. A source that only has text — JSON dates, decimals as strings — is
   converted by the type the column has (`ColumnInfo.getTypeDescriptor()`), not by guessing from the
   value.
-- **Columns** come from `processor.getInfos()`, which `Engine.executeKQL` fills from the query
+- **Columns** come from `processor.getColumns()`, which `Engine.executeKQL` fills from the query
   before the first row. `ResultProcessor.metadata` takes a `ResultSetMetaData` and is never called.
-  A raw `executeSQL` has no infos, and so no types.
+  A raw `executeSQL` has no columns here, and so no types.
 
 The entry point is called `executeInto` and is not an overload of `execute`: `ResultConsumer` has a
 single abstract method, so `execute(sql, ListResult::new)` would fit `execute(String, C)` as well as
@@ -91,12 +141,14 @@ to hide that.
 |---|---|---|
 | `Database<C>` | interface | Contract for SQL execution. `executeInto(sql, C)` is the entry point every implementation offers; `execute(sql, Supplier<C>)` creates the processor for one call. The JDBC methods are optional defaults. |
 | `JdbcDatabase<C>` | class | `Database` backed by a `java.sql.Connection`; normalises date/time types. |
-| `ResultConsumer<C>` | interface | Base consumer: receives column metadata; lifecycle via `AutoCloseable`. |
-| `ResultProcessor<C>` | interface | Extends `ResultConsumer`; adds per-row `append()` and `formatRow()` helper. |
-| `ColumnInfo` | interface | Single-column metadata: display header and cell-to-string formatting. |
-| `ListResult<C>` | class | Accumulates all rows in memory; renders to CSV string on demand. |
-| `CSVFileResult<C>` | class | Streams each row immediately to a CSV file as it arrives. |
-| `XMLFileResult<C>` | class | Streams each row immediately to an XML file (`<Result><Row><Cell>`). |
+| `ResultInfo` | interface | What is known about a result: its columns and its `RowGrain`. |
+| `RowGrain` | interface | What one row stands for: known, a single row, which columns tell the rows apart. |
+| `ResultConsumer<D>` | interface | Base consumer: receives the `ResultInfo`; lifecycle via `AutoCloseable`. |
+| `ResultProcessor<D>` | interface | Extends `ResultConsumer`; adds per-row `append()` and `formatRow()` helper. |
+| `ColumnInfo` | interface | Single-column metadata: header, type, cell-to-string formatting, and what an analysis concluded about the column. |
+| `ListResult<D>` | class | Accumulates all rows in memory; renders to CSV string on demand. |
+| `CSVFileResult<D>` | class | Streams each row immediately to a CSV file as it arrives. |
+| `XMLFileResult<D>` | class | Streams each row immediately to an XML file (`<Result><Row><Cell>`). |
 
 
 

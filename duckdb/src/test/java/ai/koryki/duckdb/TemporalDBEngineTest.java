@@ -23,14 +23,14 @@ import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.databases.temporal.duckdb.TemporalService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-public class TemporalDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class TemporalDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -45,7 +45,7 @@ public class TemporalDBEngineTest extends BaseEngineTest<HeaderInfo> {
     public void setup() throws IOException {
         engine =
                 EngineBuilder.headers(
-                                NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(),
                                 TemporalService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))
@@ -56,7 +56,6 @@ public class TemporalDBEngineTest extends BaseEngineTest<HeaderInfo> {
     public void testSingleFile() throws IOException {
         // Path kql = queriesRoot().resolve("fetch_time_sec_from_midnight.kql");
         Path kql = queriesRoot().resolve("duration_literal.kql");
-        TestUtil.<HeaderInfo>test(
-                kql, suffix(), engine, queriesRoot(), expectedCsv(), expectedSql());
+        TestUtil.<Headers>test(kql, suffix(), engine, queriesRoot(), expectedCsv(), expectedSql());
     }
 }

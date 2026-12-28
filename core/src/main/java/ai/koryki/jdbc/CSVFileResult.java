@@ -24,11 +24,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public class CSVFileResult<C extends ColumnInfo> implements ResultProcessor<C> {
+public class CSVFileResult<D extends ResultInfo> implements ResultProcessor<D> {
 
     private File file;
     private PrintWriter writer;
-    private List<C> infos;
+    private D info;
 
     public CSVFileResult(File file) {
         this(file, StandardCharsets.UTF_8);
@@ -51,7 +51,7 @@ public class CSVFileResult<C extends ColumnInfo> implements ResultProcessor<C> {
         // every
         // data row was followed by a blank line. It would also be the platform's break, while toCSV
         // uses Text.NL, so one file would contain both forms.
-        writer.print(toCSV(formatRow(row, getInfos())));
+        writer.print(toCSV(formatRow(row, getColumns())));
         return true;
     }
 
@@ -77,12 +77,13 @@ public class CSVFileResult<C extends ColumnInfo> implements ResultProcessor<C> {
         return file;
     }
 
-    public List<C> getInfos() {
-        return infos;
+    @Override
+    public D getInfo() {
+        return info;
     }
 
     @Override
-    public void setInfos(List<C> infos) {
-        this.infos = infos;
+    public void setInfo(D info) {
+        this.info = info;
     }
 }

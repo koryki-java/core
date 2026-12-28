@@ -18,12 +18,24 @@ package ai.koryki.jdbc;
 
 import java.util.List;
 
-public interface ResultConsumer<C extends ColumnInfo> extends AutoCloseable {
+public interface ResultConsumer<D extends ResultInfo> extends AutoCloseable {
 
-    default void setInfos(List<C> infos) {}
+    /** What is known about the result; the engine says it before the first row of a KQL query. */
+    default void setInfo(D info) {}
 
-    default List<C> getInfos() {
-        return List.of();
+    /**
+     * What {@link #setInfo} was given, in its own type; {@code null} if nobody described the
+     * result, which is so for bare SQL. The columns alone are better read from {@link
+     * #getColumns()}, which needs no such check.
+     */
+    default D getInfo() {
+        return null;
+    }
+
+    /** The columns of {@link #getInfo()}; empty if nobody described the result, never null. */
+    default List<? extends ColumnInfo> getColumns() {
+        D info = getInfo();
+        return info != null ? info.columns() : List.of();
     }
 
     /**

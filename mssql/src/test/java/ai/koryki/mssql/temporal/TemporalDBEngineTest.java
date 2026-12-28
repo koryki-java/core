@@ -25,7 +25,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.iql.SqlQueryRenderer;
 import ai.koryki.mssql.northwind.NorthwindMssql;
@@ -38,7 +38,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @MssqlUnavailable
-public class TemporalDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class TemporalDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -60,7 +60,7 @@ public class TemporalDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, schema, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindMssql<ListWithSqlResult<HeaderInfo>>(ZoneId.of("UTC")),
+                                new NorthwindMssql<ListWithSqlResult<Headers>>(ZoneId.of("UTC")),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

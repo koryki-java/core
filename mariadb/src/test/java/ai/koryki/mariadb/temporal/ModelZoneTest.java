@@ -26,7 +26,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mariadb.MariadbUnavailable;
 import ai.koryki.mariadb.iql.SqlQueryRenderer;
 import ai.koryki.mariadb.northwind.NorthwindMariadb;
@@ -47,14 +47,14 @@ public class ModelZoneTest extends ModelZoneContract {
     private static final String MODEL = DB + "/model";
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> newEngine(ZoneId zone) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> newEngine(ZoneId zone) {
         try {
             Locale locale = Locale.ENGLISH;
             LinkResolver resolver =
                     new LinkResolver(
                             locale, CatalogLoader.db(DB), CatalogLoader.model(MODEL, locale), true);
             return EngineBuilder.headers(
-                            new NorthwindMariadb<ListWithSqlResult<HeaderInfo>>(zone),
+                            new NorthwindMariadb<ListWithSqlResult<Headers>>(zone),
                             resolver,
                             () -> new SqlQueryRenderer(zone))
                     .valueFormat(new StableFormat(Locale.ROOT))
@@ -91,7 +91,7 @@ public class ModelZoneTest extends ModelZoneContract {
     }
 
     private static String columnType(String column) {
-        try (NorthwindMariadb<ListWithSqlResult<HeaderInfo>> db =
+        try (NorthwindMariadb<ListWithSqlResult<Headers>> db =
                         new NorthwindMariadb<>(ZoneId.of("UTC"));
                 ResultSet rs = db.getMetadata().getColumns(null, null, "check_temporal", column)) {
             assertTrue(rs.next(), "check_temporal." + column);

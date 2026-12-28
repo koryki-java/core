@@ -23,7 +23,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.oracle.OracleUnavailable;
 import ai.koryki.oracle.iql.SqlQueryRenderer;
 import ai.koryki.oracle.northwind.NorthwindOracle;
@@ -43,14 +43,14 @@ public class ModelZoneTest extends ModelZoneContract {
     private static final String MODEL = DB + "/model";
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> newEngine(ZoneId zone) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> newEngine(ZoneId zone) {
         try {
             Locale locale = Locale.ENGLISH;
             LinkResolver resolver =
                     new LinkResolver(
                             locale, CatalogLoader.db(DB), CatalogLoader.model(MODEL, locale), true);
             return EngineBuilder.headers(
-                            new NorthwindOracle<ListWithSqlResult<HeaderInfo>>(zone),
+                            new NorthwindOracle<ListWithSqlResult<Headers>>(zone),
                             resolver,
                             () -> new SqlQueryRenderer(zone))
                     .valueFormat(new StableFormat(Locale.ROOT))

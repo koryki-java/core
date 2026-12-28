@@ -31,7 +31,7 @@ import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 
-public class XMLFileResult<C extends ColumnInfo> implements ResultProcessor<C> {
+public class XMLFileResult<D extends ResultInfo> implements ResultProcessor<D> {
 
     private File file;
     private final XMLStreamWriter writer;
@@ -40,7 +40,7 @@ public class XMLFileResult<C extends ColumnInfo> implements ResultProcessor<C> {
     private static String ROOT_TAG = "Result";
     private static String ROW_TAG = "Row";
     private static String CELL_TAG = "Cell";
-    private List<C> infos;
+    private D info;
 
     private boolean spaces;
 
@@ -95,7 +95,7 @@ public class XMLFileResult<C extends ColumnInfo> implements ResultProcessor<C> {
         try {
             writeIndent(2);
             writer.writeStartElement(ROW_TAG);
-            formatRow(row, getInfos()).forEach(c -> writeCell(c != null ? c.toString() : ""));
+            formatRow(row, getColumns()).forEach(c -> writeCell(c != null ? c.toString() : ""));
             writeIndent(2);
             writer.writeEndElement();
             writer.writeCharacters(Text.NL);
@@ -157,12 +157,12 @@ public class XMLFileResult<C extends ColumnInfo> implements ResultProcessor<C> {
     }
 
     @Override
-    public List<C> getInfos() {
-        return infos;
+    public D getInfo() {
+        return info;
     }
 
     @Override
-    public void setInfos(List<C> infos) {
-        this.infos = infos;
+    public void setInfo(D info) {
+        this.info = info;
     }
 }
