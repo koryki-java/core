@@ -342,7 +342,6 @@ public final class FlattenViews {
             own.setDialectType(keyConcept == null ? null : keyConcept.getDialectType());
             copy.setConcept(own);
             copy.setNullable(false);
-            copy.setPkPos(columns.size() + 1);
             columns.add(copy);
         }
         Column ordinal = new Column("ordinal");
@@ -353,8 +352,8 @@ public final class FlattenViews {
         ordinalConcept.setDialectType("INTEGER");
         ordinal.setConcept(ordinalConcept);
         ordinal.setNullable(false);
-        ordinal.setPkPos(keys.size() + 1);
         columns.add(ordinal);
+        viewTable.setPrimaryKey(columns.stream().map(Column::getName).toList());
         for (int i = 0; i < fields.size(); i++) {
             TypeDescriptor fieldType = struct(element) ? element.children().get(i) : element;
             Column field = new Column(fields.get(i));

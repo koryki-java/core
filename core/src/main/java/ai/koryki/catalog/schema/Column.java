@@ -18,8 +18,8 @@ package ai.koryki.catalog.schema;
 
 /**
  * A column of a table: its name, what belongs to it as part of the table (whether it may be empty,
- * its place in the key and in the name of the row), and its concept, which says everything else:
- * the type, the label, the unit. The concept is the column's own, or the one it refers to by name.
+ * its place in the name of the row), and its concept, which says everything else: the type, the
+ * label, the unit. The concept is the column's own, or the one it refers to by name.
  */
 public class Column {
 
@@ -40,15 +40,11 @@ public class Column {
 
     private Boolean nullable;
 
-    /** Position in the primary key, from 1, or 0; see {@link #getPkPos}. */
-    private int pkPos;
-
     /**
      * Position in the entity's business name, or 0 when the column is not part of it.
      *
-     * <p>Numbered like {@link #pkPos}, and for the same reason: a name can be made of several
-     * columns, as an employee is a last name and a first name, and the order they are read in is
-     * part of it.
+     * <p>Numbered from 1: a name can be made of several columns, as an employee is a last name and
+     * a first name, and the order they are read in is part of it.
      *
      * <p>What it is for: a primary key identifies a row and says nothing to a reader. A follow-up
      * question of the form "revenue per customer" has to group by something a person recognises,
@@ -82,22 +78,6 @@ public class Column {
 
     public void setNullable(Boolean nullable) {
         this.nullable = nullable;
-    }
-
-    /**
-     * Position in the primary key, from 1, or 0 when the column is not part of it.
-     *
-     * @deprecated {@link Table#getPrimaryKey} says the key in one place. A catalog may still use
-     *     this, and the loader fills it in where only the table says the key; read a key with
-     *     {@link ai.koryki.catalog.Tables#primaryKey}, which knows both.
-     */
-    @Deprecated
-    public int getPkPos() {
-        return pkPos;
-    }
-
-    public void setPkPos(int pkPos) {
-        this.pkPos = pkPos;
     }
 
     public int getNamePos() {

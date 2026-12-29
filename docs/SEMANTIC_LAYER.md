@@ -46,7 +46,6 @@ its concept.
 | `concept` | `Concept` | The concept of this column alone |
 | `conceptRef` | `String` | The name of a concept in `Schema.concepts`, instead of `concept` |
 | `nullable` | `Boolean` | Whether the column allows NULL |
-| `pkPos` | `int` | Primary key position (0 = not part of PK). Superseded by `primaryKey` of the table, still read |
 | `namePos` | `int` | Position in the business name of the row (0 = not part of it) |
 
 ### `Concept`

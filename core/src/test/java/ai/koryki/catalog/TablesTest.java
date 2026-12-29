@@ -35,9 +35,9 @@ class TablesTest {
         for (String name : List.of("id", "a", "b", "doc")) {
             Column c = new Column();
             c.setName(name);
-            c.setPkPos(List.of(pk).indexOf(name) + 1);
             t.getColumns().add(c);
         }
+        t.setPrimaryKey(pk.length == 0 ? null : List.of(pk));
         return t;
     }
 

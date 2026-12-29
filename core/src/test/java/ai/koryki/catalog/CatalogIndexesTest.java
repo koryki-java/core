@@ -50,8 +50,7 @@ class CatalogIndexesTest {
                 "columns" : [ {
                   "name" : "attrs",
                   "namePos" : 0,
-                  "nullable" : true,
-                  "pkPos" : 0
+                  "nullable" : true
                 } ],
                 "indexes" : [ {
                   "keys" : [ {

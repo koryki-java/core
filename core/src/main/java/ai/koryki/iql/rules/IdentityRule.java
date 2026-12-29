@@ -292,7 +292,7 @@ public class IdentityRule {
         }
 
         private String enrichPkColumn(
-                Source source, Expression expression, String tableAlias, int pkPos) {
+                Source source, Expression expression, String tableAlias, int position) {
             Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
             if (blockSource != null) {
                 if (makesRows(source.getName()) && !returnsKey(source.getName())) {
@@ -301,7 +301,7 @@ public class IdentityRule {
                     setField(expression, tableAlias, marker);
                     return marker;
                 }
-                String column = enrichPkColumn(blockSource, expression, tableAlias, pkPos);
+                String column = enrichPkColumn(blockSource, expression, tableAlias, position);
 
                 String h =
                         blockSource.getOut().stream()
@@ -332,7 +332,8 @@ public class IdentityRule {
                 }
             } else {
 
-                // The pkPos-th key column. count asks for the first only -- a key is never null, so
+                // The key column at this position. count asks for the first only -- a key is never
+                // null, so
                 // counting
                 // one column counts rows. count_distinct asks for every one of them, because two
                 // rows differ
@@ -340,7 +341,7 @@ public class IdentityRule {
                 // first column
                 // alone answered 830 instead of 2155.
                 List<String> key = rowKey(source.getName());
-                String pkColumn = pkPos <= key.size() ? key.get(pkPos - 1) : null;
+                String pkColumn = position <= key.size() ? key.get(position - 1) : null;
 
                 // The key is read off the schema, but it is about to become a field of the query,
                 // and the query speaks model names. The two coincide only while no attribute

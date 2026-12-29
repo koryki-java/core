@@ -130,7 +130,6 @@ public class CatalogLoader {
         new ConceptResolver(schema).check(new TypeDescriptorParser() {});
         TableNames.check(schema);
         TableKeys.check(schema);
-        TableKeys.fillPositions(schema);
         checkRelations(schema);
         return schema;
     }

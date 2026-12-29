@@ -185,7 +185,7 @@ class ConceptInlineTest {
                 CatalogLoader.readSchemaJson(
                         """
                         { "name": "d", "relations": [], "tables": [ { "name": "t", "columns": [
-                          { "name": "nr", "pkPos": 1,
+                          { "name": "nr",
                             "concept": { "label": "Nr", "typeFamily": "INTEGER",
                                          "dialectType": "SMALLINT" } },
                           { "name": "address",

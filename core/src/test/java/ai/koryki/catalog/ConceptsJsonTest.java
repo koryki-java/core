@@ -44,7 +44,7 @@ class ConceptsJsonTest {
             """
             { "name": "complex",
               "tables": [ { "name": "orders", "columns": [
-                { "name": "id", "typeFamily": "INTEGER", "dialectType": "INTEGER", "pkPos": 1 },
+                { "name": "id", "typeFamily": "INTEGER", "dialectType": "INTEGER" },
                 { "name": "billing", "conceptRef": "address",
                   "typeFamily": "STRUCT", "dialectType": "STRUCT(street VARCHAR)" }
               ] } ],

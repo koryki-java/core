@@ -17,17 +17,15 @@
 package ai.koryki.catalog;
 
 import ai.koryki.antlr.KorykiaiException;
-import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.catalog.schema.Table;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * The keys a table states: whether they hold together, and the older way to say the primary key, by
- * the position of each column. What the keys <em>mean</em> is asked of {@link Tables}.
+ * The keys a table states: whether they hold together. What they <em>mean</em> is asked of {@link
+ * Tables}.
  */
 public final class TableKeys {
 
@@ -35,8 +33,7 @@ public final class TableKeys {
 
     /**
      * The stated keys of a schema, wherever it came from: a key names columns of its table, each
-     * once; a column of the primary key is not declared nullable; and where the columns give the
-     * primary key too, by {@link Column#getPkPos}, it is the same one.
+     * once; and a column of the primary key is not declared nullable.
      */
     public static void check(Schema schema) {
         for (Table t : schema.getTables()) {
@@ -66,11 +63,6 @@ public final class TableKeys {
                 throw new KorykiaiException(where + " has the nullable column " + name);
             }
         }
-        List<String> positions = byPosition(t);
-        if (!positions.isEmpty() && !positions.equals(key)) {
-            throw new KorykiaiException(
-                    where + " is another one than the pkPos of the columns say: " + positions);
-        }
     }
 
     private static void checkColumns(Table t, List<String> key, String where) {
@@ -87,30 +79,5 @@ public final class TableKeys {
 
     private static String where(Table t) {
         return "table " + Tables.text(Tables.identifier(t)) + ": ";
-    }
-
-    /**
-     * Gives the columns their position where only the table says the primary key, for a reader that
-     * still asks the columns.
-     */
-    static void fillPositions(Schema schema) {
-        for (Table t : schema.getTables()) {
-            if (t.getPrimaryKey() == null) {
-                continue;
-            }
-            for (int i = 0; i < t.getPrimaryKey().size(); i++) {
-                Tables.column(t, t.getPrimaryKey().get(i)).orElseThrow().setPkPos(i + 1);
-            }
-        }
-    }
-
-    /** The primary key as the columns say it, in key order; empty when none does. */
-    @SuppressWarnings("deprecation")
-    static List<String> byPosition(Table table) {
-        return table.getColumns().stream()
-                .filter(c -> c.getPkPos() > 0)
-                .sorted(Comparator.comparingInt(Column::getPkPos))
-                .map(Column::getName)
-                .toList();
     }
 }

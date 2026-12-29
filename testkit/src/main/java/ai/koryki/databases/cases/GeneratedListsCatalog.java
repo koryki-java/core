@@ -81,7 +81,6 @@ public final class GeneratedListsCatalog {
         Column column = new Column(name);
         column.setConcept(concept);
         column.setNullable(!key);
-        column.setPkPos(key ? 1 : 0);
         return column;
     }
 
@@ -118,6 +117,7 @@ public final class GeneratedListsCatalog {
                 doc.setEntries(members);
                 table.addColumn(column("doc", doc, false));
             }
+            table.setPrimaryKey(List.of("id"));
             schema.addTable(table);
         }
         return schema;

@@ -18,7 +18,6 @@ package ai.koryki.catalog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -34,7 +33,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The keys a table states in a {@code db.json}: read, checked, written and copied. */
-@SuppressWarnings("deprecation")
 class TableKeysTest {
 
     private static final String PLAIN = "{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c\"}";
@@ -60,28 +58,10 @@ class TableKeysTest {
     }
 
     @Test
-    void theKeysAreReadAndTheColumnsGetTheirPosition() {
+    void theKeysAreRead() {
         Table t = table(read(KEYS, PLAIN));
         assertEquals(List.of("b", "a"), Tables.primaryKey(t));
         assertEquals(List.of(List.of("c"), List.of("a", "c")), t.getUniqueKeys());
-        assertEquals(List.of(2, 1, 0), t.getColumns().stream().map(c -> c.getPkPos()).toList());
-    }
-
-    @Test
-    void aCatalogWithPositionsIsReadAsBefore() {
-        Table t = table(read("", "{\"name\":\"a\",\"pkPos\":2},{\"name\":\"b\",\"pkPos\":1}"));
-        assertNull(t.getPrimaryKey());
-        assertEquals(List.of("b", "a"), Tables.primaryKey(t));
-    }
-
-    @Test
-    void bothFormsMayStandTogetherIfTheyAgree() {
-        String columns = "{\"name\":\"a\",\"pkPos\":2},{\"name\":\"b\",\"pkPos\":1}";
-        assertEquals(
-                List.of("b", "a"),
-                Tables.primaryKey(table(read("\"primaryKey\":[\"b\",\"a\"],", columns))));
-        refused("\"primaryKey\":[\"a\",\"b\"],", columns, "pkPos");
-        refused("\"primaryKey\":[],", columns, "pkPos");
     }
 
     @Test

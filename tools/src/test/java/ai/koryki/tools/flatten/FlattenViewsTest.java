@@ -96,13 +96,12 @@ class FlattenViewsTest {
         return concept;
     }
 
-    private static Column column(String name, String family, String dialectType, int pk) {
+    private static Column column(String name, String family, String dialectType) {
         Column c = new Column(name);
         c.setConcept(
                 TypeSyntax.looksComplex(dialectType)
                         ? fromSpelling(dialectType)
                         : scalar(family, dialectType));
-        c.setPkPos(pk);
         return c;
     }
 
@@ -112,18 +111,18 @@ class FlattenViewsTest {
 
     private static Schema db() {
         Table things = new Table("things");
+        things.setPrimaryKey(List.of("id"));
         things.setColumns(
                 new ArrayList<>(
                         List.of(
-                                column("id", "INTEGER", "INTEGER", 1),
+                                column("id", "INTEGER", "INTEGER"),
                                 column(
                                         "items",
                                         "ARRAY",
-                                        "STRUCT(sku VARCHAR, qty INTEGER, price DECIMAL(10,2))[]",
-                                        0),
-                                column("tags", "ARRAY", "VARCHAR[]", 0),
-                                column("matrix", "ARRAY", "INTEGER[][]", 0),
-                                column("title", "TEXT", "VARCHAR", 0))));
+                                        "STRUCT(sku VARCHAR, qty INTEGER, price DECIMAL(10,2))[]"),
+                                column("tags", "ARRAY", "VARCHAR[]"),
+                                column("matrix", "ARRAY", "INTEGER[][]"),
+                                column("title", "TEXT", "VARCHAR"))));
         Schema schema = new Schema("things");
         schema.addTable(things);
         return schema;
@@ -200,8 +199,7 @@ class FlattenViewsTest {
         assertEquals(
                 List.of("id", "ordinal", "sku", "qty", "price"),
                 table.getColumns().stream().map(Column::getName).toList());
-        assertEquals(1, table.getColumns().get(0).getPkPos());
-        assertEquals(2, table.getColumns().get(1).getPkPos());
+        assertEquals(List.of("id", "ordinal"), table.getPrimaryKey());
         assertEquals("DECIMAL(10,2)", conceptOf(table.getColumns().get(4)).getDialectType());
         assertEquals("DECIMAL", conceptOf(table.getColumns().get(4)).getTypeFamily());
     }
@@ -260,7 +258,7 @@ class FlattenViewsTest {
     void aTableWithoutAKeyIsRefused() {
         Schema schema = new Schema("s");
         Table table = new Table("t");
-        table.setColumns(new ArrayList<>(List.of(column("xs", "ARRAY", "INTEGER[]", 0))));
+        table.setColumns(new ArrayList<>(List.of(column("xs", "ARRAY", "INTEGER[]"))));
         schema.addTable(table);
 
         assertThrows(
@@ -269,6 +267,7 @@ class FlattenViewsTest {
 
     private static Schema jsonDb() {
         Table docs = new Table("docs");
+        docs.setPrimaryKey(List.of("id"));
         Concept docConcept =
                 container(
                         "STRUCT",
@@ -283,7 +282,7 @@ class FlattenViewsTest {
         docConcept.setDialectType("JSON");
         Column doc = new Column("doc");
         doc.setConcept(docConcept);
-        docs.setColumns(new ArrayList<>(List.of(column("id", "INTEGER", "INTEGER", 1), doc)));
+        docs.setColumns(new ArrayList<>(List.of(column("id", "INTEGER", "INTEGER"), doc)));
         Schema schema = new Schema("docs");
         schema.addTable(docs);
         return schema;
@@ -486,16 +485,16 @@ class FlattenViewsTest {
     @Test
     void aFieldThatIsAContainerHasItsPartsInTheConceptOfTheViewColumn() {
         Table things = new Table("things");
+        things.setPrimaryKey(List.of("id"));
         things.setColumns(
                 new ArrayList<>(
                         List.of(
-                                column("id", "INTEGER", "INTEGER", 1),
+                                column("id", "INTEGER", "INTEGER"),
                                 column(
                                         "rows",
                                         "ARRAY",
                                         "STRUCT(opts VARCHAR[], dims STRUCT(w DOUBLE),"
-                                                + " m MAP(VARCHAR, INTEGER), v DOUBLE[3])[]",
-                                        0))));
+                                                + " m MAP(VARCHAR, INTEGER), v DOUBLE[3])[]"))));
         Schema schema = new Schema("things");
         schema.addTable(things);
 

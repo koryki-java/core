@@ -101,8 +101,8 @@ class TypedJsonValuesSqliteTest {
         doc.setConcept(docConcept);
         Column id = new Column("id");
         id.setConcept(scalar("INTEGER", "INTEGER"));
-        id.setPkPos(1);
         Table table = new Table("docs");
+        table.setPrimaryKey(List.of("id"));
         table.setColumns(new ArrayList<>(List.of(id, doc)));
         Schema schema = new Schema("typed");
         schema.setTables(new ArrayList<>(List.of(table)));

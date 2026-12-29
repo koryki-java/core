@@ -83,7 +83,7 @@ public class CountDistinctTest {
     void aUniqueKeyCountsTheRowsOfATableWithoutAPrimaryKey() {
         Schema schema = SchemaCopy.deepCopy(resolver.getSchema());
         Table details = Tables.find(schema, "order_details").orElseThrow();
-        details.getColumns().forEach(c -> c.setPkPos(0));
+        details.setPrimaryKey(null);
         List<String> key = List.of("order_id", "product_id");
         key.forEach(k -> Tables.column(details, k).orElseThrow().setNullable(false));
         details.setUniqueKeys(List.of(key));

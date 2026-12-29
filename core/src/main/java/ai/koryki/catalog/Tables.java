@@ -110,13 +110,10 @@ public final class Tables {
 
     /**
      * The columns of the primary key, in key order; empty when the table has none or the catalog
-     * does not say. What the table says goes first ({@link Table#getPrimaryKey}), else what its
-     * columns say ({@link Column#getPkPos}).
+     * does not say.
      */
     public static List<String> primaryKey(Table table) {
-        return table.getPrimaryKey() != null
-                ? List.copyOf(table.getPrimaryKey())
-                : TableKeys.byPosition(table);
+        return table.getPrimaryKey() == null ? List.of() : List.copyOf(table.getPrimaryKey());
     }
 
     /**
@@ -166,8 +163,7 @@ public final class Tables {
     public static boolean hasKeyInformation(Table table) {
         return table.getPrimaryKey() != null
                 || table.getUniqueKeys() != null
-                || table.getIndexes() != null
-                || !primaryKey(table).isEmpty();
+                || table.getIndexes() != null;
     }
 
     /**

@@ -101,9 +101,7 @@ public class Table {
 
     /**
      * The columns of the primary key, in key order and by their physical names; null when the
-     * catalog does not say it here, empty when the table is known to have none. The columns may say
-     * it instead, with {@link Column#getPkPos}, so ask {@link ai.koryki.catalog.Tables#primaryKey},
-     * which knows both.
+     * catalog does not say, empty when the table is known to have none.
      */
     public List<String> getPrimaryKey() {
         return primaryKey;

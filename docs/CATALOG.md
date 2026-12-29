@@ -68,7 +68,7 @@ Schema
 |---|---|
 | [`Schema`](#schema) | Aggregate root. Owns all `Table` and `Relation` objects for one database schema. |
 | [`Table`](#table) | A single database table with its list of columns. |
-| [`Column`](#column) | A single column: name, type information, nullability, and PK position. |
+| [`Column`](#column) | A single column: name, type information and nullability. |
 | [`Relation`](#relation) | A directional foreign-key relationship between two tables (referenced by name). |
 
 
@@ -105,7 +105,7 @@ objects and provides name-based column lookup.
 | `comment` | `String` | Short inline comment, typically sourced from `COMMENT ON TABLE` DDL metadata. |
 | `description` | `String` | Longer free-text description of the table's purpose. |
 | `columns` | `List<Column>` | Ordered list of columns in this table. Never `null`. |
-| `primaryKey` | `List<String>` | The columns of the primary key, in key order. Absent when the catalog does not say it here, empty when the table has none. |
+| `primaryKey` | `List<String>` | The columns of the primary key, in key order. Absent when the catalog does not say, empty when the table has none. |
 | `uniqueKeys` | `List<List<String>>` | The other keys, each a list of columns. Absent when the catalog says nothing about them. |
 | `indexes` | `List<Index>` | The access paths, see [`Index`](#index). |
 
@@ -127,17 +127,15 @@ Both kinds serve that proof. To tell rows apart (`count(x)`, `count_distinct(x)`
 and without one the smallest unique key whose columns are all declared `"nullable" : false`. What differs is the role: the
 primary key is the handle of a row, which a reader is not offered to group by, and a unique key is often a name.
 
-The older form is `pkPos` at the columns. It is still read, and may stand next to `primaryKey` if both say
-the same key; a contradiction is refused. Where only `primaryKey` is given, the loader fills in `pkPos`. A
-version of koryki before this property ignores `primaryKey` and sees no key, so write both while one is in use.
+The key used to be said by `pkPos` at the columns. That property is no longer read: a catalog that has only `pkPos` is
+one without a key, and nothing says so. A version of koryki before `primaryKey` does not read that one either.
 In code, ask `Tables.primaryKey`, `Tables.uniqueKeys`, `Tables.identifying` and `Tables.isKey`.
 
 
 ### `Column`
 
 Represents a single column within a table. Carries the column's type information in two
-forms (generic and dialect-specific), its nullability, and its primary-key ordinal
-position.
+forms (generic and dialect-specific), and its nullability.
 
 #### Fields
 
@@ -150,7 +148,6 @@ position.
 | `genericType` | `String` | Database-agnostic type name (e.g. `INTEGER`, `VARCHAR`). Used for portability. |
 | `dialectType` | `String` | Raw DDL type from the target database (e.g. `nvarchar(15)`, `timestamp(6)`). |
 | `nullable` | `Boolean` | Tri-state nullability flag: `true` = nullable, `false` = NOT NULL, `null` = unknown. |
-| `pkPos` | `int` | Superseded by `Table.primaryKey`, still read. Primary-key ordinal position. `0` means the column is not part of the primary key; a positive value indicates its 1-based position in a (potentially composite) PK. |
 
 
 ### `Index`
@@ -410,23 +407,22 @@ Inside schema definition we will write:
         "label" : "Username",
         "genericType" : "TEXT",
         "dialectType" : "character varying",
-        "nullable" : false,
-        "pkPos" : 0
+        "nullable" : false
       }, {
         "name" : "serial#",
         "label" : "Serial",
         "genericType" : "TEXT",
         "dialectType" : "character varying",
-        "nullable" : false,
-        "pkPos" : 0
+        "nullable" : false
       }, {
         "name" : "SID",
         "label" : "SID",
         "genericType" : "TEXT",
         "dialectType" : "character varying",
-        "nullable" : false,
-        "pkPos" : 1
-      }
+        "nullable" : false
+      } ],
+      "primaryKey" : [ "SID" ]
+    }
 
 Depending on database dialect we also need to care about upper/lower case or quoting.
 

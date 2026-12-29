@@ -104,7 +104,6 @@ public final class SchemaCopy {
 
         copy.setName(column.getName());
         copy.setNullable(column.getNullable());
-        copy.setPkPos(column.getPkPos());
         copy.setNamePos(column.getNamePos());
         copy.setConceptRef(column.getConceptRef());
         if (column.getConcept() != null) {
