@@ -17,6 +17,9 @@ All notable changes to this project are documented here.
   are declared not null.
 - Over a table without such a key they are refused with a message that says so. It was "identity is not allowed here",
   or "unknown column 'null'" through a block.
+- **Breaking: `Duration.Unit.QUARTAL` is now `QUARTER`.** The unit in a query is still `q`.
+- `to_interval` with the unit `quarter`, added to a time of day, is refused with the message the other calendar units
+  get. It was "Unknown interval unit"; the misspelt `quartal` gets that message now.
 - `KQLReader` and `IQLReader` share their flow in `AbstractReader`; a reader names its lexer, parser and start rule.
 
 ### Removed
