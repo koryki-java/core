@@ -80,12 +80,6 @@ public class TranslateToGermanTest {
                 .filter(p -> !p.getFileName().toString().startsWith("invalid"));
     }
 
-    @Test
-    public void testSingleFile() throws IOException {
-        Path p = SHARED.resolve("window/window_rank_revenue_per_category.kql");
-        test(p);
-    }
-
     /**
      * Invariant: block IDs are user-invented names, never vocabulary. The block is deliberately
      * named like the English entity "customers" — its definition and its reference must survive

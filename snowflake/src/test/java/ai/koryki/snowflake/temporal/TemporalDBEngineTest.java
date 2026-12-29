@@ -22,18 +22,14 @@ import ai.koryki.catalog.schema.Schema;
 import ai.koryki.databases.cases.BaseEngineTest;
 import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
-import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
 import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 @SnowflakeUnavailable
 public class TemporalDBEngineTest extends BaseEngineTest<Headers> {
@@ -63,11 +59,5 @@ public class TemporalDBEngineTest extends BaseEngineTest<Headers> {
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))
                         .build();
-    }
-
-    @Test
-    public void testSingleFile() throws IOException {
-        Path kql = queriesRoot().resolve("conformance/distances_rolling.kql");
-        TestUtil.test(kql, suffix(), engine, queriesRoot(), expectedCsv(), expectedSql());
     }
 }

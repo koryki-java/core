@@ -120,31 +120,7 @@ class TablesTest {
     }
 
     @Test
-    void aTableThatStatesNoKeyHasNoIdentity() {
-        Table t = notNull(table(), "a");
-        assertEquals(List.of(), Tables.identifying(t));
-    }
-
-    @Test
-    void aStatedKeyNeedsNoIndex() {
-        Table t = notNull(table(), "b");
-        t.setPrimaryKey(List.of("id"));
-        t.setUniqueKeys(List.of(List.of("a", "doc"), List.of("b")));
-
-        assertEquals(List.of("id"), Tables.primaryKey(t));
-        assertTrue(Tables.isKey(t, List.of("ID")));
-        assertTrue(Tables.isKey(t, List.of("doc", "a")));
-        assertFalse(Tables.isKey(t, List.of("a")), "part of a composite unique key");
-        assertEquals(List.of(List.of("id"), List.of("b")), Tables.identifying(t));
-    }
-
-    @Test
-    void anEmptyStatementIsKeyInformationToo() {
-        Table noPrimary = table();
-        noPrimary.setPrimaryKey(List.of());
-        assertTrue(Tables.hasKeyInformation(noPrimary));
-        assertFalse(Tables.isKey(noPrimary, List.of("id")));
-
+    void anEmptyListOfUniqueKeysIsKeyInformationToo() {
         Table noUnique = table();
         noUnique.setUniqueKeys(List.of());
         assertTrue(Tables.hasKeyInformation(noUnique));

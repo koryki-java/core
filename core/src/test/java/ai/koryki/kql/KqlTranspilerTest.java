@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -96,12 +95,6 @@ public class KqlTranspilerTest {
         test(kql);
     }
 
-    @Test
-    public void testSingleFile() throws IOException {
-        Path p = SHARED.resolve("window/window_rank_revenue_per_category.kql");
-        test(p);
-    }
-
     private static void test(Path kql) throws IOException {
 
         if (checkInvalid(kql)) {
@@ -111,7 +104,7 @@ public class KqlTranspilerTest {
         KQLTranspiler transpiler =
                 KQLTranspiler.builder(new FileInputStream(kql.toFile()), resolver).build();
         // These tests render with DuckDB; a sample using a function DuckDB declares unsupported
-        // can't render. TestUtil.unsupportedOnThisDialect derives that from the catalog, so the
+        // can't render. TestUtil.cannotRunOnThisDialect derives that from the catalog, so the
         // fixture no longer needs a hand-written ignore=duckdb marker.
         if (transpiler.getKql().contains("// ignore=duckdb")) {
             return;

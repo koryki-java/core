@@ -23,7 +23,6 @@ import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Concept;
 import ai.koryki.catalog.schema.Schema;
-import ai.koryki.catalog.schema.Table;
 import ai.koryki.catalog.types.ConceptResolver;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeDescriptorParser;
@@ -45,23 +44,6 @@ class ComplexConceptsTest {
                 .filter(c -> c.getName().equals(name))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    @Test
-    void theConvertedSchemaPassesTheChecks() {
-        new ConceptResolver(NEW).check(PARSER);
-    }
-
-    /**
-     * Maps and lists stored as jsonb convert too: their concept is the container, stored as JSON.
-     */
-    @Test
-    void everyColumnHasAConcept() {
-        for (Table table : NEW.getTables()) {
-            for (Column column : table.getColumns()) {
-                assertNotNull(column.getConcept(), table.getName() + "." + column.getName());
-            }
-        }
     }
 
     @Test

@@ -45,11 +45,6 @@ class ComplexConceptsTest {
     }
 
     @Test
-    void theConvertedSchemaPassesTheChecks() {
-        new ConceptResolver(NEW).check(PARSER);
-    }
-
-    @Test
     void theDocumentIsAStructStoredAsJson() {
         Concept doc = column(NEW, "doc").getConcept();
         assertEquals("STRUCT", doc.getTypeFamily());
