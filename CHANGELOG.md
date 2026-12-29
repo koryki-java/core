@@ -19,13 +19,18 @@ All notable changes to this project are documented here.
 
 - `count(x)` and `count_distinct(x)` over a table without a primary key use its smallest unique key over columns that
   are declared not null.
-- Over a table without such a key they are refused with a message that says so. It was "identity is not allowed here",
-  or "unknown column 'null'" through a block.
+- Over a table without such a key they are refused with a message that says why: no key is stated, a column of the unique
+  key may be null, or the catalog does not say whether it may. It was "identity is not allowed here", or "unknown column
+  'null'" through a block.
 - **Breaking: `Duration.Unit.QUARTAL` is now `QUARTER`.** The unit in a query is still `q`.
 - `to_interval` with the unit `quarter`, added to a time of day, is refused with the message the other calendar units
   get. It was "Unknown interval unit"; the misspelt `quartal` gets that message now.
 - `KQLReader` and `IQLReader` share their flow in `AbstractReader`; a reader names its lexer, parser and start rule.
 - `koryki-northwind` is 0.6.0, whose catalogs state their keys as `primaryKey`.
+
+### Fixed
+
+- `SchemaExport` of `koryki-snowflake` wrote every column as `"nullable" : false`.
 
 ### Removed
 

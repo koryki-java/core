@@ -17,8 +17,12 @@
 package ai.koryki.databases.keys;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.catalog.CatalogLoader;
+import ai.koryki.catalog.Tables;
+import ai.koryki.catalog.schema.Schema;
+import ai.koryki.catalog.schema.Table;
 import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlQueryRenderer;
@@ -88,16 +92,43 @@ class KeysBedTest {
                 violations.get(0).getMessage());
     }
 
+    /** The bed's table without its other key, so that only the one over {@code code} is left. */
+    @ParameterizedTest
+    @CsvSource(
+            quoteCharacter = '"',
+            textBlock =
+                    """
+                    true, "the unique key (code) of 'check_key_unique' does not tell them apart, because code may be null"
+                    ,     "the catalog does not say whether code in the unique key (code) of 'check_key_unique' may be null"
+                    """)
+    void aUniqueKeyThatMayBeNullSaysWhyItIsNotUsed(Boolean nullable, String reason) {
+        Schema schema = CatalogLoader.db(BED);
+        Table table = Tables.find(schema, "check_key_unique").orElseThrow();
+        table.setUniqueKeys(List.of(List.of("code")));
+        Tables.column(table, "code").orElseThrow().setNullable(nullable);
+
+        List<Violation> violations =
+                transpiler("FIND check_key_unique t FETCH count(t) n", schema).violations();
+
+        assertEquals(1, violations.size(), violations.toString());
+        String message = violations.get(0).getMessage();
+        assertTrue(message.contains(reason), message);
+    }
+
     private static String sql(String kql) {
         return transpiler(kql)
                 .getSql(new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")));
     }
 
     private static KQLTranspiler transpiler(String kql) {
+        return transpiler(kql, CatalogLoader.db(BED));
+    }
+
+    private static KQLTranspiler transpiler(String kql, Schema schema) {
         LinkResolver resolver =
                 new LinkResolver(
                         Locale.ENGLISH,
-                        CatalogLoader.db(BED),
+                        schema,
                         CatalogLoader.model(BED + "/model", Locale.ENGLISH),
                         true);
         return KQLTranspiler.builder(kql, resolver).build();

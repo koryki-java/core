@@ -18,6 +18,8 @@ package ai.koryki.iql.validate;
 
 import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
+import ai.koryki.catalog.Tables;
+import ai.koryki.catalog.schema.Table;
 import ai.koryki.iql.*;
 import ai.koryki.iql.query.*;
 import java.util.*;
@@ -105,9 +107,52 @@ public class SchemaValidator implements Collector<List<Violation>> {
                             IdentityUseValidator.IDENTITY,
                             expression,
                             Range.of(iqlToContext, expression),
-                            Message.of("entity.no-key", identity, source.getName())));
+                            noKey(identity, source.getName())));
         }
         return true;
+    }
+
+    /**
+     * Why the rows of an entity have no key to count: a unique key is stated, but a column of it
+     * may be null, or the catalog does not say whether it may; or no key is stated at all. The
+     * silent catalog comes first, because there one word in it may be all that is missing.
+     */
+    private Message noKey(String identity, String entity) {
+        Table table =
+                resolver.getTableIdentifier(entity)
+                        .flatMap(t -> Tables.find(resolver.getSchema(), t))
+                        .orElse(null);
+        List<List<String>> keys = table == null ? List.of() : Tables.uniqueKeys(table);
+        for (List<String> key : keys) {
+            if (columns(table, key, Boolean.TRUE).isEmpty()) {
+                return Message.of(
+                        "entity.key-unsaid",
+                        identity,
+                        entity,
+                        String.join(", ", key),
+                        String.join(", ", columns(table, key, null)));
+            }
+        }
+        if (!keys.isEmpty()) {
+            List<String> key = keys.get(0);
+            return Message.of(
+                    "entity.key-nullable",
+                    identity,
+                    entity,
+                    String.join(", ", key),
+                    String.join(", ", columns(table, key, Boolean.TRUE)));
+        }
+        return Message.of("entity.no-key", identity, entity);
+    }
+
+    private static List<String> columns(Table table, List<String> key, Boolean nullable) {
+        return key.stream()
+                .filter(
+                        c ->
+                                Tables.column(table, c)
+                                        .filter(x -> Objects.equals(x.getNullable(), nullable))
+                                        .isPresent())
+                .toList();
     }
 
     /**

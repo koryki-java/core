@@ -95,22 +95,9 @@ ORDER BY table_name, ordinal_position;
                             concept.setComment(row.get(1) != null ? row.get(1).toString() : null);
                             concept.setTypeFamily(row.get(2).toString());
                             c.setConcept(concept);
-                            c.setNullable(Boolean.valueOf(row.get(3).toString()));
+                            // YES or NO, which Boolean.valueOf reads both as false
+                            c.setNullable("YES".equalsIgnoreCase(row.get(3).toString()));
                             table.getColumns().add(c);
                         });
-    }
-
-    private void readPK() {
-        String sql =
-"""
-SELECT
-  tc.table_name,
-  kcu.column_name
-FROM information_schema.table_constraints tc
-JOIN information_schema.key_column_usage kcu
-  ON tc.constraint_name = kcu.constraint_name
-WHERE tc.constraint_type = 'PRIMARY KEY'
-  AND tc.table_schema = 'MY_SCHEMA';
-        """;
     }
 }
