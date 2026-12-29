@@ -24,6 +24,18 @@ All notable changes to this project are documented here.
   without a message and without a key: turn it into `primaryKey` first. The Northwind catalog is one that did.
 - **Breaking: `Index.unique` is gone.** An index is an access path and no key; `Table.uniqueKeys` says what is unique. A
   `"unique" : true` in a `db.json` is ignored without a message: move its columns to `uniqueKeys` first.
+- **Breaking: public code that nothing used is gone.**
+  - Classes: `PositionedTreeWalker`, `JdbcQueryRenderer`, `JdbcSelectRenderer`, and `RowAssert` and `StableFormatInfo`
+    of the testkit.
+  - `SqlDialect`: `renderFunction`, `renderType`, and `renderEncodedArithmetic` with an `Expression` on the left. A
+    dialect overrides the form that takes the left side as SQL.
+  - `CatalogLoader`: `blacklist`, `readInfos`, the `readHashSet` methods, `SCHEMA_RESOURCE` and `BLACKLIST_RESOURCE`.
+  - `ValidateException.isOnlyUnsupported` and `isOnlyUnknownColumn`: `isOnlyDialectLimitation` covers both.
+  - `Interval.start`, `stop`, `isStart` and `isStop`, `Range.overlaps`, 14 constants of `TypeNames`, and single methods
+    without a caller.
+  - `TestUtil` of the testkit: `unsupportedOnThisDialect` and `columnMissingOnThisDialect`, which
+    `cannotRunOnThisDialect` covers, and the short forms of `expected` and `test`.
+- The dialect modules except PostgreSQL and Snowflake, and `koryki-northwind`, no longer depend on Jackson themselves.
 
 ## [0.5.2] - 2026-12-26
 
