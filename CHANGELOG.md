@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
+0.5.2 was not published to Maven Central: coming from 0.5.1, read its section too.
+
 ### Added
 
 - **A table states its keys**: `Table.primaryKey`, a list of columns, and `Table.uniqueKeys`, a list of such lists. A
@@ -21,6 +25,7 @@ All notable changes to this project are documented here.
 - `to_interval` with the unit `quarter`, added to a time of day, is refused with the message the other calendar units
   get. It was "Unknown interval unit"; the misspelt `quartal` gets that message now.
 - `KQLReader` and `IQLReader` share their flow in `AbstractReader`; a reader names its lexer, parser and start rule.
+- `koryki-northwind` is 0.6.0, whose catalogs state their keys as `primaryKey`.
 
 ### Removed
 
@@ -46,7 +51,7 @@ All notable changes to this project are documented here.
     `cannotRunOnThisDialect` covers, and the short forms of `expected` and `test`.
 - The dialect modules except PostgreSQL and Snowflake, and `koryki-northwind`, no longer depend on Jackson themselves.
 
-## [0.5.2] - 2026-12-26
+## [0.5.2] - 2026-12-26, not on Maven Central
 
 ### Added
 
@@ -762,7 +767,9 @@ and signed in CI with an in-memory PGP key and published to Maven Central throug
 Portal; [`docs/RELEASES.md`](./docs/RELEASES.md) shows how to verify a download against the
 signing key.
 
-[Unreleased]: https://github.com/koryki-java/core/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/koryki-java/core/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/koryki-java/core/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/koryki-java/core/compare/v0.5.0...v0.5.1
 [0.4.0]: https://github.com/koryki-java/core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/koryki-java/core/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/koryki-java/core/compare/v0.2.0...v0.2.1
