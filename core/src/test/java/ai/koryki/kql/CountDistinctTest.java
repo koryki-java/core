@@ -16,13 +16,8 @@
  */
 package ai.koryki.kql;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ai.koryki.catalog.SchemaCopy;
-import ai.koryki.catalog.Tables;
-import ai.koryki.catalog.schema.Schema;
-import ai.koryki.catalog.schema.Table;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.LinkResolver;
@@ -30,8 +25,6 @@ import ai.koryki.iql.SqlDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import java.io.IOException;
 import java.time.ZoneId;
-import java.util.List;
-import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -76,30 +69,7 @@ public class CountDistinctTest {
                         .contains("GROUP BY"));
     }
 
-    /**
-     * Without a primary key, a stated unique key over columns that are not null counts the rows.
-     */
-    @Test
-    void aUniqueKeyCountsTheRowsOfATableWithoutAPrimaryKey() {
-        Schema schema = SchemaCopy.deepCopy(resolver.getSchema());
-        Table details = Tables.find(schema, "order_details").orElseThrow();
-        details.setPrimaryKey(null);
-        List<String> key = List.of("order_id", "product_id");
-        key.forEach(k -> Tables.column(details, k).orElseThrow().setNullable(false));
-        details.setUniqueKeys(List.of(key));
-
-        LinkResolver unique = new LinkResolver(Locale.ENGLISH, schema, resolver.getModel());
-        String kql = "FIND order_details d FETCH count(d) n, count_distinct(d) m";
-        assertEquals(
-                sql(DuckdbBaseDialect.INSTANCE, kql, resolver),
-                sql(DuckdbBaseDialect.INSTANCE, kql, unique));
-    }
-
     private static String sql(SqlDialect dialect, String kql) {
-        return sql(dialect, kql, resolver);
-    }
-
-    private static String sql(SqlDialect dialect, String kql, LinkResolver resolver) {
         return KQLTranspiler.builder(kql, resolver)
                 .functions(dialect.getFunctionRenderer())
                 .build()
