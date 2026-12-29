@@ -28,7 +28,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The concept of a column, found by name, and what is said when there is none. */
 class ConceptResolverTest {
 
     private static final Concept ADDRESS = new Concept();

@@ -23,7 +23,6 @@ import ai.koryki.kql.Headers;
 import ai.koryki.mariadb.MariadbUnavailable;
 import ai.koryki.mariadb.northwind.NorthwindMariadb;
 
-/** The version of the mariadb database this suite ran against, for the record of a release. */
 @MariadbUnavailable
 public class MariadbVersionTest extends DatabaseVersionRecorder {
 

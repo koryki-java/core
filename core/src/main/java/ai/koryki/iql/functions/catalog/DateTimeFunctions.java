@@ -37,7 +37,6 @@ import java.util.List;
 import java.util.function.BinaryOperator;
 import java.util.function.UnaryOperator;
 
-/** Date/time functions (now, today, date parts, parsing). */
 public final class DateTimeFunctions {
 
     private static final CoreTypeFamily TEXT = CoreTypeFamily.TEXT;
@@ -427,12 +426,6 @@ public final class DateTimeFunctions {
     /**
      * ANSI {@code EXTRACT(part FROM x)} rendering for the date-part functions; opted into by
      * dialects.
-     *
-     * <p>Every name here must also exist in the canonical catalog. {@code dayofmonth} did not: it
-     * rendered the same {@code EXTRACT(DAY FROM x)} as {@code day}, so it was a second name for one
-     * function — and because only PostgreSQL and Oracle call this method, it was a second name that
-     * existed on two dialects out of eight, with no function page of its own. A query using it
-     * worked where it was written and failed everywhere else. Removed; {@code day} is the name.
      */
     public static void registerExtractParts(FunctionRegistry r) {
         for (String[] entry :

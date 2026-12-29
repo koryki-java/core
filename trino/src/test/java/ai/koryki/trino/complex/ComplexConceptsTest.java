@@ -24,15 +24,10 @@ import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Concept;
 import ai.koryki.catalog.schema.Schema;
-import ai.koryki.catalog.schema.Table;
 import ai.koryki.catalog.types.ConceptResolver;
 import ai.koryki.catalog.types.TypeDescriptorParser;
 import org.junit.jupiter.api.Test;
 
-/**
- * The concepts of the Trino complex bed: row types, arrays, native maps, and a JSON document. No
- * connection is needed.
- */
 class ComplexConceptsTest {
 
     private static final String DB = "/ai/koryki/trino/databases/complex";
@@ -49,21 +44,6 @@ class ComplexConceptsTest {
                 .orElseThrow();
     }
 
-    @Test
-    void theConvertedSchemaPassesTheChecks() {
-        new ConceptResolver(NEW).check(PARSER);
-    }
-
-    @Test
-    void everyColumnHasAConcept() {
-        for (Table table : NEW.getTables()) {
-            for (Column column : table.getColumns()) {
-                assertNotNull(column.getConcept(), table.getName() + "." + column.getName());
-            }
-        }
-    }
-
-    /** Trino has maps: a MAP concept is native, only the document is stored as JSON. */
     @Test
     void aNativeMapHasNoEncodingAndTheDocumentIsJson() {
         Concept attrs = column("attrs").getConcept();

@@ -27,7 +27,6 @@ public class NorthwindSnowflake<C extends ResultProcessor<?>> extends SnowflakeD
         super("northwind", connection());
     }
 
-    /** Connect in the given model zone (default UTC). */
     public NorthwindSnowflake(ZoneId modelZone) throws Exception {
         super("northwind", connection(), modelZone);
     }

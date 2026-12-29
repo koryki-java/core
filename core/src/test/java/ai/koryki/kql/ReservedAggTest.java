@@ -42,7 +42,7 @@ class ReservedAggTest {
         generator =
                 new Generator<>(
                         NorthwindService.resolver(),
-                        new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
+                        () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
                         Headers::of);
     }
 

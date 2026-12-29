@@ -17,7 +17,6 @@
 package ai.koryki.iql.rules;
 
 import ai.koryki.catalog.Tables;
-import ai.koryki.catalog.schema.Column;
 import ai.koryki.iql.BlockColumns;
 import ai.koryki.iql.BlockRegistryCollector;
 import ai.koryki.iql.LinkResolver;
@@ -34,17 +33,9 @@ import org.antlr.v4.runtime.RuleContext;
 
 /**
  * Replaces the alias in {@code count(x)} and {@code count_distinct(x)} by columns that count it.
- *
- * <p>For an entity that is its key. A block that hands on the rows of its sources is counted by the
- * key of the entity it leads with, which is added to the block if it does not return it. A block
- * that <em>makes</em> its rows, because it groups, is {@code DISTINCT} or combines queries, must
- * not be given another column of its sources: it would group by it, or have other rows. {@code
- * count} gets a constant there, returned by every row: it is never null, so it counts rows, and 0
- * for a row an optional join did not find.
  */
 public class IdentityRule {
 
-    /** What the constant is called that a block returns so that its rows can be counted. */
     private static final String ROW_MARKER = "row_marker";
 
     private final LinkResolver resolver;
@@ -81,7 +72,6 @@ public class IdentityRule {
         private final BlockColumns blockColumns;
         private final Map<Object, RuleContext> iqlToContext;
 
-        /** The constant added to a block, by the block's id. */
         private final Map<String, String> rowMarkers = new HashMap<>();
 
         public IdentityVisitor(
@@ -97,7 +87,6 @@ public class IdentityRule {
             this.iqlToContext = iqlToContext;
         }
 
-        /** Lists grow only after the walk; see {@link IdentityRule#apply}. */
         private final List<Runnable> pending = new ArrayList<>();
 
         void applyPending() {
@@ -126,6 +115,11 @@ public class IdentityRule {
                                     if (makesRows(table.getName())
                                             && !returnsKey(table.getName())) {
                                         countRows(table, f, expression, alias);
+                                        return;
+                                    }
+
+                                    if (missesKey(table)) {
+                                        // left in place: the SchemaValidator says what is missing
                                         return;
                                     }
 
@@ -192,16 +186,7 @@ public class IdentityRule {
             if (select == null || select.isRollup() || entity == null) {
                 return false;
             }
-            List<String> key =
-                    resolver.getTableIdentifier(entity)
-                            .flatMap(t -> Tables.find(resolver.getSchema(), t))
-                            .map(
-                                    t ->
-                                            t.getColumns().stream()
-                                                    .filter(c -> c.getPkPos() > 0)
-                                                    .map(Column::getName)
-                                                    .toList())
-                            .orElse(List.of());
+            List<String> key = rowKey(entity);
             return !key.isEmpty()
                     && key.stream().allMatch(c -> blockColumns.nameOf(block, c).isPresent());
         }
@@ -235,7 +220,6 @@ public class IdentityRule {
                     .toList();
         }
 
-        /** The constant every row of the block returns, added to the block on first use. */
         private String rowMarker(String block) {
             return rowMarkers.computeIfAbsent(
                     block,
@@ -247,7 +231,6 @@ public class IdentityRule {
                     });
         }
 
-        /** Every query of a set returns the same columns, so every one gets the constant. */
         private void mark(Set set, String name) {
             if (set.getSelect() == null) {
                 mark(set.getLeft(), name);
@@ -275,26 +258,37 @@ public class IdentityRule {
             Field field = new Field();
             field.setAlias(alias);
             field.setName(name);
-            // The column exists because of this count(alias) -- it inherits its position.
             Rules.inherit(iqlToContext, expression, field);
             expression.setField(field);
             expression.setIdentity(null);
         }
 
-        /** How many columns make up the source's key, following a block to its leading source. */
+        private List<String> rowKey(String entity) {
+            return resolver.getTableIdentifier(entity)
+                    .flatMap(t -> Tables.find(resolver.getSchema(), t))
+                    .flatMap(t -> Tables.identifying(t).stream().findFirst())
+                    .orElse(List.of());
+        }
+
+        private boolean missesKey(Source source) {
+            Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
+            if (blockSource == null) {
+                return rowKey(source.getName()).isEmpty();
+            }
+            // rows a block makes itself are counted by a marker and need no key
+            return !makesRows(source.getName()) && missesKey(blockSource);
+        }
+
         private int keyCount(Source source) {
             Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
             if (blockSource != null) {
                 return keyCount(blockSource);
             }
-            return resolver.getTableIdentifier(source.getName())
-                    .flatMap(t -> Tables.find(resolver.getSchema(), t))
-                    .map(t -> (int) t.getColumns().stream().filter(c -> c.getPkPos() > 0).count())
-                    .orElse(0);
+            return rowKey(source.getName()).size();
         }
 
         private String enrichPkColumn(
-                Source source, Expression expression, String tableAlias, int pkPos) {
+                Source source, Expression expression, String tableAlias, int position) {
             Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
             if (blockSource != null) {
                 if (makesRows(source.getName()) && !returnsKey(source.getName())) {
@@ -303,7 +297,7 @@ public class IdentityRule {
                     setField(expression, tableAlias, marker);
                     return marker;
                 }
-                String column = enrichPkColumn(blockSource, expression, tableAlias, pkPos);
+                String column = enrichPkColumn(blockSource, expression, tableAlias, position);
 
                 String h =
                         blockSource.getOut().stream()
@@ -320,7 +314,6 @@ public class IdentityRule {
                                 .orElse(null);
 
                 if (h != null) {
-                    // renamed on the way, by this block or by one before it
                     if (expression.getField() != null) {
                         expression.getField().setName(h);
                     }
@@ -334,25 +327,16 @@ public class IdentityRule {
                 }
             } else {
 
-                Optional<ai.koryki.catalog.schema.Table> ot =
-                        resolver.getTableIdentifier(source.getName())
-                                .flatMap(table -> Tables.find(resolver.getSchema(), table));
-
-                // The pkPos-th key column. count asks for the first only -- a key is never null, so
+                // The key column at this position. count asks for the first only -- a key is never
+                // null, so
                 // counting
                 // one column counts rows. count_distinct asks for every one of them, because two
                 // rows differ
                 // by their whole key: over order_details it is (order_id, product_id), and the
                 // first column
                 // alone answered 830 instead of 2155.
-                String pkColumn =
-                        ot.flatMap(
-                                        t ->
-                                                t.getColumns().stream()
-                                                        .filter(c -> c.getPkPos() == pkPos)
-                                                        .map(Column::getName)
-                                                        .findFirst())
-                                .orElse(null);
+                List<String> key = rowKey(source.getName());
+                String pkColumn = position <= key.size() ? key.get(position - 1) : null;
 
                 // The key is read off the schema, but it is about to become a field of the query,
                 // and the query speaks model names. The two coincide only while no attribute
@@ -407,8 +391,6 @@ public class IdentityRule {
                                 fieldName,
                                 blockColumns.sqlName(blockSource.getName(), fieldName));
                 free.ifPresent(bout::setHeader);
-                // The projection exists so the outer access sees the column: its origin is the
-                // block source it is placed on.
                 Rules.inherit(iqlToContext, blockSource, bout, expression, field);
                 blockSource.getOut().add(bout);
                 return free.orElse(fieldName);

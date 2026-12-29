@@ -22,13 +22,7 @@ import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.util.Locale;
 
-/**
- * A fixed number of significant digits: {@code SIGNIFICANT:4}.
- *
- * <p>For measured quantities, where the accuracy matters and the position of the decimal point does
- * not: 1234.5 m and 0.0012345 m carry the same information, and fixed decimal places would wipe the
- * second one out to 0.00. Shares are measured this way too — 0.0342 deserves the digits 0.150 gets.
- */
+/** A fixed number of significant digits: {@code SIGNIFICANT:4}. */
 public final class SignificantPresentation implements Presentation {
 
     public static final String PREFIX = "SIGNIFICANT:";

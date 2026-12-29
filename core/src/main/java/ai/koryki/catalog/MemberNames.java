@@ -38,17 +38,6 @@ import java.util.Set;
  * The names of the parts of a nested column in the language of a model: where a schema says that
  * the struct of {@code address} has the entry {@code geo}, a model may call it {@code position},
  * and a query of that language writes {@code t.address@position}.
- *
- * <p>The schema is the same in every language, so its entries are the physical names; a model says
- * the names of its language in {@link Attribute#getMembers()}, for the concept of the column, and
- * in {@link Model#getNotions()}, for a concept that columns refer to by name. This class is the one
- * place that reads them: it walks the concept and the names together, a {@link Level} at a time,
- * and says for a name written in a query which entry it is, and for an entry what the language
- * calls it.
- *
- * <p>The names are only about the entries of a struct, which is what a query addresses by name. The
- * parts inside a list or a map (under the keys {@code element}, {@code key} and {@code value}) have
- * no name to write, but they can have members of their own: the fields of the structs a list holds.
  */
 public final class MemberNames {
 
@@ -60,10 +49,6 @@ public final class MemberNames {
         this.model = model;
     }
 
-    /**
-     * One level of the nested value of a column: its concept, and what the model says about the
-     * parts of it.
-     */
     public final class Level {
 
         private final Concept concept;
@@ -78,10 +63,6 @@ public final class MemberNames {
             return concept;
         }
 
-        /**
-         * The physical names of the entries a query can write by name: the fields of a struct, in
-         * order; none for any other concept.
-         */
         public List<String> keys() {
             return concept.getEntries() == null
                             || !CoreTypeFamily.STRUCT.is(concept.getTypeFamily())
@@ -89,13 +70,11 @@ public final class MemberNames {
                     : new ArrayList<>(concept.getEntries().keySet());
         }
 
-        /** What this language calls the entry: its name for it, else the physical name. */
         public String written(String key) {
             Member member = members.get(key);
             return member != null && member.getName() != null ? member.getName() : key;
         }
 
-        /** The names this language has for the fields, in order. */
         public List<String> names() {
             return keys().stream().map(this::written).toList();
         }
@@ -142,12 +121,10 @@ public final class MemberNames {
             return Optional.empty();
         }
 
-        /** Whether the model gives the entry a name of its own. */
         public boolean named(String key) {
             return member(key).map(m -> m.getName() != null).orElse(false);
         }
 
-        /** These names as the parts of a type are shown to a person: see {@link PartNames}. */
         public PartNames partNames() {
             Level level = this;
             return new PartNames() {
@@ -163,16 +140,10 @@ public final class MemberNames {
             };
         }
 
-        /** The member of this language for the entry, if the model says something about it. */
         public Optional<Member> member(String key) {
             return Optional.ofNullable(members.get(key));
         }
 
-        /**
-         * The level inside an entry, for walking on: a concept of its own, or the concept of that
-         * name in the schema. Empty for a part that is only a type spelling, which has nothing
-         * below it.
-         */
         public Optional<Level> into(String key) {
             if (concept.getEntries() == null) {
                 return Optional.empty();
@@ -203,10 +174,6 @@ public final class MemberNames {
         return notion == null ? null : notion.getMembers();
     }
 
-    /**
-     * The top level of an attribute: the concept of its column, and the members the attribute says.
-     * Empty where the table, the column or the concept is not there.
-     */
     public Optional<Level> of(Entity entity, Attribute attribute) {
         Optional<Column> column = column(entity, attribute);
         if (column.isEmpty()) {
@@ -231,13 +198,6 @@ public final class MemberNames {
                 .flatMap(t -> Tables.column(t, column));
     }
 
-    /**
-     * Whether what a model says about the parts fits the schema: every member is an entry of the
-     * concept it is said about, no two fields of a struct have the same name in this language, and
-     * a notion is the notion of a concept the schema has.
-     *
-     * @throws IllegalArgumentException for the first thing that does not fit, naming where it is
-     */
     public void check() {
         if (model.getNotions() != null) {
             for (Map.Entry<String, Notion> notion : model.getNotions().entrySet()) {

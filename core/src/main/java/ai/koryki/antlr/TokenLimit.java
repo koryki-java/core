@@ -68,7 +68,6 @@ public final class TokenLimit implements TokenSource {
         return lexer.nextToken();
     }
 
-    /** The limit as a panic, if it was crossed; empty otherwise. */
     public List<Interval> getPanic() {
         return panic == null ? List.of() : List.of(panic);
     }

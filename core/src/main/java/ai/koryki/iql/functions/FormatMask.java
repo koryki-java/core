@@ -26,19 +26,6 @@ import java.util.function.Consumer;
 /**
  * The canonical KQL datetime format-mask vocabulary, and its translation into each dialect's tokens
  * (strftime {@code %}-codes, MySQL DATE_FORMAT codes, T-SQL date-part expressions).
- *
- * <p>The canonical masks are the <b>PostgreSQL template patterns</b> (which PostgreSQL inherits
- * from Oracle, so the two are the same family): {@code YYYY MM DD HH24 HH12 MI SS MON MONTH DY DAY
- * AM PM}. PostgreSQL, Oracle and Snowflake therefore need no translation at all — a KQL mask is
- * already valid there and passes straight through. Only the strftime and MySQL-style dialects
- * translate.
- *
- * <p>Operates on a <em>rendered</em> SQL string literal ({@code '...'}); anything else passes
- * through unchanged — a runtime format expression cannot be translated at transpile time.
- * Double-quoted sections ({@code "literal text"}) are embedded verbatim without token substitution;
- * unrecognised tokens and characters pass through unchanged. Single-pass longest-match replaces the
- * earlier sequential {@code String.replace} chains, which corrupted literal text and depended on
- * replacement order.
  */
 public final class FormatMask {
 
@@ -74,30 +61,15 @@ public final class FormatMask {
                     Map.entry("AM", "%p"),
                     Map.entry("PM", "%p"));
 
-    /**
-     * Name tokens that once existed and are now rejected.
-     *
-     * <p>Measured, they gave five different answers for the same day: {@code July} on
-     * DuckDB/MariaDB/SQL Server, {@code JULY} padded to nine characters on PostgreSQL, {@code JULI}
-     * on Oracle, {@code Juli} on Trino -- and an <em>empty</em> column on SQLite, whose strftime
-     * knows neither {@code %B} nor {@code %A}. Oracle and Trino also answered in the client's
-     * language rather than a fixed one.
-     *
-     * <p>A mask containing one of these tokens is therefore not portable. It is rejected instead of
-     * silently producing five results; month names belong in the application, which knows the
-     * language it writes in anyway.
-     */
+    /** Name tokens that once existed and are now rejected. */
     public static final List<String> REJECTED = List.of("MONTH", "MON", "DAY", "DY");
 
-    /** The canonical token names, shared by every vocabulary above. */
     public static final Collection<String> TOKENS = STRFTIME.keySet();
 
-    /** True when {@code rendered} is a SQL string literal, i.e. translatable at transpile time. */
     public static boolean isLiteral(String rendered) {
         return rendered.startsWith("'") && rendered.endsWith("'") && rendered.length() >= 2;
     }
 
-    /** The mask body of a rendered string literal, without its surrounding quotes. */
     public static String body(String rendered) {
         return rendered.substring(1, rendered.length() - 1);
     }

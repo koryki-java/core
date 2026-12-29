@@ -50,9 +50,6 @@ import org.junit.jupiter.api.Test;
  * them</em>. The complex bed holds no text, boolean or decimal member, so those casts ran against
  * NULL only, which is how three of them went wrong unseen: a text kept the quotes of the JSON
  * string, a boolean went through a numeric cast, a decimal crashed the renderer.
- *
- * <p>An in-memory database with its own table, because the values are the point and the bed's
- * documents are shown by dozens of goldens.
  */
 class TypedJsonValuesSqliteTest {
 
@@ -101,8 +98,8 @@ class TypedJsonValuesSqliteTest {
         doc.setConcept(docConcept);
         Column id = new Column("id");
         id.setConcept(scalar("INTEGER", "INTEGER"));
-        id.setPkPos(1);
         Table table = new Table("docs");
+        table.setPrimaryKey(List.of("id"));
         table.setColumns(new ArrayList<>(List.of(id, doc)));
         Schema schema = new Schema("typed");
         schema.setTables(new ArrayList<>(List.of(table)));
@@ -136,7 +133,6 @@ class TypedJsonValuesSqliteTest {
         connection.close();
     }
 
-    /** The first column of every row of {@code kql}, as text, in the order the query gives. */
     private static List<String> run(String kql) throws SQLException {
         String sql =
                 KQLTranspiler.builder(kql, resolver)

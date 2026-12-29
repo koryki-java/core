@@ -28,11 +28,6 @@ import java.nio.file.Path;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * Demonstrates the business-facing duration rendering: same engine/data as the temporal tests, but
- * formatted with {@link WordedLocaleFormat} (WIDE) under {@code Locale.ENGLISH} instead of the
- * canonical {@code StableFormat}. The golden therefore shows the worded / HH:MM:SS form.
- */
 public class DurationDisplayEngineTest extends BaseEngineTest<Headers> {
 
     @Override
@@ -40,8 +35,6 @@ public class DurationDisplayEngineTest extends BaseEngineTest<Headers> {
         return "display";
     }
 
-    // A purely module-local suite: this schema does not exist in the shared corpus, so the roots
-    // point into the module.
     @Override
     protected Path queriesRoot() {
         return Path.of("src/test/resources/ai/koryki/duckdb/queries/display");

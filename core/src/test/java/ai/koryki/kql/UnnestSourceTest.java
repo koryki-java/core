@@ -44,12 +44,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * A source that is a call, {@code o unnest(o.items) i}: mapped into the bean, through IQL and back,
- * written out as KQL again, and refused by {@code SourceCallValidator} where it is not unnest of a
- * list after the source it comes from. What the list is, its element and its SQL come later, so the
- * tests use a plausible column name and neither type nor render.
- */
 class UnnestSourceTest {
 
     private static final String UNNEST =
@@ -64,7 +58,7 @@ class UnnestSourceTest {
         generator =
                 new Generator<>(
                         resolver,
-                        new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
+                        () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
                         Headers::of);
     }
 
@@ -76,8 +70,6 @@ class UnnestSourceTest {
     private static List<Violation> violations(String kql) {
         return generator.validateKQL(kql);
     }
-
-    // ---- the bean -----------------------------------------------------------------------------
 
     @Test
     void theCallIsTheSourceAndHasNoName() throws IOException {
@@ -104,8 +96,6 @@ class UnnestSourceTest {
         assertTrue(join.isOptional());
         assertEquals("unnest", join.getSource().getCall().getFunc());
     }
-
-    // ---- IQL and KQL, written out and read back -----------------------------------------------
 
     @Test
     void theIqlTextSaysTheCallAndReadsBackTheSame() throws IOException {
@@ -176,8 +166,6 @@ class UnnestSourceTest {
 
         assertTrue(e.getMessage().contains("unknown alias 'x'"), e.getMessage());
     }
-
-    // ---- what the validator refuses -----------------------------------------------------------
 
     @ParameterizedTest
     @CsvSource(

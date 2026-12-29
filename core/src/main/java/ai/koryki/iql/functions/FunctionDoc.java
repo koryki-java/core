@@ -16,22 +16,6 @@
  */
 package ai.koryki.iql.functions;
 
-/**
- * The documentation metadata of a {@link FunctionDefinition}: its category plus the generated-docs
- * prose — a one-line {@code description} and an optional extra {@code paragraph}.
- *
- * <p>Held as one value so a dialect overlay's copy carries it atomically and can never silently
- * drop a field (a {@code paragraph} once was, when the copy constructor still copied fields by
- * hand). It has no role in typing or rendering; only the doc generators ({@code tools/docs})
- * consume it.
- *
- * <p>There is deliberately no {@code example} here. Usage is documented by each function's sample
- * query — a real fixture that is transpiled to every dialect for the page's "Generated SQL" block
- * and executed against every live database by the engine tests. A hand-written example string was a
- * second, unverified copy of the same thing: it drifted (one taught {@code '1997-01-01'} where KQL
- * dates are {@code "1997-01-01"}, and about half named columns no schema had), and every function
- * that carried one already had a sample directly beneath it.
- */
 public record FunctionDoc(FunctionCategory category, String description, String paragraph) {
 
     static final FunctionDoc NONE = new FunctionDoc(FunctionCategory.OTHER, null, null);

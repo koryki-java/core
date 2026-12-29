@@ -27,10 +27,6 @@ import java.time.LocalTime;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * Type-driven, locale-aware read-layer formatting. Asserts locale-distinguishing traits
- * (CLDR-stable).
- */
 class LocaleFormatTest {
 
     private static final TypeDescriptor TIME =
@@ -53,7 +49,7 @@ class LocaleFormatTest {
     @Test
     void canonicalAppliesDisplayScaleWithoutChangingValue() {
         LocaleFormat f = new LocaleFormat(null);
-        assertEquals("1234.0", f.format(new BigDecimal("1234"), DECIMAL_1)); // scale 1, padded
+        assertEquals("1234.0", f.format(new BigDecimal("1234"), DECIMAL_1));
     }
 
     @Test
@@ -63,25 +59,6 @@ class LocaleFormatTest {
         assertEquals("1.234,5", de); // German: '.' grouping, ',' decimal
         assertEquals("1,234.5", us); // US:     ',' grouping, '.' decimal
     }
-
-    //    @Test
-    //    void germanDateUsesDotsUsDateDoesNot() {
-    //        String de = new LocaleFormat(Locale.GERMANY).format(LocalDate.of(2026, 5, 17), DATE);
-    //        String us = new LocaleFormat(Locale.US).format(LocalDate.of(2026, 5, 17), DATE);
-    //        assertTrue(de.contains("2026") && de.contains("."), de);
-    //        assertFalse(de.contains("/"), de);
-    //        assertTrue(us.contains("2026"), us);
-    //        assertFalse(us.equals(de), "locales must differ");
-    //    }
-
-    //    @Test
-    //    void timestampInstantIsDisplayedInModelZone() {
-    //        // JdbcDatabase reads TIMESTAMP as a zone-neutral Instant
-    //        TypeDescriptor ts = new TypeDescriptor("TIMESTAMP", null, CoreTypeFamily.TIMESTAMP);
-    //        java.time.Instant i = java.time.LocalDateTime.of(2024, 3, 15, 14, 30,
-    // 50).toInstant(java.time.ZoneOffset.UTC);
-    //        assertEquals("2024-03-15 14:30:50", new LocaleFormat(null).format(i, ts));
-    //    }
 
     @Test
     void timeEncodingColumnFormatsAsTime() {
@@ -97,10 +74,9 @@ class LocaleFormatTest {
 
     @Test
     void intervalFormatsAsKorykiDurationRegardlessOfLocale() {
-        Interval iv = Interval.of(14, 3, 4L * 3_600_000_000_000L); // 1y 2mo 3d 4h
+        Interval iv = Interval.of(14, 3, 4L * 3_600_000_000_000L);
         assertEquals("1y2mo3d4h", new LocaleFormat(null).format(iv, INTERVAL));
         assertEquals("1y2mo3d4h", new LocaleFormat(Locale.GERMANY).format(iv, INTERVAL));
-        // sub-second is shown as fractional seconds (smallest emitted unit), not ms
         assertEquals(
                 "0.5s", new LocaleFormat(null).format(Interval.ofNanos(500_000_000L), INTERVAL));
     }
@@ -122,7 +98,7 @@ class LocaleFormatTest {
     void nullValueIsEmptyAndUnknownTypeFallsBackToToString() {
         LocaleFormat f = new LocaleFormat(Locale.US);
         assertEquals("", f.format(null, TIME));
-        assertEquals("hello", f.format("hello", null)); // no descriptor → toString
+        assertEquals("hello", f.format("hello", null));
         assertEquals("true", f.format(Boolean.TRUE, null));
     }
 }

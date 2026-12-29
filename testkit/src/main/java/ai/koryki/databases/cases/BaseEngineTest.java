@@ -35,53 +35,28 @@ public abstract class BaseEngineTest<D extends ResultInfo> {
     protected String db;
     protected boolean checktype;
 
-    /** The schema whose fixtures this suite runs: {@code northwind}, {@code typecheck}, … */
     protected abstract String schema();
 
     protected String suffix() {
         return ".kql";
     }
 
-    /**
-     * The shared queries from the fixture project — the same for every dialect.
-     *
-     * <p>They used to hang in the module through a {@code privatetest} symlink. The path now comes
-     * from {@link Fixtures}, which derives it from {@code -Dtest.root}.
-     */
     protected Path queriesRoot() {
         return Fixtures.queries(schema());
     }
 
-    /**
-     * The expected result — shared, because the same query must return the same rows everywhere.
-     */
     protected Path expectedCsv() {
         return Fixtures.expectedCsv(schema());
     }
 
-    /** The expected SQL — different per dialect. */
     protected Path expectedSql() {
         return Fixtures.expectedSql(db, schema());
     }
 
-    /**
-     * The violation goldens.
-     *
-     * <p>A fixture this dialect cannot express produces neither SQL nor CSV; without a golden the
-     * skip would be invisible, and a skip that appears or disappears would look like a passing run.
-     * The golden records what the dialect said.
-     */
     protected Path expectedViolations() {
         return Fixtures.expectedViolations(db, schema());
     }
 
-    /**
-     * Extra fixtures only this module has, or {@code null}.
-     *
-     * <p>While the shared fixtures hung in the module by symlink, a single walk covered both.
-     * Without the symlink two roots are needed — only the {@code parse/} fixtures of some dialects
-     * are affected, whose expectations live in the module as well.
-     */
     protected Path localQueries() {
         return null;
     }
@@ -114,7 +89,7 @@ public abstract class BaseEngineTest<D extends ResultInfo> {
 
     private Stream<Path> walk(Path root) throws IOException {
         if (!Files.isDirectory(root)) {
-            return Stream.empty(); // schema without module-owned fixtures
+            return Stream.empty();
         }
         return Files.walk(root, FileVisitOption.FOLLOW_LINKS)
                 .filter(p -> p.toString().endsWith(suffix()))
@@ -127,7 +102,6 @@ public abstract class BaseEngineTest<D extends ResultInfo> {
     @MethodSource("testFiles")
     void testEachFile(Path kql) throws IOException {
 
-        // Which expectations apply is decided by the root the fixture was found under.
         boolean local = localQueries() != null && kql.startsWith(localQueries());
 
         TestUtil.test(
@@ -140,13 +114,5 @@ public abstract class BaseEngineTest<D extends ResultInfo> {
                 local ? localExpectedViolations() : expectedViolations(),
                 db,
                 checktype);
-    }
-
-    public String getDb() {
-        return db;
-    }
-
-    public void setDb(String db) {
-        this.db = db;
     }
 }

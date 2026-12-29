@@ -61,8 +61,6 @@ class SelectorLambdaGrammarTest {
         return false;
     }
 
-    // ---- selectors ----------------------------------------------------------------------------
-
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -117,8 +115,6 @@ class SelectorLambdaGrammarTest {
         assertThrows(RuntimeException.class, () -> parse(FIND + expression), expression);
     }
 
-    // ---- lambdas ------------------------------------------------------------------------------
-
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -167,11 +163,9 @@ class SelectorLambdaGrammarTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                // a lambda is no value of its own
                 "x -> 1",
                 "p.a + (x -> 1)",
                 "(x -> 1) + 1",
-                // malformed parameter lists
                 "f(() -> 1)",
                 "f((x,) -> 1)",
                 "f((1) -> x)",
@@ -194,7 +188,6 @@ class SelectorLambdaGrammarTest {
         assertTrue(has(q, KQLParser.ParamContext.class));
     }
 
-    /** Existing shapes must still choose the old alternatives. */
     @ParameterizedTest
     @ValueSource(
             strings = {

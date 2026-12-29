@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.antlr.v4.runtime.RuleContext;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 public class IQLQueryMapper {
@@ -43,15 +42,6 @@ public class IQLQueryMapper {
     private final IQLParser.QueryContext script;
     private final String description;
 
-    /**
-     * Node → parse context, keyed by <em>identity</em>.
-     *
-     * <p>An {@code IdentityHashMap} rather than a {@code HashMap}: the key is the model node
-     * itself, and two structurally equal nodes are still two different places in the query. It
-     * works today because no bean overrides {@code equals}/{@code hashCode} — this states that
-     * assumption instead of relying on it, so adding one later cannot silently make two nodes share
-     * a position.
-     */
     private final Map<Object, RuleContext> iqlToContext = new java.util.IdentityHashMap<>();
 
     public IQLQueryMapper(IQLReader reader) {
@@ -235,13 +225,11 @@ public class IQLQueryMapper {
         if (exists.link() != null) {
             bean.setJoin(toJoin(exists.link()));
         }
-        // residual clauses the push rules could not move onto a single source
         bean.setFilter(Normalizer.normalize(toLogicalNode(exists.filter())));
         bean.setHaving(Normalizer.normalize(toLogicalNode(exists.having())));
         return bean;
     }
 
-    /** The name or the call, and the alias, of a source as written. */
     private void setSource(Source source, IQLParser.SourceContext written) {
         if (written.call != null) {
             source.setCall(toExpression(written.call).getFunction());
@@ -400,7 +388,6 @@ public class IQLQueryMapper {
         }
     }
 
-    /** The parameters of the lambdas around the node being mapped, innermost first. */
     private final java.util.Deque<java.util.Set<String>> lambdaScopes =
             new java.util.ArrayDeque<>();
 
@@ -424,7 +411,6 @@ public class IQLQueryMapper {
     private Lambda toLambdaBody(IQLParser.LambdaContext lambda, Lambda bean) {
         IQLParser.Logical_expressionContext body = lambda.lambda_body().logical_expression();
         IQLParser.Unary_logical_expressionContext unary = body.unary_logical_expression();
-        // as in KQLQueryMapper: a body that is only a value is that value
         if (unary != null
                 && unary.expression().size() == 1
                 && unary.operator() == null
@@ -441,7 +427,6 @@ public class IQLQueryMapper {
         return bean;
     }
 
-    /** The chain of selector steps as one node; see KQLQueryMapper. */
     private Expression toSelection(IQLParser.ExpressionContext expression) {
         java.util.Deque<IQLParser.SelectorContext> steps = new java.util.ArrayDeque<>();
         IQLParser.ExpressionContext base = expression;
@@ -459,11 +444,6 @@ public class IQLQueryMapper {
         return bean;
     }
 
-    /**
-     * Reads the text of a selector token of the grammar, including its {@code @}. The three lexical
-     * forms are told apart by what follows the {@code @}: a quote, a digit, a minus or a colon, or
-     * a name. Shared with {@code KQLQueryMapper}; the two grammars have the same tokens.
-     */
     public static Selector toSelector(String token) {
         if (token == null || token.length() < 2 || token.charAt(0) != '@') {
             throw new KorykiaiException("not a selector: " + token);
@@ -472,7 +452,6 @@ public class IQLQueryMapper {
         String s = token.substring(1);
         char c = s.charAt(0);
         if (c == '\'') {
-            // the only escape the grammar knows is \'
             selector.setName(s.substring(1, s.length() - 1).replace("\\'", "'"));
         } else if (Character.isDigit(c) || c == '-' || c == ':') {
             int colon = s.indexOf(':');
@@ -622,18 +601,7 @@ public class IQLQueryMapper {
         return Time.duration(duration.getText());
     }
 
-    /**
-     * The text of a double-quoted literal, as the value it stands for.
-     *
-     * <p>Unescapes as well as unquotes. {@code STRING : '"' ('\\"' | .)*? '"'} accepts an escaped
-     * quote inside a label, and stopping at the outer pair keeps the backslash in the value - so a
-     * FETCH label written {@code "The \"best\" seller"} reached the reader's column heading with
-     * its escapes showing.
-     *
-     * <p>The serialiser puts them back ({@code IQLSerializer.quoted}), so what is held here is the
-     * label as it was typed and what is written out is valid source again. A no-op for the date and
-     * time literals that also come through here: their tokens cannot contain a quote.
-     */
+    /** The text of a double-quoted literal, as the value it stands for. */
     private static String unquoteDouble(String s) {
         return s.substring(1, s.length() - 1).replace("\\\"", "\"");
     }
@@ -669,10 +637,6 @@ public class IQLQueryMapper {
                     ? LogicalExpression.and(left, right)
                     : LogicalExpression.or(left, right);
         }
-    }
-
-    public static boolean isAnd(ParseTree tree) {
-        return tree instanceof TerminalNode && tree.getText().equalsIgnoreCase("AND");
     }
 
     public UnaryLogicalExpression toUnaryLogicalExpression(
@@ -715,7 +679,6 @@ public class IQLQueryMapper {
         } else if (unaryLogicalExpressionContext.operator() != null) {
             UnaryLogicalExpression bean =
                     build(unaryLogicalExpressionContext, UnaryLogicalExpression::new);
-            // bean.setNot(unaryLogicalExpressionContext.NOT() != null);
             bean.setOp(unaryLogicalExpressionContext.operator().getText());
             bean.setLeft(toExpression(unaryLogicalExpressionContext.expression().getFirst()));
             for (int i = 1; i < unaryLogicalExpressionContext.expression().size(); i++) {
@@ -727,14 +690,12 @@ public class IQLQueryMapper {
         if (unaryLogicalExpressionContext.exists() != null) {
             UnaryLogicalExpression bean =
                     build(unaryLogicalExpressionContext.exists(), UnaryLogicalExpression::new);
-            // bean.setNot(unaryLogicalExpressionContext.NOT() != null);
             if (unaryLogicalExpressionContext.parent != null) {
                 bean.setParent(unaryLogicalExpressionContext.parent.getText());
             }
             bean.setExists(toExists(unaryLogicalExpressionContext.exists()));
             return bean;
         } else if (!unaryLogicalExpressionContext.expression().isEmpty()) {
-            // A boolean-valued expression standing alone as a predicate; see KQLQueryMapper.
             UnaryLogicalExpression bean =
                     build(unaryLogicalExpressionContext, UnaryLogicalExpression::new);
             bean.setLeft(toExpression(unaryLogicalExpressionContext.expression().getFirst()));
@@ -770,16 +731,6 @@ public class IQLQueryMapper {
         return bean;
     }
 
-    /**
-     * Creates a node and records where it came from.
-     *
-     * <p>A null context is refused here rather than stored. Storing it made the node
-     * <em>present</em> in the map with no position, which {@link ai.koryki.antlr.Range#of} can only
-     * report as "never registered" — the message then blames the caller that never ran instead of
-     * the one that passed the wrong sub-rule. That is how the placeholder branch above passed
-     * {@code logical_expression()} from an alternative that has none, and every violation
-     * positioned on such a node became an exception about a missing rule.
-     */
     private <O> O build(RuleContext ctx, java.util.function.Supplier<O> s) {
         O o = s.get();
         if (ctx == null) {

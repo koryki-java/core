@@ -28,11 +28,6 @@ import ai.koryki.databases.complex.duckdb.ComplexService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * Where a model has not said in its own words what the schema says, on the complex bed: a draft
- * model has every word of the schema, a translation replaces them, one that forgets a part is
- * missing it.
- */
 class WordingAuditTest {
 
     private static final Schema SCHEMA = CatalogLoader.db(ComplexService.DB);
@@ -74,7 +69,6 @@ class WordingAuditTest {
         assertTrue(
                 gaps.stream().noneMatch(g -> g.where().equals("check_complex.address/geo/lat")),
                 gaps.toString());
-        // the neighbour was left as it was
         assertTrue(has(gaps, "check_complex.address/geo/lon", "label", Kind.UNCHANGED));
     }
 
@@ -147,7 +141,7 @@ class WordingAuditTest {
              "concepts": {"point": {"typeFamily": "STRUCT", "label": "Position",
                "entries": {"lat": {"typeFamily": "FLOAT", "label": "Latitude"},
                            "lon": {"typeFamily": "FLOAT", "label": "Longitude"}}}},
-             "tables": [{"name": "ort", "columns": [
+             "tables": [{"name": "place", "columns": [
                {"name": "pos", "conceptRef": "point"}]}]}
             """;
 
@@ -162,8 +156,8 @@ class WordingAuditTest {
         notion.getMembers().put("lon", new Member(null));
         notion.getMembers().get("lon").setLabel("Longitude");
         model.getNotions().put("point", notion);
-        var entity = new ai.koryki.catalog.domain.Entity("ort");
-        entity.setTable("ort");
+        var entity = new ai.koryki.catalog.domain.Entity("place");
+        entity.setTable("place");
         var pos = new ai.koryki.catalog.domain.Attribute("pos");
         pos.setColumn("pos");
         if (attribute != null) {
@@ -181,13 +175,13 @@ class WordingAuditTest {
         List<Gap> without = WordingAudit.audit(schema, sharedModel(null));
         List<Gap> with = WordingAudit.audit(schema, sharedModel("Position"));
 
-        assertTrue(has(without, "ort.pos", "label", Kind.MISSING), without.toString());
+        assertTrue(has(without, "place.pos", "label", Kind.MISSING), without.toString());
         assertTrue(
                 with.stream()
-                        .noneMatch(g -> g.where().equals("ort.pos") && g.kind() == Kind.MISSING),
+                        .noneMatch(g -> g.where().equals("place.pos") && g.kind() == Kind.MISSING),
                 with.toString());
-        // the parts are the notion's, which says them
-        assertTrue(with.stream().noneMatch(g -> g.where().startsWith("ort.pos/")), with.toString());
+        assertTrue(
+                with.stream().noneMatch(g -> g.where().startsWith("place.pos/")), with.toString());
     }
 
     @Test
@@ -196,7 +190,7 @@ class WordingAuditTest {
         Model model = sharedModel("Position");
         var lat = new Member(null);
         lat.setLabel("Breite");
-        model.getEntity("ort")
+        model.getEntity("place")
                 .orElseThrow()
                 .getAttribute("pos")
                 .orElseThrow()
@@ -204,7 +198,8 @@ class WordingAuditTest {
 
         List<Gap> gaps = WordingAudit.audit(schema, model);
 
-        assertTrue(has(gaps, "ort.pos/lon", "label", Kind.MISSING), gaps.toString());
-        assertTrue(gaps.stream().noneMatch(g -> g.where().equals("ort.pos/lat")), gaps.toString());
+        assertTrue(has(gaps, "place.pos/lon", "label", Kind.MISSING), gaps.toString());
+        assertTrue(
+                gaps.stream().noneMatch(g -> g.where().equals("place.pos/lat")), gaps.toString());
     }
 }

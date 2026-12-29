@@ -31,11 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * The SQL of selectors and lambdas on PostgreSQL, from KQL through the whole transpiler on its
- * catalog of the complex bed. No connection is needed; what the SQL returns is the business of
- * {@link ComplexPostgreSQLEngineTest}.
- */
 class PostgresqlSelectionTest {
 
     private static final LinkResolver RESOLVER =
@@ -61,7 +56,6 @@ class PostgresqlSelectionTest {
     @CsvSource(
             delimiter = '|',
             value = {
-                // arrays: 1-based like KQL, from the end through the length
                 "t.tags@1|t.tags[1]",
                 "t.tags@-1|t.tags[array_length(t.tags, 1)]",
                 "t.tags@-2|t.tags[array_length(t.tags, 1) - 1]",
@@ -72,7 +66,6 @@ class PostgresqlSelectionTest {
                 // an array of arrays is one two-dimensional array: every dimension in one subscript
                 "t.matrix@2@1|t.matrix[2][1]",
                 "t.matrix@-1@-1|t.matrix[array_length(t.matrix, 1)][array_length(t.matrix, 2)]",
-                // composites: a name in parentheses, a position by the name the type gives it
                 "t.dims@w|(t.dims).w",
                 "t.dims@1|(t.dims).w",
                 "t.dims@-1|(t.dims).h",
@@ -130,9 +123,7 @@ class PostgresqlSelectionTest {
                 "list_filter(t.scores, x -> x > 10)|WHERE _l0_x > 10",
                 // a NULL list stays NULL; an empty subquery would make it an empty array
                 "list_transform(t.tags, x -> x)|CASE WHEN t.tags IS NULL THEN NULL ELSE ARRAY(",
-                // a composite element arrives whole, and a step on it is a field of the composite
                 "list_transform(t.items, it -> it@price)|(_l0_it).price",
-                // the result is an array like any other
                 "list_transform(t.tags, x -> x)@1|[1]",
             })
     void theShapeOfTheLambda(String expression, String expected) {
@@ -149,7 +140,6 @@ class PostgresqlSelectionTest {
                 "list_filter(t.scores, x -> x > 5)@-1|FROM (SELECT CASE WHEN t.scores IS NULL",
                 "list_filter(t.scores, x -> x > 5)@-1|BO_1.L[array_length(BO_1.L, 1)]",
                 "coalesce(t.tags, t.tags)@-2:|array_length(BO_1.L, 1)",
-                // a column is written as it is
                 "t.tags@-1|t.tags[array_length(t.tags, 1)]",
             })
     void anExpressionIsEvaluatedOnceWhereItIsNamedRepeatedly(String expression, String expected) {

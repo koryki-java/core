@@ -29,14 +29,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A boolean expression standing alone as a predicate.
- *
- * <p>Before this, {@code unary_logical_expression} always demanded {@code expression operator …},
- * so the catalog's three BOOLEAN-returning functions could not be used for the one thing they exist
- * to do — their doc samples projected a true/false column instead of filtering — and a BOOLEAN
- * column could not be filtered at all.
- */
 public class BarePredicateTest {
 
     private static LinkResolver resolver;
@@ -60,7 +52,6 @@ public class BarePredicateTest {
                         .contains("NOT ("));
     }
 
-    /** It must still be a *boolean* expression — the grammar cannot tell, only the type can. */
     @Test
     void nonBooleanBarePredicateIsAnError() {
         List<Violation> v =
@@ -70,7 +61,6 @@ public class BarePredicateTest {
         assertTrue(v.get(0).getMessage().contains("yes/no test"), v.get(0).getMessage());
     }
 
-    /** The operator forms must be untouched by the new alternative. */
     @Test
     void ordinaryComparisonsStillParse() {
         assertTrue(

@@ -52,10 +52,6 @@ public final class TypeEncodingRegistry {
         return enc;
     }
 
-    /**
-     * Prefix-parameterized encodings: {@code TIMESTAMP_WALLCLOCK:<zone>}, {@code EPOCH:<unit>},
-     * {@code DURATION:<unit>}, {@code SCALED:<scale>}.
-     */
     private static TypeEncoding parseParameterized(String name) {
         if (WallClockEncoding.matches(name)) {
             return WallClockEncoding.parse(name);

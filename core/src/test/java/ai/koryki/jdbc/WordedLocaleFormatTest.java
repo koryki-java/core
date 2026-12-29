@@ -23,10 +23,6 @@ import ai.koryki.jdbc.WordedLocaleFormat.Width;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * Business duration rendering: calendar fields as words (WIDE/SHORT/NARROW) + the fixed clock part
- * as HH:MM:SS, with an optional maxUnits cap. Base {@link LocaleFormat} stays canonical (toKql).
- */
 class WordedLocaleFormatTest {
 
     private static final TypeDescriptor IV = TypeDescriptor.INTERVAL;
@@ -48,7 +44,7 @@ class WordedLocaleFormatTest {
 
     @Test
     void widthVariants() {
-        Interval iv = Interval.ofMonths(14); // 1 year 2 months
+        Interval iv = Interval.ofMonths(14);
         assertEquals("1 year 2 months", wide.format(iv, IV));
         assertEquals("1 yr 2 mos", compact.format(iv, IV));
         assertEquals("1y 2mo", narrow.format(iv, IV));
@@ -80,7 +76,7 @@ class WordedLocaleFormatTest {
 
     @Test
     void maxUnitsCapsToMostSignificant() {
-        Interval full = Interval.of(14, 1, clock(1, 2, 3)); // 1 year 2 months 1 day 01:02:03
+        Interval full = Interval.of(14, 1, clock(1, 2, 3));
         assertEquals(
                 "1 year", new WordedLocaleFormat(Locale.ENGLISH, Width.WIDE, 1).format(full, IV));
         assertEquals(

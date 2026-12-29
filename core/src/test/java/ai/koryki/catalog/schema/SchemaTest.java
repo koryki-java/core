@@ -30,12 +30,10 @@ import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The schema prefix as a catalog property: read from db.json, written back, copied. */
 class SchemaTest {
 
     private static final String DB = "/ai/koryki/databases/northwind";
 
-    /** The catalog the way a file gets it: through {@link Util#write}. */
     private static String written(Schema schema, Path dir) throws IOException {
         Path file = dir.resolve("db.json");
         Util.write(schema, file.toFile());

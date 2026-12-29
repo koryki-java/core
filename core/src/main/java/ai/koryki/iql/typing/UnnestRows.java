@@ -26,9 +26,6 @@ import java.util.List;
  * The columns of a list made into rows. An element that is a struct has its fields, so {@code
  * i.sku} is the field {@code sku} of the element; any other element is the one column {@code
  * value}; and every row has its {@code ordinal}, the position in the list from 1.
- *
- * <p>The fields are looked up by their physical keys: what a model calls them is translated before
- * this is asked, as it is for a selector.
  */
 public final class UnnestRows {
 
@@ -59,7 +56,6 @@ public final class UnnestRows {
                 : null;
     }
 
-    /** Whether the type is JSON that the catalog does not declare as an array. */
     public static boolean undeclaredJson(TypeDescriptor type) {
         return type != null
                 && CoreTypeFamily.JSON.equals(type.getTypeFamily())
@@ -70,7 +66,6 @@ public final class UnnestRows {
         return CoreTypeFamily.STRUCT.equals(element.getTypeFamily());
     }
 
-    /** The columns, in order: the fields of the struct, or {@code value}; then {@code ordinal}. */
     public static List<String> columns(TypeDescriptor element) {
         List<String> names =
                 new ArrayList<>(struct(element) ? element.fieldNames() : List.of(VALUE));
@@ -94,7 +89,6 @@ public final class UnnestRows {
                 .orElse(null);
     }
 
-    /** The type of the column, or null where the rows have none of that name. */
     public static TypeDescriptor type(TypeDescriptor element, String column) {
         if (ORDINAL.equals(column)) {
             return TypeDescriptor.INTEGER;

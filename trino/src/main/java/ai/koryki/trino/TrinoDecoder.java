@@ -24,19 +24,7 @@ import ai.koryki.jdbc.Interval;
 import ai.koryki.jdbc.IntervalStrings;
 import java.time.ZoneId;
 
-/**
- * Turns Trino's textual intervals into a koryki {@link Interval}.
- *
- * <p>The Trino JDBC driver hands an {@code INTERVAL YEAR TO MONTH} back as {@code "3-6"} and an
- * {@code INTERVAL DAY TO SECOND} as {@code "0 01:02:03.000"} — the SQL-standard spellings, and the
- * same ones Oracle produces. Without a decoder those strings travelled all the way into the result,
- * so a query answering {@code 1h2min3s} on seven dialects answered {@code 0 01:02:03.000} here. The
- * value was never wrong, only its spelling, which is why the two fixtures carried an {@code
- * ignore=trino} marker claiming the results differ.
- *
- * <p>Everything else is the core decoder's business; this only converts what the driver leaves as
- * vendor text.
- */
+/** Turns Trino's textual intervals into a koryki {@link Interval}. */
 public class TrinoDecoder extends CoreDecoder {
 
     public TrinoDecoder(ZoneId zone) {

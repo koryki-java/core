@@ -32,10 +32,6 @@ import java.sql.SQLException;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * Measures on oracle: the rewritten queries of the schema {@code measures} (what {@code
- * AggRewriter} returns for the agg() queries of the northwind project), their rows, and their SQL.
- */
 @OracleUnavailable
 public class MeasuresDBEngineTest extends BaseEngineTest<Headers> {
 

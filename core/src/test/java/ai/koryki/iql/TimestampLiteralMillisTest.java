@@ -59,7 +59,6 @@ class TimestampLiteralMillisTest {
                 SqlDialect.plainTimestamp(LocalDateTime.parse("1996-12-31T17:00:00.007")));
     }
 
-    /** Every dialect that renders its own timestamp literal now carries the fraction through. */
     @Test
     void everyDialectKeepsTheFraction() {
         assertEquals(

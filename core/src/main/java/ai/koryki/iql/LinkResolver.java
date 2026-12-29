@@ -26,6 +26,7 @@ import ai.koryki.catalog.MemberNames;
 import ai.koryki.catalog.RelationCondition;
 import ai.koryki.catalog.SchemaCopy;
 import ai.koryki.catalog.Schemas;
+import ai.koryki.catalog.TableKeys;
 import ai.koryki.catalog.TableNames;
 import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.domain.Attribute;
@@ -63,15 +64,10 @@ public class LinkResolver {
 
     private volatile ai.koryki.kql.QueryRewriter queryRewriter = ai.koryki.kql.QueryRewriter.NONE;
 
-    /**
-     * The rewriter every query of this catalog goes through before it is transpiled; see {@link
-     * ai.koryki.kql.QueryRewriter}. By default it rewrites nothing.
-     */
     public ai.koryki.kql.QueryRewriter queryRewriter() {
         return queryRewriter;
     }
 
-    /** Attaches the rewriter; returns this resolver. */
     public LinkResolver queryRewriter(ai.koryki.kql.QueryRewriter rewriter) {
         this.queryRewriter = rewriter == null ? ai.koryki.kql.QueryRewriter.NONE : rewriter;
         return this;
@@ -109,13 +105,13 @@ public class LinkResolver {
 
         TypeDescriptorParser parser = new TypeDescriptorParser() {};
         ConceptResolver concepts = new ConceptResolver(db);
-        // what the model says about the parts of the nested columns has to fit the schema
         new MemberNames(db, model).check();
         // the default links have to be allowed, and the relations of the schema have to hold --
         // whichever way the schema came here, not only through the loader
         this.defaults = new LinkDefaults(db, model);
         defaults.check();
         TableNames.check(db);
+        TableKeys.check(db);
         CatalogLoader.checkRelations(db);
 
         db.getTables()
@@ -124,8 +120,6 @@ public class LinkResolver {
                             t.getColumns()
                                     .forEach(
                                             c -> {
-                                                // a column is typed from its concept, its own or
-                                                // the one it refers to
                                                 TypeDescriptor d = concepts.descriptor(c, parser);
                                                 columnToTypedescriptor.put(c, d);
                                             });
@@ -200,7 +194,7 @@ public class LinkResolver {
     }
 
     private static String getLink(Link l) {
-        return /*l.getAliasOf() != null ? l.getAliasOf() :*/ l.getName();
+        return l.getName();
     }
 
     private static boolean isInverse(Link link) {
@@ -288,15 +282,7 @@ public class LinkResolver {
         return findRelation(range, startTable, endTable, relation).map(x -> toLink(x.getName()));
     }
 
-    /**
-     * The relation joining two tables, oriented the way it was asked for.
-     *
-     * <p>The search runs in both directions, but what comes back always describes {@code
-     * startTable} with its {@code startColumns} — callers can attach them to the alias they named
-     * first without checking which way the relation is declared. See {@link #oriented}. The one
-     * case table names cannot decide is a self-join, where direction comes from the link's declared
-     * nature instead.
-     */
+    /** The relation joining two tables, oriented the way it was asked for. */
     public Optional<Relation> findRelation(
             Range range, String startTable, String endTable, String link) {
 
@@ -360,7 +346,6 @@ public class LinkResolver {
                                 true);
                 if (d != null) {
 
-                    // toLink(d);
                     return Optional.of(oriented(d, start));
                 }
             }
@@ -369,28 +354,7 @@ public class LinkResolver {
         return Optional.empty();
     }
 
-    /**
-     * The relation turned round to face the way it was asked for.
-     *
-     * <p>The two branches above search with the tables swapped, so they can match a relation whose
-     * declared start is the caller's end. What comes back out of the schema still describes itself
-     * in its own direction, and every caller pairs {@code getStartColumns()} with the side it asked
-     * about first — so a reverse match handed back untouched attaches the wrong table's columns to
-     * the wrong alias.
-     *
-     * <p>Invisible almost everywhere, because a foreign key usually carries the name of the column
-     * it points at: 26 of Northwind's 34 relations have identical column lists on both sides, and
-     * for those a swap and no swap render the same SQL. {@code fk_orders_shippers} does not —
-     * {@code orders.ship_via} points at {@code shippers.shipper_id} — and asking for {@code
-     * shippers → orders} produced {@code <shippers>.ship_via}, which is not a column of that table.
-     *
-     * <p>Turning it here rather than at each caller is what makes the result independent of how it
-     * was found: ask for {@code (A, B)} and the start columns belong to {@code A}, whatever
-     * direction the search took to get there. That is what the callers already assume, and what
-     * {@link #linksBetween} promises on their behalf.
-     *
-     * @param start the entity the caller asked about first, already lowercased
-     */
+    /** The relation turned round to face the way it was asked for. */
     private Relation oriented(Relation relation, String start) {
 
         TableIdentifier startTable =
@@ -463,19 +427,6 @@ public class LinkResolver {
 
     /**
      * Builds the relation an explicitly written join denotes, instead of looking one up by name.
-     *
-     * <p>{@code VIA name} and {@code [a=x]} answer the same question — which columns are compared —
-     * and the catalog answers it with a {@link Relation} carrying two ordered column lists. Writing
-     * the columns out fills that same shape directly, so everything downstream, above all the ON
-     * rendering, cannot tell the two apart. Nothing is looked up here: what the author wrote is the
-     * criterion, and searching for one would only find a different answer.
-     *
-     * <p>Names are translated from the model to the dialect, exactly as a catalog relation already
-     * carries them — the author writes the model's (possibly localized) attribute names, while the
-     * ON clause needs the physical columns.
-     *
-     * @throws RangeException when a column does not exist on the entity of its own side, which is
-     *     also how {@code [a=x]} written the wrong way round surfaces
      */
     public Relation relationFor(
             Range range, String startEntity, String endEntity, JoinColumns columns) {
@@ -499,15 +450,6 @@ public class LinkResolver {
         return r;
     }
 
-    /**
-     * Model attribute names translated to their dialect columns.
-     *
-     * <p>An unknown name is passed through rather than raising: {@code SchemaValidator} reports it
-     * as a positioned {@code schema.unknown-column} violation, together with every other one in the
-     * query, and a query carrying such a violation never reaches a database. Raising here happened
-     * during rule application, before the violations were collected, so the first bad column ended
-     * the run and hid the rest.
-     */
     private List<String> dialectColumns(Range range, String entity, List<String> attributes) {
         return attributes.stream().map(a -> getDialectColumn(entity, a).orElse(a)).toList();
     }
@@ -532,25 +474,14 @@ public class LinkResolver {
         return linkMap;
     }
 
-    /**
-     * Which table an entity is over: the one name for it in the catalog, qualifier and name. What
-     * relations and measures refer to; the database sees {@link #getPhysicalTable}.
-     */
     public Optional<TableIdentifier> getTableIdentifier(String entity) {
         return model.getEntity(entity).map(Tables::identifier);
     }
 
-    /** The name the database knows an entity's table by: the table's own name, unqualified. */
     public Optional<String> getPhysicalTable(String entity) {
         return getTableIdentifier(entity).map(TableIdentifier::name);
     }
 
-    /**
-     * The names in front of an entity's table, outermost first: the table's own qualifier, else the
-     * schema's prefix, else none.
-     *
-     * @see TableNames#qualifier
-     */
     public List<String> getQualifier(String entity) {
         return getTableIdentifier(entity)
                 .flatMap(id -> Tables.find(db, id))
@@ -558,15 +489,7 @@ public class LinkResolver {
                 .orElseGet(() -> getSchemaPrefix().map(List::of).orElse(List.of()));
     }
 
-    /**
-     * The schema every base table is written under, if the catalog names one.
-     *
-     * <p>Here rather than read off {@link #getSchema} by each renderer: the resolver is the one
-     * object every select renderer already holds -- including the nested ones a sub-select creates
-     * -- so the answer reaches all of them without a constructor changing.
-     *
-     * @see Schema#getSchemaPrefix
-     */
+    /** The schema every base table is written under, if the catalog names one. */
     public Optional<String> getSchemaPrefix() {
         String prefix = db.getSchemaPrefix();
         return prefix == null || prefix.isBlank() ? Optional.empty() : Optional.of(prefix);
@@ -585,16 +508,6 @@ public class LinkResolver {
     /**
      * The model's name for a physical column of an entity — the inverse of {@link
      * #getDialectColumn(String, String)}.
-     *
-     * <p>Needed wherever a rewrite rule reads a name from the <em>schema</em> and puts it into the
-     * <em>query</em>: a primary key read off {@code Table}, a foreign key read off {@code
-     * Relation}. The two vocabularies coincide only while an attribute declares no {@code column}
-     * override, which is why this went unnoticed — under the German northwind model every attribute
-     * declares one, and a rule that wrote {@code order_id} where the model says {@code bestell_id}
-     * produced a field the query language does not have.
-     *
-     * <p>Empty when the entity or the column is unknown here; callers keep the column name, which
-     * is the best name available and what they used throughout before.
      */
     public Optional<String> getModelAttribute(String entity, String column) {
         return model.getEntity(entity)
@@ -606,10 +519,6 @@ public class LinkResolver {
                 .map(Attribute::getName);
     }
 
-    /**
-     * As {@link #dictionary(Model, Model)}, and the translator also writes the names of struct
-     * fields in selectors in the language of {@code to}; the concepts are those of {@code schema}.
-     */
     public static DictionaryTranslator dictionary(Model from, Model to, Schema schema) {
         DictionaryTranslator plain = dictionary(from, to);
         return new DictionaryTranslator(
@@ -707,16 +616,6 @@ public class LinkResolver {
         return attribute.getColumn() != null ? attribute.getColumn() : attribute.getName();
     }
 
-    /**
-     * Returns all link names that are reachable from {@code entity} as the source side.
-     *
-     * <p>A link is included when at least one of its canonical FK relations has the entity's
-     * dialect table as {@code startTable} (forward link) or {@code endTable} (inverse link).
-     * Symmetric relations count in both directions.
-     *
-     * @param entity model-level entity name (as used in KQL FIND clauses)
-     * @return sorted list of link names valid for the given entity
-     */
     public List<String> linksFrom(String entity) {
         TableIdentifier dialectTable =
                 getTableIdentifier(entity)
@@ -728,13 +627,6 @@ public class LinkResolver {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Returns all link names that can reach {@code entity} as the target side - the mirror of
-     * {@link #linksFrom(String)}.
-     *
-     * @param entity model-level entity name (as used in KQL FIND clauses)
-     * @return sorted list of link names valid toward the given entity
-     */
     public List<String> linksTo(String entity) {
         TableIdentifier dialectTable =
                 getTableIdentifier(entity)
@@ -746,23 +638,7 @@ public class LinkResolver {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Returns all link names that connect {@code startEntity} to {@code endEntity}.
-     *
-     * <p>Each candidate link is tested with the same {@link #findRelation} resolution the query
-     * engine uses at execution time, so a link is listed here exactly when a {@code startEntity VIA
-     * link endEntity} clause would resolve - suggestions can never drift from executor behavior.
-     * Links whose resolution is ambiguous (more than one matching foreign key) are excluded,
-     * matching the executor's rejection.
-     *
-     * <p>An inverse link reads its relations the other way round, so it is listed for the pair in
-     * the direction it is written in: {@code countries VIA country_of customers}, not {@code
-     * customers VIA country_of countries}.
-     *
-     * @param startEntity model-level entity name of the source side
-     * @param endEntity model-level entity name of the target side
-     * @return sorted list of link names valid between the two entities
-     */
+    /** Returns all link names that connect {@code startEntity} to {@code endEntity}. */
     public List<String> linksBetween(String startEntity, String endEntity) {
         getTableIdentifier(startEntity)
                 .orElseThrow(() -> new KorykiaiException("unknown entity: " + startEntity));
@@ -791,16 +667,6 @@ public class LinkResolver {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Returns the names of all entities reachable from {@code entity} via any link - the candidate
-     * targets for a join. An entity is included when at least one link's canonical FK relation
-     * leads from {@code entity}'s dialect table to that entity's table (inverse links read their
-     * relations in the opposite direction, symmetric relations count both ways). Self-links include
-     * the entity itself.
-     *
-     * @param entity model-level entity name (as used in KQL FIND clauses)
-     * @return sorted distinct list of reachable entity names
-     */
     public List<String> linkedEntities(String entity) {
         TableIdentifier dialectTable =
                 getTableIdentifier(entity)
@@ -812,15 +678,6 @@ public class LinkResolver {
         return new ArrayList<>(result);
     }
 
-    /**
-     * Returns the names of all entities reachable via the given link criterion, optionally
-     * restricted to journeys starting at {@code fromEntity} - the candidate sources after {@code
-     * from? VIA criterion} in a KQL link clause.
-     *
-     * @param linkName model-level (localized) link criterion name
-     * @param fromEntity optional entity name of the from side; {@code null} for any
-     * @return sorted distinct list of reachable entity names
-     */
     public List<String> linkTargets(String linkName, String fromEntity) {
         Link link = linkMap.get(linkName);
         if (link == null) {
@@ -839,11 +696,6 @@ public class LinkResolver {
         return new ArrayList<>(result);
     }
 
-    /**
-     * Adds the entity names reachable over {@code link} to {@code result}. With a non-null {@code
-     * fromTable}, only relations whose from side (inverse-aware) matches it contribute; with {@code
-     * null}, every relation of the link does.
-     */
     private void collectLinkTargets(Link link, TableIdentifier fromTable, Set<String> result) {
         String canonical = getLink(link);
         Link canonicalLink = linkMap.get(canonical);

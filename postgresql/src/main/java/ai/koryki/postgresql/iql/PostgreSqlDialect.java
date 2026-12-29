@@ -38,7 +38,6 @@ public class PostgreSqlDialect implements SqlDialect {
 
     private PostgreSqlDialect() {}
 
-    /** {@code timezone(zone, timestamptz)} renders an instant as a naive wall-clock in the zone. */
     @Override
     public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
         return "timezone('" + zone.getId() + "', " + instantSql + ")";
@@ -84,7 +83,6 @@ public class PostgreSqlDialect implements SqlDialect {
             throw new KorykiaiException(
                     "PostgreSQL cannot return a list of lists from list_transform: its arrays do not nest");
         }
-        // the list is named for the NULL check, the elements and the subscripts: once, then
         return NestedSql.bindOnce(
                 list,
                 ONCE,
@@ -118,10 +116,8 @@ public class PostgreSqlDialect implements SqlDialect {
                                 }));
     }
 
-    /** One row holding a value, to name it more than once: see {@link NestedSql#bindOnce}. */
     private static final String ONCE = "FROM (SELECT {0} AS L) {1}";
 
-    /** A position from the end is the length minus what is left: the array is named twice. */
     private static boolean fromEnd(Selector step) {
         return (step.getIndex() != null && step.getIndex() < 0)
                 || (step.getFrom() != null && step.getFrom() < 0)
@@ -178,7 +174,6 @@ public class PostgreSqlDialect implements SqlDialect {
         return select(base, baseType, steps, false);
     }
 
-    /** {@code ->>} at the last step of a JSON path: the scalar there, a string without quotes. */
     @Override
     public String selectionScalar(
             String base, TypeDescriptor baseType, java.util.List<Selector> steps) {
@@ -315,9 +310,6 @@ public class PostgreSqlDialect implements SqlDialect {
         return alias + "." + NestedSql.identifier(column, PLAIN_NAME);
     }
 
-    /**
-     * The declared name of the field, from the type: quoted unless it is a plain lower-case name.
-     */
     private static String fieldName(TypeDescriptor type, Selector step) {
         return NestedSql.identifier(NestedSql.fieldName(type, step), PLAIN_NAME);
     }
@@ -385,7 +377,6 @@ public class PostgreSqlDialect implements SqlDialect {
     private static FunctionRenderer buildFunctionRenderer() {
         FunctionRegistry registry = StandardFunctions.registry();
 
-        // date-part extraction
         StandardFunctions.registerExtractParts(registry);
 
         // lists with lambdas: no lambda expressions here, so a subquery over the list; list_reduce
@@ -478,13 +469,11 @@ public class PostgreSqlDialect implements SqlDialect {
                     });
         }
 
-        // PostgreSQL-specific string functions (the portable ones moved to the canonical catalog)
         registry.windowUnsupported(
                 "count_distinct"); // COUNT(DISTINCT ...) cannot be a window function here
         registry.register(new FunctionDefinition("format", ReturnTypes.TEXT));
         registry.register(new FunctionDefinition("sha256", ReturnTypes.TEXT));
 
-        // bitwise aggregates
         for (String name : java.util.List.of("bit_and", "bit_or", "bit_xor")) {
             registry.register(
                     new FunctionDefinition(name, ReturnTypes.INTEGER, FunctionKind.AGGREGATE));
@@ -559,7 +548,7 @@ public class PostgreSqlDialect implements SqlDialect {
         registry.override("day_add", "({0} + {1} * INTERVAL '1 day')");
         registry.override("month_add", "({0} + {1} * INTERVAL '1 month')");
         registry.override("year_add", "({0} + {1} * INTERVAL '1 year')");
-        registry.override("to_double", "CAST({0} AS DOUBLE PRECISION)"); // Postgres has no DOUBLE
+        registry.override("to_double", "CAST({0} AS DOUBLE PRECISION)");
         registry.override("to_hex", "upper(to_hex({0}))"); // Postgres to_hex is lower-case
         // Postgres has three distinct clocks: statement_timestamp() (per statement) → now,
         // clock_timestamp() (real wall-clock, advances mid-statement) → clock_now, and
@@ -573,7 +562,6 @@ public class PostgreSqlDialect implements SqlDialect {
         // is.
         registry.override("contains", "(POSITION({1} IN {0}) > 0)");
         registry.override("ends_with", "(RIGHT({0}, LENGTH({1})) = {1})");
-        // No approximate aggregates in core PostgreSQL; the sketches (hll, tdigest) are extensions.
         registry.unsupported("approx_count_distinct");
         registry.unsupported("approx_percentile");
 
@@ -617,14 +605,9 @@ public class PostgreSqlDialect implements SqlDialect {
 
     @Override
     public String durationLiteral(ai.koryki.iql.query.Duration duration) {
-        return SqlDialect.combinedInterval(
-                duration, " "); // Postgres parses the space-separated verbose form
+        return SqlDialect.combinedInterval(duration, " ");
     }
 
-    /**
-     * Postgres has no {@code make_timestamp}; build a naive TIMESTAMP from the epoch base +
-     * seconds.
-     */
     @Override
     public String epochToTimestamp(String expr, java.time.temporal.ChronoUnit unit) {
         return "(TIMESTAMP '1970-01-01 00:00:00' + "

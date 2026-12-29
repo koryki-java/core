@@ -44,14 +44,12 @@ public class ReturnTypes {
     public static final ReturnTypeInference ARG2 = b -> b.getOperandType(2);
     public static final ReturnTypeInference INTERVAL = b -> TypeDescriptor.INTERVAL;
 
-    /** {@code list_transform}: a list of whatever the lambda returns. */
     public static final ReturnTypeInference LIST_OF_LAMBDA =
             b -> {
                 TypeDescriptor element = b.getLambdaType(1);
                 return element == null ? null : TypeDescriptor.array(element);
             };
 
-    /** {@code list_filter}: a list of the elements of the argument, whatever its fixed size. */
     public static final ReturnTypeInference LIST_OF_ELEMENT =
             b -> {
                 TypeDescriptor list = b.getOperandType(0);
@@ -60,7 +58,6 @@ public class ReturnTypes {
                         : TypeDescriptor.array(list.element());
             };
 
-    /** The type of an element of the list argument: {@code list_sum}, {@code list_max}. */
     public static final ReturnTypeInference ELEMENT_OF_LIST =
             b -> {
                 TypeDescriptor list = b.getOperandType(0);
@@ -69,7 +66,6 @@ public class ReturnTypes {
                         : list.element();
             };
 
-    /** {@code list_reduce}: what the lambda returns. */
     public static final ReturnTypeInference LAMBDA = b -> b.getLambdaType(1);
 
     /**
@@ -114,10 +110,6 @@ public class ReturnTypes {
                     new IntervalTypeEncoding(ChronoUnit.DAYS),
                     CoreTypeFamily.INTERVAL);
 
-    /**
-     * Conditional result: reconcile every operand to one common type (coalesce). See {@link
-     * ConditionalReconciler}.
-     */
     public static final ReturnTypeInference RECONCILE =
             binding -> {
                 List<TypeDescriptor> types = new ArrayList<>();
@@ -127,14 +119,12 @@ public class ReturnTypes {
                 return ConditionalReconciler.reconcile(types).target();
             };
 
-    /** A list of the type of the first argument: {@code list_agg}. */
     public static final ReturnTypeInference LIST_OF_ARG0 =
             binding -> {
                 TypeDescriptor value = binding.getOperandType(0);
                 return value == null ? null : TypeDescriptor.array(value);
             };
 
-    /** A list of the common type of all the arguments: {@code list(a, b, ...)}. */
     public static final ReturnTypeInference LIST_OF_COMMON =
             binding -> {
                 List<TypeDescriptor> types = new ArrayList<>();
@@ -166,8 +156,7 @@ public class ReturnTypes {
         return 0;
     }
 
-    // --- DECIMAL precision/scale propagation (T-SQL-style formulas; clamped per dialect in
-    // renderType) ---
+    // --- DECIMAL precision/scale propagation (T-SQL-style formulas) ---
     // Each folds left across operands and falls back to LEAST_RESTRICTIVE unless every operand is a
     // DECIMAL
     // carrying precision and scale, so integer/float arithmetic is unaffected.
@@ -207,10 +196,7 @@ public class ReturnTypes {
                         return new int[] {precision, scale};
                     });
 
-    /**
-     * DECIMAL division (approximate; guarantees >= 6 fractional digits). Clamped per dialect in
-     * renderType.
-     */
+    /** DECIMAL division (approximate; guarantees >= 6 fractional digits). */
     public static final ReturnTypeInference DECIMAL_DIVIDE =
             decimalFold(
                     (a, b) -> {
@@ -219,9 +205,6 @@ public class ReturnTypes {
                         return new int[] {precision, scale};
                     });
 
-    /**
-     * to_decimal(value, precision, scale): read the literal precision/scale args -> DECIMAL(p,s).
-     */
     public static final ReturnTypeInference DECIMAL_CAST =
             binding -> {
                 var args = binding.getFunction().getArguments();
@@ -238,7 +221,6 @@ public class ReturnTypes {
                 return TypeDescriptor.DECIMAL;
             };
 
-    /** Folds a 2-operand DECIMAL (precision,scale) combiner left across all operands. */
     private static ReturnTypeInference decimalFold(BinaryOperator<int[]> combine) {
         return binding -> {
             TypeDescriptor acc = binding.getOperandType(0);
@@ -344,18 +326,7 @@ public class ReturnTypes {
                                         || c.unit() == Duration.Unit.MILLISECOND);
     }
 
-    /**
-     * The duration an expression denotes, seeing through a scaling factor.
-     *
-     * <p>{@code 2 * 1d} is the same span as {@code 2d}, but only the second is a duration literal
-     * in the tree — the scaling is folded when the expression is rendered, not before. Without
-     * this, {@code date + 2d} typed as DATE while {@code date + 2 * 1d} typed as TIMESTAMP, and
-     * because the declared family decides whether a read is truncated to a calendar day, the same
-     * span gave {@code 2024-04-14} on one dialect and {@code 2024-04-14 00:00:00} on the others.
-     *
-     * <p>The factor need not be constant: scaling changes how much of a unit is added, never
-     * <em>which</em> units appear, and only that governs the question here.
-     */
+    /** The duration an expression denotes, seeing through a scaling factor. */
     private static Duration literalDuration(Expression operand) {
         if (operand.getDuration() != null) {
             return operand.getDuration();

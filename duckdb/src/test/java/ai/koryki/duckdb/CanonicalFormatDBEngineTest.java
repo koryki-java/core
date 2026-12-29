@@ -41,8 +41,6 @@ public class CanonicalFormatDBEngineTest extends BaseEngineTest<Headers> {
         return "format";
     }
 
-    // A purely module-local suite: this schema does not exist in the shared corpus, so the roots
-    // point into the module.
     @Override
     protected Path queriesRoot() {
         return Path.of("src/test/resources/ai/koryki/duckdb/queries/format");

@@ -31,21 +31,11 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Every complete query written into a hand-authored category intro must actually transpile.
- *
- * <p>The per-function "Sample query" blocks are real fixtures and are transpiled by {@link
- * FunctionDocsTest}, but the intro fragments under {@code resources/ai/koryki/tools/docs/intro/}
- * are free prose — nothing used to check that the KQL in them parses, and an example using an
- * operator the grammar does not have shipped that way. A block is picked up when its first line
- * starts with {@code FIND}, i.e. it is a whole query rather than a deliberately abstract fragment
- * such as {@code FILTER a OR b AND c}.
- */
+/** Every complete query written into a hand-authored category intro must actually transpile. */
 class IntroExamplesTest {
 
     private static final Path INTROS = Path.of("src/main/resources/ai/koryki/tools/docs/intro");
 
-    /** One extractable example: where it came from (for the test name) and its KQL. */
     record Example(String where, String kql) {
         @Override
         public String toString() {
@@ -56,7 +46,7 @@ class IntroExamplesTest {
     static Stream<Example> examples() throws IOException {
         List<Example> examples = new ArrayList<>();
         if (!Files.isDirectory(INTROS)) {
-            return Stream.of(); // run outside the module: nothing to check
+            return Stream.of();
         }
         try (Stream<Path> files = Files.list(INTROS)) {
             for (Path p :
@@ -68,11 +58,6 @@ class IntroExamplesTest {
         return examples.stream();
     }
 
-    /**
-     * The whole-query blocks of one fragment. Both markdown block styles are read: an indented
-     * block (four spaces) and a fenced one. Indentation is stripped so the KQL is handed to the
-     * transpiler exactly as a reader would copy it.
-     */
     private static List<Example> queries(String file, String markdown) {
         List<Example> found = new ArrayList<>();
         List<String> block = new ArrayList<>();

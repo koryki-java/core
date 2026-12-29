@@ -40,10 +40,6 @@ public class DictionaryTranslator implements Translator {
         this(ld, sd, null, null, null);
     }
 
-    /**
-     * A translator that also translates the names of struct fields in selectors: what {@code from}
-     * and {@code to} say of the parts of a column, found in the concepts of {@code schema}.
-     */
     public DictionaryTranslator(
             Map<String, String> ld,
             Map<String, TableDictionary> sd,
@@ -102,7 +98,6 @@ public class DictionaryTranslator implements Translator {
         return out;
     }
 
-    /** The step with another name: an identifier where one fits, a quoted name where not. */
     private static Selector named(Selector step, String name) {
         Selector s = new Selector();
         if (step.getId() != null && name.matches("[a-z_][a-z0-9_]*")) {

@@ -99,7 +99,6 @@ public class PushLogicalExpressionRule {
             if (exp.getType().isValue()) {
                 String a = homogenAlias(exp);
                 if (a != null) {
-                    // push exp at all
 
                     Source table = Visitor.findSourceInSelect(select, a);
                     // alias not in this scope (e.g. outer alias): keep the expression where it is
@@ -111,16 +110,12 @@ public class PushLogicalExpressionRule {
                     }
                 }
             } else if (exp.getType().isNot()) {
-                // do not push expression
             } else if (exp.getType().equals(NodeType.OR)) {
-                // do not push expression
             } else {
-                // we have AND-Filter
                 List<LogicalExpression> children = new ArrayList<>(exp.getChildren());
                 for (LogicalExpression c : children) {
                     String a = homogenAlias(c);
                     if (a != null) {
-                        // push children
                         Source table = Visitor.findSourceInSelect(select, a);
                         // alias not in this scope (e.g. outer alias): conjunct stays in the
                         // residual filter
@@ -130,7 +125,6 @@ public class PushLogicalExpressionRule {
                         tableExpressionConsumer.accept(
                                 table,
                                 LogicalExpression.and(c, tableExpressionFunctoin.apply(table)));
-                        // remove from exp
                         exp.getChildren().remove(c);
                     }
                 }
@@ -149,7 +143,6 @@ public class PushLogicalExpressionRule {
             if (exp.getType().isValue()) {
                 String a = homogenAlias(exp);
                 if (a != null) {
-                    // push exp at all
 
                     Source table = Visitor.findSourceInExists(select, a);
                     // alias belongs to the enclosing select (correlated filter): keep it in the
@@ -162,16 +155,12 @@ public class PushLogicalExpressionRule {
                     }
                 }
             } else if (exp.getType().isNot()) {
-                // do not push expression
             } else if (exp.getType().equals(NodeType.OR)) {
-                // do not push expression
             } else {
-                // we have AND-Filter
                 List<LogicalExpression> children = new ArrayList<>(exp.getChildren());
                 for (LogicalExpression c : children) {
                     String a = homogenAlias(c);
                     if (a != null) {
-                        // push children
                         Source table = Visitor.findSourceInExists(select, a);
                         // alias belongs to the enclosing select (correlated conjunct): stays in the
                         // residual filter
@@ -181,7 +170,6 @@ public class PushLogicalExpressionRule {
                         tableExpressionConsumer.accept(
                                 table,
                                 LogicalExpression.and(c, tableExpressionFunctoin.apply(table)));
-                        // remove from exp
                         exp.getChildren().remove(c);
                     }
                 }

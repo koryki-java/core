@@ -29,10 +29,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * The parts of the JSON columns of the PostgreSQL bed, where maps and lists are JSON: how a chain
- * enters a container that is stored as JSON.
- */
 class ConceptNodesTest {
 
     private static final Schema SCHEMA = CatalogLoader.db(ComplexCatalogTest.DB);
@@ -98,7 +94,6 @@ class ConceptNodesTest {
 
     @Test
     void thePartsOfAJsonListAreFoundBelowIt() {
-        // deep is a list of maps whose values are structs: a, b
         assertTrue(node("deep", at(1), id("k"), id("a")).isPresent());
         assertTrue(node("deep", at(1), id("k"), id("a"), at(1)).isPresent());
         assertTrue(node("deep", at(1), id("k"), id("nothing")).isEmpty());

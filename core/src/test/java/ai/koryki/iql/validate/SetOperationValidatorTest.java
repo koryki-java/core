@@ -31,10 +31,6 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The branches of a set operation return the same number of columns, or the query is refused with
- * the branch that does not fit named, instead of the database's error about generated SQL.
- */
 class SetOperationValidatorTest {
 
     private static LinkResolver resolver;
@@ -107,7 +103,6 @@ class SetOperationValidatorTest {
                         .contains("MINUS needs"));
     }
 
-    /** Three branches: the one that differs is the one named, whichever its place. */
     @Test
     void theBranchThatDiffersIsTheOneNamed() {
         ValidateException e =

@@ -29,13 +29,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Window-only functions — the ones that answer "where does this row sit among those rows".
- *
- * <p>The grammar already allowed {@code OVER (…)} on any call and the renderer already emitted it;
- * what was missing was the functions themselves and a kind that says they cannot be used without
- * it.
- */
+/** Window-only functions — the ones that answer "where does this row sit among those rows". */
 public class WindowFunctionTest {
 
     private static LinkResolver resolver;
@@ -58,7 +52,6 @@ public class WindowFunctionTest {
         assertTrue(sql.contains("percent_rank() OVER ( ORDER BY o.freight)"), sql);
     }
 
-    /** Like `rank`, a `percent_rank` with nothing to rank by is arbitrary. */
     @Test
     void percentRankWithoutOrderIsAnError() {
         assertTrue(
@@ -86,7 +79,6 @@ public class WindowFunctionTest {
         assertTrue(sql.contains("ORDER BY o.freight"), sql);
     }
 
-    /** Without OVER the question is incomplete, and the message should say so in those terms. */
     @Test
     void windowFunctionWithoutOverIsAnError() {
         List<Violation> v = violations("FIND orders o FETCH o.order_id, rank() r");
@@ -109,10 +101,6 @@ public class WindowFunctionTest {
                 "numbering an unordered partition is legitimate");
     }
 
-    /**
-     * A window function computes per row and must not collapse them, so it must never pull GROUP BY
-     * inference in the way an aggregate does.
-     */
     @Test
     void windowFunctionDoesNotTriggerGroupBy() {
         assertFalse(

@@ -34,11 +34,6 @@ import java.time.ZoneId;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * A list made into rows, {@code t unnest(t.items) i}, on Oracle: the queries, the rows, the SQL and
- * what the engine cannot do are the shared fixtures of the schema {@code unnest} in the northwind
- * project, over the complex bed.
- */
 @OracleUnavailable
 public class UnnestDBEngineTest extends BaseEngineTest<Headers> {
 

@@ -23,7 +23,6 @@ import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
 
-/** The version of the snowflake database this suite ran against, for the record of a release. */
 @SnowflakeUnavailable
 public class SnowflakeVersionTest extends DatabaseVersionRecorder {
 

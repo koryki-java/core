@@ -82,7 +82,6 @@ public class GroupRule {
                                 Group g = new Group();
                                 g.setIdx(o.getIdx());
                                 g.setExpression(o.getExpression());
-                                // The GROUP BY entry arises from exactly this FETCH expression.
                                 Rules.inherit(iqlToContext, o.getExpression(), g);
                                 select.getGroup().add(g);
                             }
@@ -120,7 +119,6 @@ public class GroupRule {
         }
     }
 
-    /** The aliases this select binds: its start source and every source joined to it. */
     private static Set<String> aliasesOf(Select select) {
         Set<String> aliases = new HashSet<>();
         addAlias(aliases, select.getStart());
@@ -141,17 +139,6 @@ public class GroupRule {
 
     /**
      * Whether {@code expression} reads a column of the select's own rows, and so is a grouping key.
-     *
-     * <p>One that reads none - a constant ({@code 0}, {@code 'x'}), an expression of constants, an
-     * uncorrelated scalar subquery - has one value for the whole result and groups nothing. Put
-     * into GROUP BY it does harm: an integer literal there is a column position to DuckDB and
-     * PostgreSQL ({@code GROUP BY 0} fails, {@code GROUP BY 2} silently groups by the second
-     * column), and any non-empty GROUP BY turns "an aggregate over no rows is one row" into no row
-     * at all.
-     *
-     * <p>Conservative: a field without an alias, or with one this select binds and no subquery
-     * inside the expression re-binds, counts as reading the row. A correlated subquery therefore
-     * still groups.
      */
     static boolean readsRow(Expression expression, Set<String> aliases) {
         Set<String> inner = new HashSet<>();

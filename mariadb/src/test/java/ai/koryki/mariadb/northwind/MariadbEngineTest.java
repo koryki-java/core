@@ -22,14 +22,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import ai.koryki.databases.cases.BaseEngineTest;
 import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
-import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
 import ai.koryki.kql.Headers;
 import ai.koryki.mariadb.MariadbUnavailable;
 import ai.koryki.mariadb.iql.SqlQueryRenderer;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
@@ -59,13 +57,6 @@ public class MariadbEngineTest extends BaseEngineTest<Headers> {
                         .build();
     }
 
-    @Test
-    public void testSingleFile() throws IOException {
-        Path kql = queriesRoot().resolve("find/find_fetch_filter_aggregate_rollup.kql");
-        TestUtil.test(kql, suffix(), engine, queriesRoot(), expectedCsv(), expectedSql());
-    }
-
-    /** Customers live in 21 countries, two of which have employees too: UK and USA. */
     @Test
     public void minusLeavesWhatOnlyTheFirstQueryReturns() {
         List<String> countries =

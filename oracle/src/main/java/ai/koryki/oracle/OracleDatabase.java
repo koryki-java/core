@@ -21,11 +21,6 @@ import ai.koryki.jdbc.ResultProcessor;
 import java.sql.Connection;
 import java.time.ZoneId;
 
-/**
- * Vendor base for every Oracle connection: pins session state at construction (see
- * docs/TEMPORAL.md, "Time zones") so that zone-aware reads and {@code now()} never depend on who
- * runs the query.
- */
 public class OracleDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P> {
 
     public OracleDatabase(String name, Connection conn) {
@@ -34,7 +29,7 @@ public class OracleDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P
 
     public OracleDatabase(String name, Connection conn, ZoneId modelZone) {
         super(name, conn, modelZone);
-        setDecoder(new OracleDecoder(modelZone)); // native INTERVALYM / INTERVALDS -> Interval
+        setDecoder(new OracleDecoder(modelZone));
     }
 
     /**

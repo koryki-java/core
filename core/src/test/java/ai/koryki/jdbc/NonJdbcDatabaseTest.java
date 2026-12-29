@@ -42,12 +42,6 @@ import org.junit.jupiter.api.Test;
 /**
  * A {@link Database} that is not JDBC: nothing to prepare, no {@code ResultSet} to read, and yet
  * the engine runs KQL on it.
- *
- * <p>The two doubles are the two ways a database can be written. {@link ServiceDatabase} is the new
- * one -- {@code executeInto} and {@code close}, no JDBC type anywhere in it -- and stands for a
- * service that takes a statement and returns rows. {@link StatementOnlyDatabase} is every
- * implementation that existed before {@code executeInto}: only the two methods that take JDBC
- * types. It has to keep working unchanged, which is what its tests hold.
  */
 class NonJdbcDatabaseTest {
 
@@ -56,7 +50,6 @@ class NonJdbcDatabaseTest {
     private static final String DB = "/ai/koryki/databases/northwind";
     private static final String MODEL = DB + "/model";
 
-    /** Implements {@code executeInto} and {@code close}, and nothing that mentions JDBC. */
     private static final class ServiceDatabase<C extends ResultProcessor<?>>
             implements Database<C> {
 
@@ -212,9 +205,6 @@ class NonJdbcDatabaseTest {
         assertTrue(database.statements.isEmpty(), "nothing may have run");
     }
 
-    /**
-     * What an implementation gets for writing neither way: a message that says which ways exist.
-     */
     @Test
     void aDatabaseThatImplementsNeitherWayExplainsWhatItIsMissing() {
         Database<ListResult<Headers>> nothing = () -> {};
@@ -285,9 +275,6 @@ class NonJdbcDatabaseTest {
                 new ServiceDatabase<ListResult<Headers>>(List.of()).allowsConcurrentExecution());
     }
 
-    /**
-     * The reason for the default: one connection, and statements in parallel on it are not safe.
-     */
     @Test
     void aJdbcDatabaseIsSerializedBecauseItWrapsOneConnection() {
         Connection connection =

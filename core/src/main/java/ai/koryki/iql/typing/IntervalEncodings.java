@@ -49,11 +49,6 @@ public final class IntervalEncodings {
 
     private IntervalEncodings() {}
 
-    /**
-     * Renders {@code operand} (a duration literal) in {@code columnType}'s INTERVAL storage
-     * encoding, or empty when it does not apply (not an INTERVAL column, not a duration literal, or
-     * a native interval the caller renders itself).
-     */
     public static Optional<String> durationOperand(TypeDescriptor columnType, Expression operand) {
         if (columnType == null
                 || operand.getDuration() == null
@@ -66,12 +61,11 @@ public final class IntervalEncodings {
             return Optional.of(Long.toString(inUnit(iv, count.getUnit())));
         }
         if (CoreTypeEncoding.INTERVAL_FROM_STRING.equals(enc)) {
-            return Optional.of("'" + iv + "'"); // ISO-8601, e.g. 'PT1H2M3S'
+            return Optional.of("'" + iv + "'");
         }
         return Optional.empty(); // native INTERVAL — caller renders it natively
     }
 
-    /** The koryki duration AST → a materialized {@link Interval} (months, days, nanos). */
     public static Interval toInterval(Duration dur) {
         int months = 0;
         int days = 0;
@@ -79,7 +73,7 @@ public final class IntervalEncodings {
         for (Duration.Component c : dur.getComponents()) {
             switch (c.unit()) {
                 case YEAR -> months += c.value() * 12;
-                case QUARTAL -> months += c.value() * 3;
+                case QUARTER -> months += c.value() * 3;
                 case MONTH -> months += c.value();
                 case WEEK -> days += c.value() * 7;
                 case DAY -> days += c.value();

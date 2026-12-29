@@ -58,15 +58,6 @@ public class KQLQueryMapper {
      */
     private Map<String, Source> visible = Map.of();
 
-    /**
-     * Node → parse context, keyed by <em>identity</em>.
-     *
-     * <p>An {@code IdentityHashMap} rather than a {@code HashMap}: the key is the model node
-     * itself, and two structurally equal nodes are still two different places in the query. It
-     * works today because no bean overrides {@code equals}/{@code hashCode} — this states that
-     * assumption instead of relying on it, so adding one later cannot silently make two nodes share
-     * a position.
-     */
     private final Map<Object, RuleContext> iqlToContext = new java.util.IdentityHashMap<>();
 
     public KQLQueryMapper(
@@ -200,7 +191,6 @@ public class KQLQueryMapper {
         bean.setStart(start);
         HashMap<String, List<Join>> joins = new HashMap<>();
 
-        // store first link
         joins.put(start.getAlias(), bean.getJoin());
 
         List<KQLParser.LinkContext> links = select.link();
@@ -231,12 +221,10 @@ public class KQLQueryMapper {
                     && aliasToTable.get(f) == null) {
                 throw aliasError(link, Message.of("alias.no-source", f));
             }
-            // A CROSS join has no condition: nothing to look up and nothing to infer.
             if (join.getKind() != JoinKind.CROSS
                     && join.getCrit() == null
                     && join.getColumns() == null
                     && link.source().call == null) {
-                // anonymous criteria must be resolved here
                 Source fromTable = blockIdToSourceMap.get(f);
 
                 if (fromTable == null) {
@@ -297,11 +285,6 @@ public class KQLQueryMapper {
     /**
      * Refuses {@code x a, b_last b} where the link that is looked up would change what the block
      * returns.
-     *
-     * <p>A link compares columns, and one the block does not return is added to it. A block that
-     * groups then groups by it too: {@code max(day)} becomes one row for each day. Read as it is
-     * written, the block stands next to the others with its one value, so the result was wrong
-     * without an error. With the alias it starts from, or with VIA, the link is meant.
      */
     private void checkUnwrittenLink(
             KQLParser.LinkContext link, String f, Source from, Source to, String crit) {
@@ -327,10 +310,6 @@ public class KQLQueryMapper {
         }
     }
 
-    /**
-     * The columns a link would add to a block and thereby change its rows, by the names of the
-     * model; null if this is no block, if it returns them, or if its rows stay the same.
-     */
     private String addedColumns(String name, List<String> columns) {
         Set set = blockIdToSet.get(name);
         if (set == null) {
@@ -362,7 +341,6 @@ public class KQLQueryMapper {
                 && column.equals(field.getName());
     }
 
-    /** The name written with an alias, here or in a query around this one. */
     private static String nameOf(RuleContext link, String alias) {
         for (RuleContext c = link.parent; c != null; c = c.parent) {
             for (int i = 0; i < c.getChildCount(); i++) {
@@ -378,7 +356,6 @@ public class KQLQueryMapper {
         return null;
     }
 
-    /** The entity a source stands for: a block for the one it leads with, through other blocks. */
     private String entityOf(Source source) {
         return BlockColumns.entity(source.getName(), blockIdToSourceMap::get, resolver)
                 .orElse(source.getName());
@@ -463,9 +440,6 @@ public class KQLQueryMapper {
             bean.setExists(toExists(aliasToTable, unaryLogicalExpressionContext.exists()));
             return bean;
         } else if (!unaryLogicalExpressionContext.expression().isEmpty()) {
-            // A boolean-valued expression standing alone as a predicate — no operator, no right
-            // operand. FunctionValidator checks it really is BOOLEAN; the renderer routes it
-            // through the dialect's predicate form.
             UnaryLogicalExpression bean =
                     build(unaryLogicalExpressionContext, UnaryLogicalExpression::new);
             bean.setLeft(toExpression(unaryLogicalExpressionContext.expression().getFirst()));
@@ -530,7 +504,6 @@ public class KQLQueryMapper {
         aToT.put(toTable.getAlias(), toTable);
 
         HashMap<String, List<Join>> joins = new HashMap<>();
-        // store first link
         joins.put(e.getStart().getAlias(), e.getJoin());
         String from = e.getStart().getAlias();
         iterateLinks(exists.link(), from, aToT, joins);
@@ -701,7 +674,6 @@ public class KQLQueryMapper {
         }
     }
 
-    /** The parameters of the lambdas around the node being mapped, innermost first. */
     private final java.util.Deque<java.util.Set<String>> lambdaScopes =
             new java.util.ArrayDeque<>();
 
@@ -794,18 +766,7 @@ public class KQLQueryMapper {
         return Time.duration(duration.getText());
     }
 
-    /**
-     * The text of a double-quoted literal, as the value it stands for.
-     *
-     * <p>Unescapes as well as unquotes. {@code STRING : '"' ('\\"' | .)*? '"'} accepts an escaped
-     * quote inside a label, and stopping at the outer pair keeps the backslash in the value - so a
-     * FETCH label written {@code "The \"best\" seller"} reached the reader's column heading with
-     * its escapes showing.
-     *
-     * <p>The serialiser puts them back ({@code IQLSerializer.quoted}), so what is held here is the
-     * label as it was typed and what is written out is valid source again. A no-op for the date and
-     * time literals that also come through here: their tokens cannot contain a quote.
-     */
+    /** The text of a double-quoted literal, as the value it stands for. */
     private static String unquoteDouble(String s) {
         return s.substring(1, s.length() - 1).replace("\\\"", "\"");
     }
@@ -903,25 +864,12 @@ public class KQLQueryMapper {
     }
 
     private List<Join> findStartLink(String from, Map<String, List<Join>> joins) {
-        // String from =  link.from.getText();
         List<Join> j = joins.get(from);
         return j;
     }
 
-    /**
-     * Either half of a {@code join} clause: the criterion it names, or the columns it writes out.
-     * Never both, and never neither once a clause is present.
-     */
     private record ParsedJoin(String crit, JoinColumns columns) {}
 
-    /**
-     * Reads a {@code join} clause. Shared by the link and the exists path deliberately: both accept
-     * the same three forms, and when they each read the grammar themselves they drift apart — one
-     * gains a form the other does not, and only a fixture that happens to use exists finds out.
-     *
-     * <p>{@code [a, b]} yields the same list on both sides, so the shorthand disappears here and no
-     * consumer downstream has to know it existed.
-     */
     private static ParsedJoin parseJoin(KQLParser.JoinContext join) {
         if (join == null) {
             return new ParsedJoin(null, null);

@@ -54,7 +54,6 @@ public class DataExport<C extends XMLFileResult<?>> {
 
         String kql = "FIND " + table.getName().toLowerCase() + " " + alias + Text.NL;
         kql += "FETCH " + fetch;
-        // kql += " LIMIT 10";
         try {
 
             long start = System.currentTimeMillis();

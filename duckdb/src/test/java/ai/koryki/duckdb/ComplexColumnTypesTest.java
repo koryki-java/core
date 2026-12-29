@@ -91,7 +91,6 @@ class ComplexColumnTypesTest {
 
             assertEquals(EXPECTED.get(e.getKey()), d.portable(), e.getKey() + ": " + dataType);
 
-            // and what the descriptor says about itself reads back to the same descriptor
             if (d.isComplex()) {
                 assertEquals(
                         d,
@@ -119,7 +118,6 @@ class ComplexColumnTypesTest {
                 : PARSER.parse("column '" + name + "'", familyOf(dataType), null, dataType);
     }
 
-    /** The family a catalog would declare: the root of the spelling. */
     private static String familyOf(String dataType) {
         String t = dataType.stripTrailing();
         if (t.endsWith("]")) {

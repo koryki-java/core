@@ -40,7 +40,6 @@ class PostgresqlIndexesTest {
         return PostgresqlIndexes.parse(
                 name,
                 method,
-                false,
                 null,
                 "CREATE INDEX " + name + " ON public.t USING " + method + " (" + keys + ")");
     }
@@ -51,13 +50,11 @@ class PostgresqlIndexesTest {
                 PostgresqlIndexes.parse(
                                 "pk",
                                 "btree",
-                                true,
                                 null,
                                 "CREATE UNIQUE INDEX pk ON public.check_complex USING btree (nr)")
                         .orElseThrow();
 
         assertEquals("btree", i.getMethod());
-        assertEquals(true, i.getUnique());
         assertEquals("nr", i.getKeys().get(0).getColumn());
         assertFalse(ai.koryki.catalog.Indexes.hasPath(i.getKeys().get(0)));
     }
@@ -128,7 +125,6 @@ class PostgresqlIndexesTest {
                 PostgresqlIndexes.parse(
                                 "p",
                                 "btree",
-                                false,
                                 "(nr > 1)",
                                 "CREATE INDEX p ON public.t USING btree (nr) WHERE (nr > 1)")
                         .orElseThrow();

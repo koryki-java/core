@@ -23,7 +23,6 @@ import ai.koryki.kql.Headers;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.northwind.TrinoMemory;
 
-/** The version of the trino database this suite ran against, for the record of a release. */
 @TrinoUnavailable
 public class TrinoVersionTest extends DatabaseVersionRecorder {
 

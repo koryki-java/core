@@ -31,12 +31,6 @@ import org.antlr.v4.runtime.tree.TerminalNode;
  * Stops a parser that nests more than {@code max} grammar rules, before the recursion reaches the
  * end of the stack. It throws a {@link LimitExceededException} out of the parser, which is no
  * {@link org.antlr.v4.runtime.RecognitionException}: error recovery does not swallow it.
- *
- * <p>The depth is that of the finished tree. A plain count of rule entries misses the levels of a
- * left-recursive rule: the parser builds {@code a OR b OR c ...} in a loop and reports each step as
- * leaving one context and entering the next, so the stack stays flat while the tree grows one level
- * per operator -- and every walker of the tree afterwards recurses once per level. Hence each
- * context's height is taken when it is left, and its depth plus its height is checked as well.
  */
 public final class DepthLimit implements ParseTreeListener {
 
@@ -105,7 +99,6 @@ public final class DepthLimit implements ParseTreeListener {
     @Override
     public void visitErrorNode(ErrorNode node) {}
 
-    /** The context of the start rule: the parse tree so far, also after the limit stopped it. */
     public ParserRuleContext getRoot() {
         return root;
     }

@@ -34,15 +34,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * What the read boundary does with a point in time: which native column types it treats as
- * zone-aware, and how it turns what a driver hands over (an {@code OffsetDateTime}, a {@code
- * ZonedDateTime}, an {@code Instant}) into the model-zone wall-clock.
- *
- * <p>The type names are the ones the drivers report, measured or taken from their documentation,
- * not made up: a zone type that is missed here is read in the JVM's zone, which is the same query
- * printing different times on different machines.
- */
 class ZoneAwareReadTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
@@ -96,8 +87,6 @@ class ZoneAwareReadTest {
         zoneAware(false, Types.DATE, "DATE");
     }
 
-    // ---- the decoder ----------------------------------------------------------------------------
-
     private static Object decode(ZoneId zone, Object value, TypeDescriptor type) {
         return new CoreDecoder(zone)
                 .decode(
@@ -141,7 +130,6 @@ class ZoneAwareReadTest {
         assertEquals(wallClock, decode(UTC, wallClock, TypeDescriptor.TIMESTAMP));
     }
 
-    /** The same inside a container: an array of instants is an array of model-zone wall-clocks. */
     @Test
     void anInstantInsideAnArrayIsShownInTheModelZone() {
         java.sql.Array array =

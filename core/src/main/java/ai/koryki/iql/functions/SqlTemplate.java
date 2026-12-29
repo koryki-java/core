@@ -43,7 +43,6 @@ import java.util.stream.Collectors;
  */
 public final class SqlTemplate {
 
-    /** One parsed template piece: either literal SQL or a placeholder. */
     private sealed interface Segment permits Literal, Arg, Rest {}
 
     private record Literal(String text) implements Segment {}
@@ -201,10 +200,6 @@ public final class SqlTemplate {
         }
     }
 
-    /**
-     * Renders the template with symbolic argument names instead of real expressions — used by the
-     * documentation generator to show a dialect's rendering without needing a live renderer.
-     */
     public String preview(List<String> argNames) {
         StringBuilder b = new StringBuilder();
         for (Segment s : segments) {

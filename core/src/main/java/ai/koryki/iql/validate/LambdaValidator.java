@@ -46,10 +46,6 @@ import org.antlr.v4.runtime.RuleContext;
  * parameter may not be named like an alias visible where the lambda stands: the two would be read
  * as one, since {@code t.price} is a field of the alias and {@code t@price} a selection from the
  * parameter, and a name that means two things is a mistake waiting to be made.
- *
- * <p>Whether the body has the type the function needs, a yes/no test for a filter, and whether the
- * list is a list at all, are checked where types are: the family of the argument, and {@code
- * FunctionValidator} for the predicate.
  */
 public class LambdaValidator implements Visitor, Collector<List<Violation>> {
 
@@ -57,13 +53,10 @@ public class LambdaValidator implements Visitor, Collector<List<Violation>> {
     private final Map<Object, RuleContext> iqlToContext;
     private final FunctionCatalog functions;
 
-    /** The parameters declared by the lambdas around the node being visited, outermost first. */
     private final Deque<Set<String>> scopes = new ArrayDeque<>();
 
-    /** Lambda bodies being visited: what is forbidden inside them is checked while it is open. */
     private int insideLambda;
 
-    /** The scopes of the selects and exists around the node being visited, innermost first. */
     private final Deque<IQLVisibilityContext> aliases = new ArrayDeque<>();
 
     private final IQLVisibilityContext rootVisibility;
@@ -72,7 +65,6 @@ public class LambdaValidator implements Visitor, Collector<List<Violation>> {
         this(iqlToContext, functions, null);
     }
 
-    /** Without a visibility there are no aliases to compare with: that check is skipped. */
     public LambdaValidator(
             Map<Object, RuleContext> iqlToContext,
             FunctionCatalog functions,

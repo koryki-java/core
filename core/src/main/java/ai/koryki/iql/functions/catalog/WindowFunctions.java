@@ -32,17 +32,6 @@ import ai.koryki.iql.functions.ReturnTypes;
  * Window-only functions: they answer a question about a row's position within a group of rows —
  * "which rank does this order have by freight", "what was the previous month's total" — and are
  * meaningless without the {@code OVER (…)} clause that says which rows and in what order.
- *
- * <p>They are {@link FunctionKind#WINDOW}, not AGGREGATE: they produce a value per row rather than
- * collapsing rows, so they must never trigger GROUP BY inference. {@code FunctionValidator}
- * enforces that each call carries an OVER clause, and that the ordered ones carry an ORDER BY
- * inside it.
- *
- * <p>No dialect overrides. All seven were measured native on all eight supported engines —
- * unusually, these are among the most portable functions in the catalog, not the least. {@code
- * percent_rank} was the one addition checked this way: DuckDB, PostgreSQL, MariaDB, Oracle, SQL
- * Server, SQLite and Trino were queried directly (2026-09-27), Snowflake taken from its own
- * published reference — it is the one entry in this file the others were compared against.
  */
 public final class WindowFunctions {
 

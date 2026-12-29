@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** A copy of a schema is all of it: the concepts and the reference of a column to one as well. */
 class SchemaCopyTest {
 
     private static Schema schema() {

@@ -39,15 +39,8 @@ import java.util.regex.Pattern;
  */
 public final class TypeSyntax {
 
-    /** Turns the spelling of one scalar into its descriptor. */
     @FunctionalInterface
     public interface Leaf {
-        /**
-         * @param spelling the leaf as written, {@code DECIMAL(10,2)}
-         * @param name the type name, upper case, words joined by one space: {@code DOUBLE
-         *     PRECISION}
-         * @param params the integers in parentheses, possibly none
-         */
         TypeDescriptor leaf(String spelling, String name, List<Integer> params);
     }
 
@@ -57,7 +50,6 @@ public final class TypeSyntax {
 
     private TypeSyntax() {}
 
-    /** Whether the text is a nested spelling: brackets, or a constructor in front of a paren. */
     public static boolean looksComplex(String type) {
         return type != null && (type.indexOf('[') >= 0 || OPENS_COMPLEX.matcher(type).find());
     }
@@ -173,7 +165,7 @@ public final class TypeSyntax {
         }
 
         private TypeDescriptor struct() {
-            pos++; // the opening paren
+            pos++;
             List<String> names = new ArrayList<>();
             List<TypeDescriptor> types = new ArrayList<>();
             do {
@@ -229,7 +221,6 @@ public final class TypeSyntax {
             return text.substring(start, pos);
         }
 
-        /** One or more words separated by blanks: {@code DOUBLE PRECISION}. Upper case. */
         private String words() {
             StringBuilder name = new StringBuilder();
             while (true) {
@@ -303,7 +294,6 @@ public final class TypeSyntax {
             }
         }
 
-        /** Consumes a separating comma, if there is one. */
         private boolean comma() {
             skipSpaces();
             if (!atEnd() && peek() == ',') {

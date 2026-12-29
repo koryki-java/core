@@ -30,7 +30,6 @@ public class NorthwindOracle<P extends ResultProcessor<?>> extends OracleDatabas
         this("northwind", connection());
     }
 
-    /** Connect in the given model zone (default UTC). */
     public NorthwindOracle(ZoneId modelZone) throws SQLException {
         this("northwind", connection(), modelZone);
     }
@@ -39,9 +38,9 @@ public class NorthwindOracle<P extends ResultProcessor<?>> extends OracleDatabas
         this(name, connection());
     }
 
-    public NorthwindOracle(String name, String user, String passwort, String url)
+    public NorthwindOracle(String name, String user, String password, String url)
             throws SQLException {
-        this(name, connection(user, passwort, url));
+        this(name, connection(user, password, url));
     }
 
     public NorthwindOracle(String name, Connection conn) {

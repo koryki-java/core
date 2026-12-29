@@ -71,8 +71,7 @@ public class ZoneShiftFunctionDefinition extends FunctionDefinition {
         if (valueType != null && CoreTypeFamily.DATE.equals(valueType.getTypeFamily())) {
             valueSql = renderer.getDialect().dateToTimestamp(valueSql);
         }
-        String namedZoneSql =
-                renderer.toSql(args.get(1), indent); // SQL-quoted, e.g. 'Europe/Berlin'
+        String namedZoneSql = renderer.toSql(args.get(1), indent);
         String modelZoneSql = "'" + renderer.getModelZone().getId() + "'";
         String fromSql = toNamedZone ? modelZoneSql : namedZoneSql;
         String toSql = toNamedZone ? namedZoneSql : modelZoneSql;

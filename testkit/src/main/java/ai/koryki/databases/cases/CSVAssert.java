@@ -64,24 +64,11 @@ public class CSVAssert<D extends ResultInfo> implements TestCase {
         FileAsserter.scriptAssert(expected, csv, "");
     }
 
-    /** Two values agree if they differ by less than this, relative to the larger one. */
     private static final java.math.BigDecimal TOLERANCE = new java.math.BigDecimal("1e-6");
 
     /**
      * Whether two result sets agree as <em>numbers</em> — cell by cell, with a relative tolerance —
      * rather than as text. Only for {@code .csv}: an SQL golden must match exactly.
-     *
-     * <p>The goldens are shared across eight engines, and engines genuinely disagree in the last
-     * digits of a floating-point result. A sum over thousands of rows depends on the order the
-     * engine added them in, because addition is not associative; a REAL column read back gives
-     * {@code 9.649999} on one engine and {@code 9.65} on another. Measured across the corpus, that
-     * noise stays below 1e-5 relative, while the differences worth catching — SQLite's {@code
-     * to_decimal} losing four digits, a moving average off in the fourth — are well above it.
-     *
-     * <p>This replaces normalising the <em>text</em>, which could not do both jobs: the formatter
-     * rounded every number to one decimal to stay stable, and thereby wrote {@code pi()} into the
-     * goldens as {@code 3.1} and made 0.14 and 0.15 the same expected value. The goldens now carry
-     * the value the engine returned; the tolerance lives where the comparison is.
      */
     private static boolean numericallyEqual(String expected, String actual) {
         String[] exp = expected.split("\\R");
@@ -115,7 +102,7 @@ public class CSVAssert<D extends ResultInfo> implements TestCase {
         }
         java.math.BigDecimal scale = x.abs().max(y.abs());
         if (scale.signum() == 0) {
-            return true; // both zero, differing only in spelling
+            return true;
         }
         return x.subtract(y)
                         .abs()
@@ -124,7 +111,6 @@ public class CSVAssert<D extends ResultInfo> implements TestCase {
                 < 0;
     }
 
-    /** The number inside a CSV cell ({@code "12.5"}), or null when the cell is not one. */
     private static java.math.BigDecimal decimal(String cell) {
         String s = cell.trim();
         if (s.length() >= 2 && s.startsWith("\"") && s.endsWith("\"")) {
@@ -144,8 +130,6 @@ public class CSVAssert<D extends ResultInfo> implements TestCase {
         // formatting comes from the engine's configured Format (engine.setFormat),
         // not from the processor — don't force one here.
         result = engine.executeKQL(kql, processor);
-
-        // sql = result.getSql();
 
         // Rows are compared text-sorted, so a fixture whose ORDER matters opts out by ending its
         // name in "stable". That never worked: `name` is the file name, so it ends in ".kql" and

@@ -39,15 +39,11 @@ import java.util.Set;
  * family reconciles only with itself. Within the reconciled family the encodings are brought to one
  * common encoding via the lossless {@link EncodingLattice} (least total {@link
  * EncodingLattice#cost}). NULL-literal branches (no family) are ignored — they coerce to anything.
- *
- * <p>Policy is lossless-only: a reconciliation that cannot be done without loss is a hard error
- * ({@link ReconcileException}), surfaced positionally by {@code FunctionValidator}.
  */
 public final class ConditionalReconciler {
 
     private ConditionalReconciler() {}
 
-    /** A per-branch conversion from the branch's own encoding to the reconciled target encoding. */
     public record Conversion(TypeEncoding from, TypeEncoding to) {
         public boolean isIdentity() {
             return from == null || Objects.equals(from, to);
@@ -59,9 +55,6 @@ public final class ConditionalReconciler {
         /**
          * Wrap branch {@code i}'s rendered SQL in its reconciliation conversion (identity →
          * unchanged), using only dialect-neutral SQL.
-         *
-         * <p>Prefer {@link #convert(SqlSelectRenderer, Result, int, String)} wherever a renderer is
-         * at hand: some conversions have no portable form.
          */
         public String convert(int i, String sql) {
             Conversion c = perBranch.get(i);
@@ -72,11 +65,6 @@ public final class ConditionalReconciler {
     /**
      * Branch {@code i}'s conversion, rendered by the dialect where the lattice's neutral SQL will
      * not do.
-     *
-     * <p>Unpacking an encoded TIME to seconds-of-day is the case in point: {@code EXTRACT(EPOCH …)}
-     * is absent on MariaDB and SQLite, {@code MOD} on SQL Server, and Oracle has no {@code TIME}
-     * type at all. {@link EncodingLattice} still decides <em>whether</em> two encodings meet and
-     * where — only the rendering is the dialect's.
      */
     public static String convert(SqlSelectRenderer renderer, Result result, int i, String sql) {
         Conversion c = result.perBranch().get(i);
@@ -91,7 +79,6 @@ public final class ConditionalReconciler {
         return result.convert(i, sql);
     }
 
-    /** No common family-group, or no lossless common encoding within the group. */
     public static final class ReconcileException extends RuntimeException {
 
         /**
@@ -115,7 +102,6 @@ public final class ConditionalReconciler {
             this.kind = kind;
         }
 
-        /** The message, to be read in a language. */
         public Message getText() {
             return text;
         }
@@ -126,7 +112,6 @@ public final class ConditionalReconciler {
     }
 
     public static Result reconcile(List<TypeDescriptor> branches) {
-        // Branches that actually carry a type; the typeless NULL literal coerces to anything.
         List<TypeDescriptor> typed = new ArrayList<>();
         for (TypeDescriptor b : branches) {
             if (b != null && b.getTypeFamily() != null) {
@@ -177,7 +162,6 @@ public final class ConditionalReconciler {
             return new Result(same ? first : first.withShape(null), passthrough(branches.size()));
         }
 
-        // 1. Family-group: widen within the group, hard error across groups.
         TypeFamily targetFamily = typed.get(0).getTypeFamily();
         for (TypeDescriptor b : typed) {
             if (!sameGroup(targetFamily, b.getTypeFamily())) {
@@ -196,16 +180,13 @@ public final class ConditionalReconciler {
             encodings.add(encodingInFamily(b, targetFamily));
         }
 
-        // 3. Target encoding: the lossless common encoding of least total cost (hard error if
-        // none).
         TypeEncoding targetEncoding = chooseTarget(encodings);
 
-        // 4. Output descriptor + per-branch conversions, aligned to the original branch list.
         TypeDescriptor target = describe(typed, targetFamily, targetEncoding);
         List<Conversion> conversions = new ArrayList<>(branches.size());
         for (TypeDescriptor b : branches) {
             if (b == null || b.getTypeFamily() == null) {
-                conversions.add(new Conversion(null, null)); // NULL literal — no cast needed
+                conversions.add(new Conversion(null, null));
             } else {
                 conversions.add(new Conversion(encodingInFamily(b, targetFamily), targetEncoding));
             }
@@ -219,9 +200,6 @@ public final class ConditionalReconciler {
                 : NativeEncoding.of(targetFamily); // numeric widening — implicit in CASE/COALESCE
     }
 
-    /**
-     * The lossless common target reachable from every branch, minimizing summed conversion cost.
-     */
     private static TypeEncoding chooseTarget(List<TypeEncoding> encodings) {
         Set<TypeEncoding> candidates =
                 new LinkedHashSet<>(EncodingLattice.losslessTargets(encodings.get(0)));
@@ -247,9 +225,6 @@ public final class ConditionalReconciler {
         return best;
     }
 
-    /**
-     * Output descriptor — reuse a branch's physical type/precision/scale where it already matches.
-     */
     private static TypeDescriptor describe(
             List<TypeDescriptor> typed, TypeFamily family, TypeEncoding encoding) {
         for (TypeDescriptor b : typed) {
@@ -258,7 +233,6 @@ public final class ConditionalReconciler {
                         b.getPhysicalTypeName(), encoding, family, b.getPrecision(), b.getScale());
             }
         }
-        // Widened family / converted encoding: take the physical/precision of the dominant branch.
         TypeDescriptor dominant = typed.get(0);
         for (TypeDescriptor b : typed) {
             if (rank(b.getTypeFamily()) > rank(dominant.getTypeFamily())) {
@@ -272,9 +246,6 @@ public final class ConditionalReconciler {
                 dominant.getPrecision(),
                 dominant.getScale());
     }
-
-    // --- family-group widening (step 1: numeric only; every other family reconciles with itself)
-    // ---
 
     private static boolean sameGroup(TypeFamily a, TypeFamily b) {
         if (a == null || b == null) {

@@ -31,7 +31,6 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** A name stands once in a FETCH; the branches of a set operation have one each. */
 class HeaderValidatorTest {
 
     private static LinkResolver resolver;
@@ -67,7 +66,6 @@ class HeaderValidatorTest {
         refused("WITH b AS (FIND customers c FETCH c.city a, c.country a) FIND b x FETCH x.a");
     }
 
-    /** The columns of one FETCH, also when they are of several sources and one is a figure. */
     @Test
     void acrossSourcesItIsRefused() {
         refused("FIND customers c, c orders o FETCH c.city n, count(o) n");

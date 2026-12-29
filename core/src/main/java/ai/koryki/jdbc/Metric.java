@@ -18,17 +18,7 @@ package ai.koryki.jdbc;
 
 import java.util.Objects;
 
-/**
- * The figure a column is the value of, such as the revenue of the orders.
- *
- * @param name what identifies it, in any language: {@code orders.revenue} for a measure {@code
- *     revenue} defined for the table {@code orders}, or the key of a figure recognized by its
- *     formula, such as {@code net-revenue}
- * @param label what a reader is shown, in the reader's language; never {@code null}, and the name
- *     where there is no better word
- * @param defined whether somebody defined the figure and the query reads it by its name; {@code
- *     false} when it was only recognized by the formula, which is a guess
- */
+/** The figure a column is the value of, such as the revenue of the orders. */
 public record Metric(String name, String label, boolean defined) {
 
     public Metric {

@@ -32,10 +32,6 @@ public class Model {
     private List<Entity> entities;
     private List<Link> links;
 
-    /**
-     * The concepts of the schema in the language of this model, by the name of the concept; see
-     * {@link Notion}.
-     */
     private Map<String, Notion> notions = new LinkedHashMap<>();
 
     public Model() {
@@ -156,7 +152,6 @@ public class Model {
         return copy;
     }
 
-    /** An ordered copy of the members of a notion, an attribute or a member; null stays null. */
     private static Map<String, Member> deepCopy(Map<String, Member> members) {
         if (members == null) {
             return null;

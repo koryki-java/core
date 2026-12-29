@@ -70,7 +70,6 @@ public final class SchemaToModel {
     private static Entity convert(Table table, Schema schema) {
         Entity entity = new Entity();
         entity.setName(table.getName());
-        // a qualified table is named with its qualifier
         entity.setTableQualifier(table.getQualifier());
         entity.setLabel(table.getLabel());
         entity.setComment(table.getComment());
@@ -96,7 +95,6 @@ public final class SchemaToModel {
             attribute.setComment(concept.getComment());
             attribute.setDescription(concept.getDescription());
         }
-        // the parts of a concept of the column's own; those of a shared one are in its notion
         attribute.setMembers(members(column.getConcept()));
         return attribute;
     }

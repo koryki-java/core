@@ -56,12 +56,12 @@ dependencies {
 <dependency>
     <groupId>ai.koryki.core</groupId>
     <artifactId>koryki-core</artifactId>
-    <version>0.4.0</version>
+    <version>0.6.0</version>
 </dependency>
 <dependency>
     <groupId>ai.koryki.core</groupId>
     <artifactId>koryki-duckdb</artifactId>
-    <version>0.4.0</version>
+    <version>0.6.0</version>
 </dependency>
 ```
 

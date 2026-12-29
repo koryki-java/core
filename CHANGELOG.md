@@ -4,7 +4,59 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-## [0.5.2] - 2026-12-26
+## [0.6.0] - 2026-12-29
+
+0.5.2 was not published to Maven Central: coming from 0.5.1, read its section too.
+
+### Added
+
+- **A table states its keys**: `Table.primaryKey`, a list of columns, and `Table.uniqueKeys`, a list of such lists. A
+  unique key needs no index any more, so a view or a table of a warehouse can have one. The catalog is refused if a key
+  names an unknown column or one twice, or if a primary key has a nullable column.
+- `Tables.primaryKey` and `Tables.uniqueKeys` read the keys. `isKey`, `identifying` and `hasKeyInformation` use them.
+
+### Changed
+
+- `count(x)` and `count_distinct(x)` over a table without a primary key use its smallest unique key over columns that
+  are declared not null.
+- Over a table without such a key they are refused with a message that says why: no key is stated, a column of the unique
+  key may be null, or the catalog does not say whether it may. It was "identity is not allowed here", or "unknown column
+  'null'" through a block.
+- **Breaking: `Duration.Unit.QUARTAL` is now `QUARTER`.** The unit in a query is still `q`.
+- `to_interval` with the unit `quarter`, added to a time of day, is refused with the message the other calendar units
+  get. It was "Unknown interval unit"; the misspelt `quartal` gets that message now.
+- `KQLReader` and `IQLReader` share their flow in `AbstractReader`; a reader names its lexer, parser and start rule.
+- `koryki-northwind` is 0.6.0, whose catalogs state their keys as `primaryKey`.
+
+### Fixed
+
+- `SchemaExport` of `koryki-snowflake` wrote every column as `"nullable" : false`.
+
+### Removed
+
+- **Breaking: `Column.pkPos` is gone.** `Table.primaryKey` says the key. A `db.json` that still has only `pkPos` loads
+  without a message and without a key: turn it into `primaryKey` first. The Northwind catalog is one that did.
+- **Breaking: `Index.unique` is gone.** An index is an access path and no key; `Table.uniqueKeys` says what is unique. A
+  `"unique" : true` in a `db.json` is ignored without a message: move its columns to `uniqueKeys` first.
+- **Breaking: the deprecated forms that take a renderer instance are gone** from `Generator`, `Engine` and
+  `EngineBuilder`. Pass a supplier: `() -> new SqlQueryRenderer(dialect, zone)`.
+- **Breaking: the sample services have two constructors each**, `(database, renderers, info)` and `(database, renderers,
+  locale, info)`. `build(...)` did the same as the first: write `new NorthwindService<>(...)`. For a resolver of one's
+  own use `EngineBuilder`. What the five have in common is now in `SampleService`.
+- **Breaking: public code that nothing used is gone.**
+  - Classes: `PositionedTreeWalker`, `JdbcQueryRenderer`, `JdbcSelectRenderer`, and `RowAssert` and `StableFormatInfo`
+    of the testkit.
+  - `SqlDialect`: `renderFunction`, `renderType`, and `renderEncodedArithmetic` with an `Expression` on the left. A
+    dialect overrides the form that takes the left side as SQL.
+  - `CatalogLoader`: `blacklist`, `readInfos`, the `readHashSet` methods, `SCHEMA_RESOURCE` and `BLACKLIST_RESOURCE`.
+  - `ValidateException.isOnlyUnsupported` and `isOnlyUnknownColumn`: `isOnlyDialectLimitation` covers both.
+  - `Interval.start`, `stop`, `isStart` and `isStop`, `Range.overlaps`, 14 constants of `TypeNames`, and single methods
+    without a caller.
+  - `TestUtil` of the testkit: `unsupportedOnThisDialect` and `columnMissingOnThisDialect`, which
+    `cannotRunOnThisDialect` covers, and the short forms of `expected` and `test`.
+- The dialect modules except PostgreSQL and Snowflake, and `koryki-northwind`, no longer depend on Jackson themselves.
+
+## [0.5.2] - 2026-12-26, not on Maven Central
 
 ### Added
 
@@ -720,7 +772,9 @@ and signed in CI with an in-memory PGP key and published to Maven Central throug
 Portal; [`docs/RELEASES.md`](./docs/RELEASES.md) shows how to verify a download against the
 signing key.
 
-[Unreleased]: https://github.com/koryki-java/core/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/koryki-java/core/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/koryki-java/core/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/koryki-java/core/compare/v0.5.0...v0.5.1
 [0.4.0]: https://github.com/koryki-java/core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/koryki-java/core/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/koryki-java/core/compare/v0.2.0...v0.2.1

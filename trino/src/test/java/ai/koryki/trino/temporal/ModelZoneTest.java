@@ -36,11 +36,6 @@ import java.sql.Types;
 import java.time.ZoneId;
 import java.util.Locale;
 
-/**
- * The model-zone contract on Trino: a non-UTC model zone end to end, {@code today()}, {@code
- * now()}, instants, epochs, declared zones and DATE, over the bed {@code check_temporal} created by
- * its {@code data_check_temporal} script.
- */
 @TrinoUnavailable
 public class ModelZoneTest extends ModelZoneContract {
 

@@ -31,10 +31,6 @@ import ai.koryki.databases.complex.duckdb.ComplexService;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * The resolver types a column from its concept, its own or the one it refers to. A column has
- * nothing else to type it by.
- */
 class LinkResolverConceptTest {
 
     private static final Model MODEL = CatalogLoader.model(ComplexService.ROOT, Locale.ENGLISH);
@@ -60,7 +56,6 @@ class LinkResolverConceptTest {
         assertEquals("INTEGER", resolver.getTypeDescriptor(nr).portable());
     }
 
-    /** The bed with the concept of every column moved into the schema, the column naming it. */
     private static Schema referenced() {
         Schema schema = SchemaCopy.deepCopy(OWN);
         schema.setConcepts(new java.util.LinkedHashMap<>());

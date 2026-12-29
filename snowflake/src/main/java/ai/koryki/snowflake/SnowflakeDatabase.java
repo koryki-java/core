@@ -90,7 +90,6 @@ public class SnowflakeDatabase<C extends ResultProcessor<?>> extends JdbcDatabas
         }
         String key = new String(Files.readAllBytes(Paths.get(filename)));
 
-        // remove header and footer
         key =
                 key.replace("-----BEGIN PRIVATE KEY-----", "")
                         .replace("-----END PRIVATE KEY-----", "")

@@ -35,11 +35,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * The indexes of a table in a {@code db.json}: read, written back, copied. A table that says
- * nothing about its indexes must be written without the property, or every catalog on disk changes
- * the day this exists.
- */
 class CatalogIndexesTest {
 
     private static final String WITH_INDEXES =
@@ -50,8 +45,7 @@ class CatalogIndexesTest {
                 "columns" : [ {
                   "name" : "attrs",
                   "namePos" : 0,
-                  "nullable" : true,
-                  "pkPos" : 0
+                  "nullable" : true
                 } ],
                 "indexes" : [ {
                   "keys" : [ {
@@ -68,7 +62,6 @@ class CatalogIndexesTest {
                   "method" : "gin",
                   "name" : "idx_attrs_gin",
                   "opclass" : "jsonb_path_ops",
-                  "unique" : false,
                   "where" : "attrs IS NOT NULL"
                 } ],
                 "name" : "t"
@@ -140,11 +133,6 @@ class CatalogIndexesTest {
         assertEquals("jsonb_path_ops", indexes.get(1).getOpclass());
     }
 
-    /**
-     * The catalog of the complex bed as the northwind repository ships it, written back as it is
-     * read: the format of the indexes there is the format this writes, whether or not that checkout
-     * has them yet.
-     */
     @Test
     void theComplexCatalogOfPostgresqlIsWrittenAsItIsRead(@TempDir Path dir) throws IOException {
         Path file =

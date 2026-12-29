@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import org.antlr.v4.runtime.RuleContext;
 
-/** Add OUT-Expressions for Join-Columns, references by other queries. */
 public class InferJoinColumnsToBlockRule {
 
     private final LinkResolver resolver;
@@ -100,7 +99,6 @@ public class InferJoinColumnsToBlockRule {
                 && right.getCall() == null
                 && left.getCall() == null
                 && join.getKind() != ai.koryki.iql.query.JoinKind.CROSS) {
-            // boolean invers = join.isInvers();
             // An explicit join carries no criterion, and its direction is fixed by what the
             // author wrote -- there is nothing to invert.
             boolean invers = join.getColumns() == null && resolver.isInverse(join.getCrit());
@@ -124,7 +122,6 @@ public class InferJoinColumnsToBlockRule {
         String endEntity = entity(end, msg, crit, right);
 
         if (explicit != null) {
-            // Written-out columns are the criterion; nothing to look up.
             enhance(block, start, startEntity, toProject(start, startEntity, explicit.left()));
             enhance(block, end, endEntity, toProject(end, endEntity, explicit.right()));
             return;
@@ -167,9 +164,6 @@ public class InferJoinColumnsToBlockRule {
                 .toList();
     }
 
-    /**
-     * Has the block {@code source} names return {@code cols} of its entity; no-op for an entity.
-     */
     private void enhance(Block block, Source source, String entity, List<String> cols) {
         String id = source.getName();
         if (resolver.isEntity(id)) {
@@ -206,12 +200,6 @@ public class InferJoinColumnsToBlockRule {
      * self-reference, where every branch of a {@code UNION} must agree on one output shape), or
      * directly onto {@code leadingSource} -- the leading source of whichever <em>other</em>,
      * already-declared block {@code referencedBlockId} names -- when it is a sibling reference.
-     *
-     * <p>Before this distinction existed, every non-entity reference inside a block's own body was
-     * treated as that block referencing itself, which is only true for actual recursion: a block
-     * chained onto an earlier sibling had the join column added to its <em>own</em> leading source
-     * instead of the sibling's, so the sibling's CTE never projected it and rendering failed with
-     * {@code missing joinColumn}.
      */
     private void enhanceReferencedBlock(
             Block block, String referencedBlockId, Source leadingSource, List<String> cols) {
@@ -272,22 +260,7 @@ public class InferJoinColumnsToBlockRule {
         return out;
     }
 
-    /**
-     * The name the model gives a physical column of this source's entity.
-     *
-     * <p>A {@link Relation} names physical columns, a query names model attributes, and the two
-     * part company wherever an attribute declares a {@code column} override -- which is every
-     * attribute of the German northwind model. Comparing the two directly made {@link #hasOut} miss
-     * a column the block already projects, so the block projected it a second time: the German
-     * rendering of {@code block_join} grew a bare {@code o.customer_id} beside the {@code
-     * o.customer_id AS i} that was already there. It also made {@link #createOut} synthesize a
-     * field under a name the model does not carry, which the schema validator is right to reject
-     * once only model names count.
-     *
-     * <p>Falls back to the column itself when the source is not an entity (a block) or no attribute
-     * maps to it -- there the column name is the best name available, and it is what this rule used
-     * throughout before.
-     */
+    /** The name the model gives a physical column of this source's entity. */
     private String attributeName(Source table, String column) {
         return resolver.getModelAttribute(table.getName(), column).orElse(column);
     }

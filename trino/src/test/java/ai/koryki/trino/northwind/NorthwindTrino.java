@@ -30,7 +30,6 @@ public class NorthwindTrino<P extends ResultProcessor<?>> extends TrinoDatabase<
         this("northwind", connection());
     }
 
-    /** Connect in the given model zone (default UTC). */
     public NorthwindTrino(ZoneId modelZone) throws SQLException {
         this("northwind", connection(), modelZone);
     }
@@ -39,9 +38,9 @@ public class NorthwindTrino<P extends ResultProcessor<?>> extends TrinoDatabase<
         this(name, connection());
     }
 
-    public NorthwindTrino(String name, String user, String passwort, String url)
+    public NorthwindTrino(String name, String user, String password, String url)
             throws SQLException {
-        this(name, connection(user, passwort, url));
+        this(name, connection(user, password, url));
     }
 
     public NorthwindTrino(String name, Connection conn) {

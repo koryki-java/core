@@ -33,20 +33,6 @@ import org.antlr.v4.runtime.RuleContext;
  */
 public interface SqlRenderer {
 
-    /**
-     * The line break in generated SQL — a fixed {@code \n}, not the platform's.
-     *
-     * <p>{@code System.lineSeparator()} would have an unpleasant property here: the same model and
-     * the same query would yield different SQL depending on the operating system. Every SQL golden
-     * would then depend on the machine that produced it — compared on Windows, all of them would
-     * differ without anything having changed in substance.
-     *
-     * <p>Generated SQL is a data format, not console text. It goes to a database driver and into
-     * golden files, and neither cares about the platform.
-     *
-     * <p>The SQL-side name for {@link ai.koryki.catalog.Util#NL}; the value lives there because the
-     * CSV output needs it too and {@code jdbc} must not point at {@code iql}.
-     */
     String NL = ai.koryki.antlr.Text.NL;
 
     /**
@@ -88,11 +74,6 @@ public interface SqlRenderer {
      * the first {@code SELECT} keyword, so whoever the statement is handed to afterward -- a
      * database, or an external system it is posted to, such as a hosted MCP server -- can trace it
      * back to whoever produced it. {@code null} for no signature.
-     *
-     * <p>A default no-op: most callers reach a renderer through a {@code Supplier} they wrote
-     * themselves ({@code () -> new SqlQueryRenderer(dialect, zone)}) without knowing about
-     * signatures at all, and this way that keeps working. {@link SqlQueryRenderer} is the
-     * implementation that actually writes one.
      */
     default void setSignature(String signature) {}
 

@@ -199,13 +199,7 @@ public class MssqlDialect implements SqlDialect {
      * at_zone / to_utc: the zone args arrive SQL-quoted as IANA names; map each to its Windows
      * name.
      */
-    /**
-     * T-SQL reserves these on top of the standard's.
-     *
-     * <p>{@code key}, {@code top}, {@code percent} and {@code identity} are the ones an ordinary
-     * schema hits. The list is SQL Server's own reserved set, not the much wider ODBC one it also
-     * documents -- those are accepted bare.
-     */
+    /** T-SQL reserves these on top of the standard's. */
     private static final java.util.Set<String> RESERVED =
             java.util.Set.of(
                     "backup",
@@ -327,18 +321,11 @@ public class MssqlDialect implements SqlDialect {
                 || RESERVED.contains(name.toLowerCase(java.util.Locale.ROOT));
     }
 
-    /**
-     * Brackets.
-     *
-     * <p>SQL Server only honours double quotes with {@code QUOTED_IDENTIFIER ON}; brackets work
-     * regardless of the setting. A closing bracket inside a name is escaped by doubling it.
-     */
     @Override
     public String quote(String identifier) {
         return '[' + identifier.replace("]", "]]") + ']';
     }
 
-    /** The zone conversions cast their argument to {@code datetime2} themselves. */
     @Override
     public String dateToTimestamp(String dateSql) {
         return dateSql;
@@ -403,8 +390,6 @@ public class MssqlDialect implements SqlDialect {
         return quoted.chars().anyMatch(ch -> ch > 127) ? "N" + quoted : quoted;
     }
 
-    // ---- nested values: selectors -------------------------------------------------------------
-
     /**
      * SQL Server has no collection, object or map type: the only nested value is JSON, kept as
      * text. A selector chain is one path, counted from 0. {@code JSON_VALUE} answers a scalar and
@@ -442,7 +427,6 @@ public class MssqlDialect implements SqlDialect {
                             + " with a selector: only JSON is a nested value here");
         }
         if (!NestedSql.isReference(base)) {
-            // JSON_QUERY and JSON_VALUE both ask for the value
             return NestedSql.bindOnce(
                     base, "FROM (SELECT {0} AS L) {1}", ref -> selection(ref, baseType, steps));
         }
@@ -468,7 +452,6 @@ public class MssqlDialect implements SqlDialect {
         return FUNCTION_RENDERER;
     }
 
-    /** The type a scalar read out of JSON is cast to. */
     private static String jsonCastType(TypeDescriptor type) {
         var family = type.getTypeFamily();
         if (CoreTypeFamily.INTEGER.equals(family)) {
@@ -540,9 +523,7 @@ public class MssqlDialect implements SqlDialect {
 
     private static FunctionRenderer buildFunctionRenderer() {
         FunctionRegistry registry = StandardFunctions.registry();
-        // a JSON array the catalog declares is made into rows by OPENJSON
         registry.register(ai.koryki.iql.functions.catalog.ListFunctions.supported("unnest"));
-        // to_text is the rolled-out, tested function: keep its dialect cast-type override.
         registry.override("quarter", "DATEPART(quarter, {0})");
         registry.override("week", "DATEPART(iso_week, {0})");
         // DATEPART(weekday,...) follows SET DATEFIRST; 1900-01-01 was a Monday, so this is stable.
@@ -647,7 +628,7 @@ public class MssqlDialect implements SqlDialect {
         registry.override("rpad", "LEFT(CAST({0} AS VARCHAR(MAX)) + REPLICATE({2}, {1}), {1})");
         registry.override("md5", "LOWER(CONVERT(VARCHAR(32), HASHBYTES('MD5', {0}), 2))");
         registry.override("overlay", "STUFF({0}, {2}, {3}, {1})");
-        registry.override("position", "CHARINDEX({0}, {1})"); // position(substring, string)
+        registry.override("position", "CHARINDEX({0}, {1})");
         // T-SQL has no boolean values in the select list: value context renders a BIT via
         // CASE, predicate context (WHERE/HAVING/ON) the bare comparison. Copy-based overlay
         // keeps the canonical signature and documentation.
@@ -705,7 +686,6 @@ public class MssqlDialect implements SqlDialect {
         registry.override("to_double", "CAST({0} AS FLOAT)");
         registry.override("to_timestamp", "CAST({0} AS DATETIME2)");
 
-        // datetime parts & construction
         registry.override("hour", "DATEPART(HOUR, {0})");
         registry.override("minute", "DATEPART(MINUTE, {0})");
         registry.override("second", "DATEPART(SECOND, {0})");
@@ -730,7 +710,6 @@ public class MssqlDialect implements SqlDialect {
         registry.override("quarter_begin", "DATEADD(QUARTER, DATEDIFF(QUARTER, 0, {0}), 0)");
         registry.override("year_begin", "DATEADD(YEAR, DATEDIFF(YEAR, 0, {0}), 0)");
 
-        // date_trunc itself (invoked directly)
         registry.register(
                 new FunctionDefinition("date_trunc", ReturnTypes.ARG1) {
                     @Override
@@ -781,7 +760,6 @@ public class MssqlDialect implements SqlDialect {
         registry.override(
                 "split_part", "(SELECT value FROM STRING_SPLIT({0}, {1}, 1) WHERE ordinal = {2})");
 
-        // SQL Server (pre-2025) has no regular expressions; no initcap or format-mask to_number
         for (String fn :
                 java.util.List.of(
                         "regexp_like",
@@ -804,7 +782,6 @@ public class MssqlDialect implements SqlDialect {
         for (String fn : java.util.List.of("median", "quantile_cont", "quantile_disc")) {
             registry.unsupported(fn);
         }
-        // T-SQL spells the sample and population forms STDEV, STDEVP, VAR and VARP.
         registry.override("stddev_samp", "STDEV({0})");
         registry.override("stddev_pop", "STDEVP({0})");
         registry.override("var_samp", "VAR({0})");
@@ -813,12 +790,9 @@ public class MssqlDialect implements SqlDialect {
         // RADIANS and DEGREES keep the type of their argument: an integer 180 gives 3, not 3.1416.
         registry.override("radians", "RADIANS(CAST({0} AS FLOAT))");
         registry.override("degrees", "DEGREES(CAST({0} AS FLOAT))");
-        // Boolean-valued like starts_with: a BIT in the select list, the bare comparison in a
-        // predicate.
         bitPredicate(registry, "contains", (s, p) -> "(CHARINDEX(" + p + ", " + s + ") > 0)");
         bitPredicate(
                 registry, "ends_with", (s, p) -> "(RIGHT(" + s + ", LEN(" + p + ")) = " + p + ")");
-        // No NTH_VALUE in T-SQL.
         registry.unsupported("nth_value");
         registry.override(
                 "approx_percentile", "APPROX_PERCENTILE_CONT({1}) WITHIN GROUP (ORDER BY {0})");
@@ -830,16 +804,12 @@ public class MssqlDialect implements SqlDialect {
         registry.override("try_to_bigint", "TRY_CAST(ROUND(TRY_CAST({0} AS FLOAT), 0) AS BIGINT)");
         registry.override(
                 "try_to_smallint", "TRY_CAST(ROUND(TRY_CAST({0} AS FLOAT), 0) AS SMALLINT)");
-        registry.override("try_to_double", "TRY_CAST({0} AS FLOAT)"); // SQL Server has no DOUBLE
+        registry.override("try_to_double", "TRY_CAST({0} AS FLOAT)");
         registry.override("try_to_timestamp", "TRY_CAST({0} AS DATETIME2)");
 
         return registry;
     }
 
-    /**
-     * A boolean-valued function of two texts. T-SQL has no boolean values in the select list, so
-     * value context renders a BIT via CASE and predicate context the bare comparison.
-     */
     private static void bitPredicate(
             FunctionRegistry registry,
             String name,
@@ -869,12 +839,6 @@ public class MssqlDialect implements SqlDialect {
                 });
     }
 
-    /**
-     * Compile a literal format mask into a CONCAT of T-SQL date-part expressions. Azure SQL Edge
-     * has no {@code FORMAT}, so the mask cannot be handed to the engine as a format string — but
-     * the scan itself (longest match over the canonical tokens, quoted literals verbatim) is {@link
-     * FormatMask#scan}, shared with every dialect that merely translates.
-     */
     private static String compileMask(String v, String rendered) {
         if (!FormatMask.isLiteral(rendered)) {
             throw new ai.koryki.antlr.KorykiaiException(
@@ -933,17 +897,12 @@ public class MssqlDialect implements SqlDialect {
 
     @Override
     public String timestampLiteral(LocalDateTime dateTime) {
-        // T separator as before; only the fraction is new (SqlDialect.plainTimestamp).
         return "CAST('" + SqlDialect.plainTimestamp(dateTime).replace(' ', 'T') + "' AS DATETIME2)";
     }
 
     private static final java.time.format.DateTimeFormatter DATETIMEOFFSET_FMT =
             java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss xxx");
 
-    /**
-     * SQL Server INSTANT columns are {@code DATETIMEOFFSET}; render the literal with an explicit
-     * offset.
-     */
     @Override
     public String instantLiteral(java.time.Instant instant, java.time.ZoneId modelZone) {
         return "CAST('"
@@ -979,32 +938,12 @@ public class MssqlDialect implements SqlDialect {
     // TIME(seconds-from-midnight) output + arithmetic render raw integers (SqlDialect default);
     // JdbcDatabase#read decodes the integer to a LocalTime.
 
-    @Override
-    public String renderEncodedArithmetic(
-            SqlSelectRenderer renderer,
-            String operator,
-            Expression left,
-            TypeDescriptor leftType,
-            Expression right,
-            TypeDescriptor rightType,
-            int indent) {
-        return renderEncodedArithmetic(
-                renderer,
-                operator,
-                renderer.toSql(left, indent),
-                leftType,
-                right,
-                rightType,
-                indent);
-    }
-
     /**
      * T-SQL date/time arithmetic. SQL Server has no INTERVAL literal, so each duration component is
      * a nested {@code DATEADD(unit, ±n, base)} (DATEADD clamps month-end like the model and
      * promotes a DATE to DATETIME once a clock unit is added). A DATE_FROM_EPOCH_DAY column becomes
      * its date via {@code DATEADD(DAY, <col>, CAST('1970-01-01' AS DATE))}.
      */
-    /** T-SQL has no date subtraction operator at all. */
     @Override
     public String dateDiffDays(String leftSql, String rightSql) {
         return "DATEDIFF(DAY, " + rightSql + ", " + leftSql + ")";
@@ -1054,7 +993,6 @@ public class MssqlDialect implements SqlDialect {
             }
             boolean minus = "-".equals(operator);
             String expr = base;
-            // Calendar units are one step, not one per unit -- see SqlDialect.calendarFolded.
             for (Duration.Component c : SqlDialect.calendarFolded(dur)) {
                 long n = minus ? -c.value() : c.value();
                 expr = "DATEADD(" + dateaddUnit(c) + ", " + n + ", " + expr + ")";
@@ -1078,29 +1016,20 @@ public class MssqlDialect implements SqlDialect {
         return "DATEDIFF_BIG(SECOND, '1970-01-01', " + dt + ")";
     }
 
-    /**
-     * T-SQL has no {@code make_timestamp}; {@code DATEADD(SECOND, seconds, '1970-01-01')} →
-     * DATETIME (UTC).
-     */
     @Override
     public String epochToTimestamp(String expr, java.time.temporal.ChronoUnit unit) {
         return "DATEADD(SECOND, " + SqlDialect.secondsFromEpoch(expr, unit) + ", '1970-01-01')";
     }
 
-    /**
-     * T-SQL uses {@code CONCAT} ({@code ||} is not concatenation); it casts the numbers to text
-     * implicitly.
-     */
     @Override
     public String pairText(String a, String b) {
         return "CONCAT(" + a + ", ';', " + b + ")";
     }
 
-    /** Map a duration component to its T-SQL DATEADD datepart keyword. */
     private static String dateaddUnit(Duration.Component c) {
         return switch (c.unit()) {
             case YEAR -> "YEAR";
-            case QUARTAL -> "QUARTER";
+            case QUARTER -> "QUARTER";
             case MONTH -> "MONTH";
             case WEEK -> "WEEK";
             case DAY -> "DAY";
@@ -1111,10 +1040,6 @@ public class MssqlDialect implements SqlDialect {
         };
     }
 
-    /**
-     * SQL Server has no {@code MOD} function (the operator is {@code %}) and no {@code
-     * EXTRACT(EPOCH …)}; {@code DATEDIFF} against midnight gives the seconds of a TIME.
-     */
     @Override
     public String timeColumnAsSeconds(String columnSql, TypeDescriptor timeType) {
         var enc = timeType != null ? timeType.getTypeEncoding() : null;
@@ -1146,7 +1071,6 @@ public class MssqlDialect implements SqlDialect {
         return base.equals(sql) ? sql + " = 1" : base;
     }
 
-    /** BIT has no TRUE and FALSE keywords; 1 and 0 are its values. */
     @Override
     public String booleanLiteral(boolean value) {
         return value ? "1" : "0";
@@ -1158,7 +1082,6 @@ public class MssqlDialect implements SqlDialect {
         return "CAST(" + sql + " AS float)";
     }
 
-    /** SQL Server has no interval type; spans live in DATEADD/DATEDIFF. */
     @Override
     public ai.koryki.iql.SqlDialect.IntervalSupport intervalSupport() {
         return ai.koryki.iql.SqlDialect.IntervalSupport.NONE;

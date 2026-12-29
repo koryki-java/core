@@ -31,10 +31,6 @@ import java.util.TreeSet;
 /**
  * The default links of a model, checked against the schema, and the pairs of tables that have no
  * default although a query could not tell their links apart.
- *
- * <p>A pair is two tables, in no order: a link over {@code emp -> dept} and one over {@code dept ->
- * emp} are links of the same pair. What is refused: a default link that names a relation the schema
- * lacks, one over a relation with a condition, and a second default on a pair.
  */
 public final class LinkDefaults {
 
@@ -46,7 +42,6 @@ public final class LinkDefaults {
         this.model = model;
     }
 
-    /** The links of the model by pair, in model order. */
     private Map<String, List<Link>> pairs;
 
     private Map<String, List<Link>> byPair() {
@@ -83,9 +78,6 @@ public final class LinkDefaults {
         return a.compareTo(b) <= 0 ? a + " / " + b : b + " / " + a;
     }
 
-    /**
-     * @throws KorykiaiException for the first default that is not allowed
-     */
     public void check() {
         for (Link link : model.getLinks()) {
             if (!link.defaulted()) {
@@ -141,7 +133,6 @@ public final class LinkDefaults {
         return out;
     }
 
-    /** The default link of the pair, if one is flagged. */
     public java.util.Optional<String> defaultOf(TableIdentifier tableA, TableIdentifier tableB) {
         List<Link> links = byPair().getOrDefault(pair(tableA, tableB), List.of());
         return links.stream().filter(Link::defaulted).map(Link::getName).findFirst();

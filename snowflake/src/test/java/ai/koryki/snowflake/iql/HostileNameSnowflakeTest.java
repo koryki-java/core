@@ -46,22 +46,12 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
-/**
- * A table Snowflake can only hold under quotes, queried through the engine.
- *
- * <p>Everything else about identifier quoting is checked against rendered text. This one is the
- * only place the database itself answers, and it is the only place it can: northwind has no hostile
- * name, so none of its 593 fixtures ever sends Snowflake a quoted identifier. Without this test,
- * "Oracle and Snowflake need the upper-cased form" is an argument, not a fact.
- *
- * <p>The table is created and dropped by the test. It is named so that nobody mistakes it for data.
- */
+/** A table Snowflake can only hold under quotes, queried through the engine. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @SnowflakeUnavailable
 class HostileNameSnowflakeTest {
 
-    /** The physical name. A space and a digit-leading second word - unquotable it is not. */
-    private static final String TABLE = "koryki test Umsatz 2026";
+    private static final String TABLE = "koryki test Revenue 2026";
 
     private static Connection connection;
 
@@ -73,7 +63,7 @@ class HostileNameSnowflakeTest {
                     "CREATE OR REPLACE TABLE \""
                             + TABLE
                             + "\" "
-                            + "(\"Order Date\" DATE, \"order\" VARCHAR, \"Betrag\" NUMBER(10,2))");
+                            + "(\"Order Date\" DATE, \"order\" VARCHAR, \"Amount\" NUMBER(10,2))");
             s.execute(
                     "INSERT INTO \""
                             + TABLE
@@ -92,14 +82,6 @@ class HostileNameSnowflakeTest {
         }
     }
 
-    /**
-     * What Snowflake actually stored.
-     *
-     * <p>The premise the whole question rests on. An unquoted name is folded up, which is why
-     * northwind's {@code products} is stored {@code PRODUCTS}. But a name like this one cannot be
-     * written unquoted at all - the statement would not parse - so it is stored exactly as typed,
-     * mixed case and all. Which means upper-casing it when rendering would look for something else.
-     */
     @Test
     void snowflakeStoresAQuotedNameVerbatim() throws Exception {
         try (Statement s = connection.createStatement();
@@ -117,14 +99,12 @@ class HostileNameSnowflakeTest {
         }
     }
 
-    /** The engine, end to end, against the real table. */
     @Test
     void theEngineCanQueryIt() throws Exception {
 
         SnowflakeDatabase<ListResult<Headers>> database =
                 new SnowflakeDatabase<>("hostile", NorthwindSnowflake.connection());
 
-        // The module's own renderer, which wires SnowflakeDialect for us.
         Engine<Headers, ListResult<Headers>> engine =
                 EngineBuilder.headers(
                                 database, catalog(), () -> new SqlQueryRenderer(ZoneId.of("UTC")))
@@ -132,7 +112,7 @@ class HostileNameSnowflakeTest {
 
         ListResult<Headers> result =
                 engine.executeKQL(
-                        "FIND umsatz u FETCH u.order_date, u.bestellnummer, u.betrag",
+                        "FIND revenue u FETCH u.order_date, u.order_number, u.amount",
                         ListResult::new);
 
         assertEquals(
@@ -140,10 +120,9 @@ class HostileNameSnowflakeTest {
                 result.getRows().size(),
                 "the rendered SQL did not reach the table:\n"
                         + engine.toSql(
-                                "FIND umsatz u FETCH u.order_date, u.bestellnummer, u.betrag"));
+                                "FIND revenue u FETCH u.order_date, u.order_number, u.amount"));
     }
 
-    /** The catalog as an introspection of that table would produce it: physical names verbatim. */
     private static LinkResolver catalog() {
 
         Table table = new Table(TABLE);
@@ -152,20 +131,20 @@ class HostileNameSnowflakeTest {
                         List.of(
                                 column("Order Date", "DATE", "DATE"),
                                 column("order", "TEXT", "VARCHAR"),
-                                column("Betrag", "DECIMAL", "DECIMAL(10,2)"))));
+                                column("Amount", "DECIMAL", "DECIMAL(10,2)"))));
 
         Schema schema = new Schema("hostile");
         schema.setTables(new ArrayList<>(List.of(table)));
         schema.setRelations(new ArrayList<>());
 
-        Entity entity = new Entity("umsatz");
+        Entity entity = new Entity("revenue");
         entity.setTable(TABLE);
         entity.setAttributes(
                 new ArrayList<>(
                         List.of(
                                 attribute("order_date", "Order Date"),
-                                attribute("bestellnummer", "order"),
-                                attribute("betrag", "Betrag"))));
+                                attribute("order_number", "order"),
+                                attribute("amount", "Amount"))));
 
         Model model = new Model("hostile");
         model.setEntities(new ArrayList<>(List.of(entity)));

@@ -46,18 +46,6 @@ import org.junit.jupiter.api.Test;
 /**
  * Text that reaches the SQL through a selector or a lambda, for every dialect: the fifth way author
  * text can get into a statement (docs/INJECTION.md, path 6).
- *
- * <p>A selector names a struct field, a map key or a JSON member, and what it names is written into
- * the statement: as a text literal ({@code t.attrs['k']}), as part of a JSON path inside a literal
- * ({@code '$.a.b'}), as an identifier ({@code (t.dims).w}), or as a bare word in a path ({@code
- * a.b}). Each dialect uses its own mix of the four, so one key is escaped four ways across the
- * eight of them, and the only check that means anything is the one the other Hostile tests make:
- * read the rendered SQL the way the engine would, and look for the payload outside every literal
- * and quoted identifier.
- *
- * <p>The keys are the ones that break a naive rendering: a quote, a backslash (two engines read it
- * as an escape), a double quote and a bracket (the delimiters of a JSON path and of an identifier),
- * a {@code $} and a dot (path syntax), a statement terminator and a comment.
  */
 class HostileSelectorTest {
 
@@ -119,7 +107,6 @@ class HostileSelectorTest {
         return "'" + key.replace("'", "\\'") + "'";
     }
 
-    /** What an attacker puts in a key, and the word of it that must never be seen as SQL. */
     private static final Map<String, String> KEYS = keys();
 
     private static Map<String, String> keys() {
@@ -138,8 +125,6 @@ class HostileSelectorTest {
         m.put("\n; DROP TABLE check_complex; --", "DROP TABLE");
         return m;
     }
-
-    // ---------------------------------------------------------------------- the three kinds
 
     @Test
     void aHostileMapKeyStaysInsideItsLiteralOnEveryDialect() {
@@ -168,7 +153,6 @@ class HostileSelectorTest {
                 });
     }
 
-    /** The contrast: a field the type has is written, on every engine that has structs. */
     @Test
     void aRealStructFieldIsWrittenOnTheEnginesThatHaveStructs() {
         for (Map.Entry<String, Dialect> e : DIALECTS.entrySet()) {
@@ -226,8 +210,6 @@ class HostileSelectorTest {
                 });
     }
 
-    // ------------------------------------------------------------ unnest of a JSON array
-
     /**
      * The members of an object element are named by the catalog, and the JSON dialects write each
      * one into a path literal of a statement. A name with a quote or a backslash must stay inside
@@ -256,8 +238,6 @@ class HostileSelectorTest {
             }
         }
     }
-
-    // ------------------------------------------------------------------- lambda parameters
 
     /**
      * A parameter is a bare word of the query, and the words that are reserved in SQL are legal
@@ -289,8 +269,6 @@ class HostileSelectorTest {
             }
         }
     }
-
-    // ----------------------------------------------------------------------- honest keys
 
     @Test
     void honestKeysStillRenderOnEveryDialect() {
@@ -344,7 +322,6 @@ class HostileSelectorTest {
         }
     }
 
-    /** The same for a map key, on the engines that have maps. */
     @Test
     void everyHostileKeyIsRenderedAsAMapKeyWhereTheEngineHasMaps() {
         int checked = 0;
@@ -360,7 +337,6 @@ class HostileSelectorTest {
         assertTrue(checked >= 3, "DuckDB, Trino and Snowflake have maps: " + checked);
     }
 
-    /** The keys that {@code prefix + key} is refused for on this dialect. */
     private static List<String> refusedKeys(Dialect d, String prefix) {
         return KEYS.keySet().stream()
                 .filter(
@@ -381,8 +357,6 @@ class HostileSelectorTest {
         assertEquals(8, DIALECTS.size());
     }
 
-    // ---------------------------------------------------------------------------- machinery
-
     private interface Check {
         void accept(String name, Dialect d, String key, String word);
     }
@@ -395,11 +369,6 @@ class HostileSelectorTest {
         }
     }
 
-    /**
-     * Renders {@code fetch} and requires a refusal or a rendering in which the dangerous word of
-     * the key is not part of the statement outside every literal and quoted identifier. A dialect
-     * may refuse a key it cannot express; it may not write it as SQL.
-     */
     private static void render(String name, Dialect d, String fetch, String word) {
         String sql;
         try {
@@ -422,7 +391,6 @@ class HostileSelectorTest {
         }
     }
 
-    /** The statement with every literal and quoted identifier emptied, read as the engine does. */
     private static String skeleton(String name, String sql, Dialect dialect) {
         Literal syntax = dialect.literal();
         StringBuilder out = new StringBuilder();

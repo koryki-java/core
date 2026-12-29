@@ -47,22 +47,9 @@ import org.antlr.v4.runtime.RuleContext;
 /**
  * Finds what the rows of every list made into rows are: the type of its elements, from the type of
  * the list its call is given, and what the model says of the parts of them.
- *
- * <p>This is the whole definition of the virtual table of {@code o unnest(o.items) i}: it is made
- * when the query is analysed, from the expression, so a column, a nested list, what a lambda made
- * and the output of a block all work the same, and nothing is added to the catalog. The sources of
- * a select are visited in the order they are written, so the list of an {@code unnest} may be a
- * field of an earlier one: {@code i unnest(i.opts) q}.
- *
- * <p>A call whose argument has no type, or is not a list, is left without rows. The function
- * validator says why, with the position.
- *
- * <p>Also refused here, because it needs the scope: the alias of such a source named as an entity,
- * {@code count(i)}. Its rows have no key, and counting the fields of the element is what is meant.
  */
 public final class UnnestElements {
 
-    /** The functions whose result is a list of the elements of their first argument. */
     private static final Set<String> KEEP_ELEMENTS =
             Set.of("list_filter", "list_sort", "list_distinct", "list_concat");
 
@@ -85,7 +72,6 @@ public final class UnnestElements {
         this.levels = new SelectorLevels(resolver, root::getBlock, root::rowsOf);
     }
 
-    /** Finds the rows of every list in the query; the violations are those of {@link #apply}. */
     public List<Violation> apply(Query query) {
         new Walker().walk(query, new Scoped());
         return List.copyOf(violations);
@@ -180,7 +166,6 @@ public final class UnnestElements {
                 element, levelOf(list, scope).flatMap(l -> l.into("element")).orElse(null));
     }
 
-    /** What the model says of the parts of the value the expression is, where it says anything. */
     private Optional<MemberNames.Level> levelOf(Expression e, IQLVisibilityContext scope) {
         if (e.getField() != null) {
             Source source = scope.getSource(e.getField().getAlias());

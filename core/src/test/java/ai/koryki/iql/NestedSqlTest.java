@@ -29,7 +29,6 @@ import ai.koryki.iql.query.Selector;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** What the dialects share when they render a selector chain. */
 class NestedSqlTest {
 
     private static Selector index(int n) {

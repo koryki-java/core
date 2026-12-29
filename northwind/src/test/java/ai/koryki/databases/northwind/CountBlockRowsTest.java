@@ -37,14 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * {@code count(x)} of a block counts the rows the block returns.
- *
- * <p>It counted the key of the entity the block leads with, and added that key to the block when it
- * did not return it. In a block that groups, the database refused the query; in a {@code DISTINCT}
- * one there were suddenly more rows, without an error. The rows of the block, read one by one, say
- * here which number is right.
- */
+/** {@code count(x)} of a block counts the rows the block returns. */
 class CountBlockRowsTest {
 
     private static Generator<Headers> generator;
@@ -93,7 +86,6 @@ class CountBlockRowsTest {
         String with = "WITH b AS (" + block + ") ";
         long rows = rows(with + "FIND b x FETCH x.f f");
         assertEquals(rows, number(with + "FIND b x FETCH count(x) n"), "count");
-        // through a block that hands the rows on, under another name
         assertEquals(
                 rows,
                 number(
@@ -130,9 +122,6 @@ class CountBlockRowsTest {
         }
     }
 
-    /**
-     * The new name of the key is not one of the entity: {@code count(o)} looked for {@code o.k}.
-     */
     @Test
     void anEntityIsCountedNextToItsRenamedKey() throws SQLException {
         assertEquals(830, rows("FIND orders o FETCH o.order_id k, count(o) n"));
@@ -147,7 +136,6 @@ class CountBlockRowsTest {
                 rows(with + "FIND b x FETCH x.k k"), number(with + "FIND b x FETCH count(x) n"));
     }
 
-    /** The constant gets a free name, and the columns the query returns stay the same. */
     @Test
     void theConstantDoesNotShow() throws SQLException {
         String with = "WITH b AS (FIND orders o FETCH o.customer_id row_marker, count(o) n) ";
@@ -156,7 +144,6 @@ class CountBlockRowsTest {
         assertEquals(true, sql.contains("row_marker_2"), sql);
     }
 
-    /** A row an optional join did not find is none. */
     @Test
     void aMissingRowOfAnOptionalJoinCountsZero() throws SQLException {
         assertEquals(

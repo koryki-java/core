@@ -18,9 +18,7 @@ package ai.koryki.kql;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,17 +52,7 @@ import org.junit.jupiter.api.Test;
 /**
  * A generator and an engine that are built once and used by everyone: what a renderer supplier is
  * for.
- *
- * <p>A {@link SqlRenderer} keeps what it renders in fields, so two threads on one instance render
- * one query into the other. The claim held here is that this stops mattering once the generator is
- * given the means to make a renderer instead of a renderer: every operation asks for its own and
- * nobody ever shares one. The tests hold it with a renderer that is <em>not</em> safe to share
- * ({@link StatefulRenderer}) and with the real one, because a renderer that happens to be safe
- * proves nothing about the mechanism that is meant to make it not matter.
- *
- * <p>The instance forms are still there, deprecated, and their tests say what they still mean.
  */
-@SuppressWarnings("deprecation")
 class SharedGeneratorTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
@@ -121,7 +109,6 @@ class SharedGeneratorTest {
         }
     }
 
-    /** Says which of its instances was asked for what, in order. */
     private static final class TrackingRenderer implements SqlRenderer {
 
         private final SqlRenderer inner = duckdb();
@@ -181,7 +168,6 @@ class SharedGeneratorTest {
         return (String) result.getRows().get(0).get(0);
     }
 
-    /** What each query is on its own, with nothing else going on -- the yardstick. */
     private static List<String> alone() {
         Generator<Headers> generator =
                 new Generator<>(resolver(), SharedGeneratorTest::duckdb, Headers::of);
@@ -194,10 +180,6 @@ class SharedGeneratorTest {
         return sql;
     }
 
-    /**
-     * Runs {@code work} for every round of every thread, all released together, and returns what it
-     * reported as wrong.
-     */
     private static List<String> hammer(int threads, int rounds, Work work) throws Exception {
         List<String> wrong = Collections.synchronizedList(new ArrayList<>());
         CountDownLatch start = new CountDownLatch(1);
@@ -236,7 +218,6 @@ class SharedGeneratorTest {
 
     @FunctionalInterface
     private interface Work {
-        /** Returns what was wrong, or null. */
         String run(int query);
     }
 
@@ -250,8 +231,6 @@ class SharedGeneratorTest {
                                 + " results were not the query's own; first:\n"
                                 + wrong.get(0));
     }
-
-    // ---- shared, and correct
 
     @Test
     void oneGeneratorServesManyThreadsBecauseEachOperationHasARendererOfItsOwn() throws Exception {
@@ -290,7 +269,6 @@ class SharedGeneratorTest {
         assertNoneWrong(wrong, 8 * 150);
     }
 
-    /** The class that is actually shipped -- and about which the measurement was made. */
     @Test
     void theRealRendererWorksTheSameWayWhenTheEngineIsBuiltFromASupplier() throws Exception {
         List<String> alone = alone();
@@ -348,8 +326,6 @@ class SharedGeneratorTest {
         assertNoneWrong(wrong, 8 * 150);
     }
 
-    // ---- one renderer for one operation
-
     @Test
     void theSupplierIsNotAskedWhenTheGeneratorIsBuilt() {
         AtomicInteger asked = new AtomicInteger();
@@ -392,7 +368,6 @@ class SharedGeneratorTest {
         engine.getRenderer();
         assertEquals(6, asked.get(), "getRenderer");
 
-        // no rendering, and no catalog: nothing to ask for
         engine.formatKQL(CUSTOMERS);
         engine.executeSQL("SELECT 1", ListResult::new);
         engine.runSql("SELECT 1");
@@ -455,65 +430,6 @@ class SharedGeneratorTest {
         assertNotSame(other.getRenderer(), other.getRenderer());
         assertEquals(2, asked.get(), "and the copy asks the same supplier");
     }
-
-    // ---- what the instance forms still mean
-
-    @Test
-    void anInstanceGivenToTheDeprecatedConstructorsIsTheRendererEveryTime() {
-        SqlRenderer given = duckdb();
-        Generator<Headers> generator = new Generator<>(resolver(), given, Headers::of);
-        Engine<Headers, ListResult<Headers>> engine =
-                new Engine<>(new EchoDatabase(), resolver(), given, Headers::of);
-
-        assertSame(given, generator.getRenderer());
-        assertSame(given, generator.getRenderer());
-        assertSame(given, engine.getRenderer());
-        assertSame(given, engine.withInfo(Headers::of).getRenderer());
-    }
-
-    @Test
-    void everyDeprecatedFormStillBuildsAnEngineThatRuns() {
-        List<String> alone = alone();
-        SqlRenderer given = duckdb();
-        EchoDatabase database = new EchoDatabase();
-        List<Engine<Headers, ListResult<Headers>>> engines =
-                List.of(
-                        new Engine<>(database, resolver(), given, Headers::of),
-                        new Engine<>(database, resolver(), given, Headers::of),
-                        new Engine<>(database, resolver(), given, Headers::of, null),
-                        new EngineBuilder<Headers, ListResult<Headers>>(database, resolver(), given)
-                                .info(Headers::of)
-                                .build(),
-                        EngineBuilder.headers(database, resolver(), given).build());
-
-        for (int i = 0; i < engines.size(); i++) {
-            int form = i;
-            Engine<Headers, ListResult<Headers>> engine = engines.get(i);
-            assertAll(
-                    () ->
-                            assertEquals(
-                                    alone.get(0),
-                                    echoed(engine.executeKQL(CUSTOMERS, ListResult::new)),
-                                    "engine form " + form),
-                    () -> assertSame(given, engine.getRenderer(), "engine form " + form));
-        }
-        Generator<Headers> generator = new Generator<>(resolver(), given, Headers::of);
-        assertEquals(alone.get(0), generator.toSql(CUSTOMERS));
-    }
-
-    @Test
-    void theSupplierFormsAndTheInstanceFormsRenderTheSameSql() {
-        Generator<Headers> supplied =
-                new Generator<>(resolver(), SharedGeneratorTest::duckdb, Headers::of);
-        Generator<Headers> instance = new Generator<>(resolver(), duckdb(), Headers::of);
-
-        for (String kql : QUERIES) {
-            assertEquals(instance.toSql(kql), supplied.toSql(kql), kql);
-        }
-        assertNotEquals(supplied.toSql(CUSTOMERS), supplied.toSql(PRODUCTS));
-    }
-
-    // ---- what a wrong supplier says
 
     @Test
     void aSupplierThatReturnsNothingIsNamedWhereItIsUsed() {

@@ -31,26 +31,13 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.Vocabulary;
 import org.antlr.v4.runtime.misc.IntervalSet;
 
-/**
- * ANTLR's recovery, with messages a writer can act on.
- *
- * <p>The recovery itself is the default one and is not touched; only the sentences change. ANTLR
- * words an error with the grammar's internals: {@code mismatched input 'FETCH' expecting {'AND',
- * SELECTOR_INT, SELECTOR_ID, '-', '+'}}. Here the same error reads {@code unexpected 'FETCH';
- * expected AND, '+', '-', '@index'}: keywords bare, punctuation quoted, and a token without a fixed
- * spelling by what it is, not by what the grammar calls it.
- *
- * <p>A list longer than {@link #MAX_EXPECTED} is not a help, it is a dump of everything that could
- * start an expression, so the message then only names what was found.
- */
+/** ANTLR's recovery, with messages a writer can act on. */
 public class FriendlyErrorStrategy extends DefaultErrorStrategy {
 
-    /** More alternatives than this are not named. */
     static final int MAX_EXPECTED = 8;
 
     private static final Pattern KEYWORD = Pattern.compile("[A-Z][A-Z_]*");
 
-    /** What the grammar-independent tokens are called when they are not spelled. */
     private static final Map<String, Message> COMMON =
             Map.of(
                     "ID", Message.of("token.name"),
@@ -63,15 +50,10 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
     private final Map<String, Message> names;
     private Message said;
 
-    /** Without grammar-specific names; a symbolic token not known here is shown lower-cased. */
     public FriendlyErrorStrategy() {
         this(Map.of());
     }
 
-    /**
-     * @param names what the grammar's symbolic tokens are called for a writer, by token name; they
-     *     take precedence over the common names
-     */
     public FriendlyErrorStrategy(Map<String, Message> names) {
         this.names = names;
     }
@@ -126,13 +108,11 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
         report(recognizer, t, unexpected(recognizer, t, getExpectedTokens(recognizer)), null);
     }
 
-    /** ANTLR hands listeners a String; the message it was made from is kept for {@link #said}. */
     private void report(Parser recognizer, Token at, Message message, RecognitionException e) {
         said = message;
         recognizer.notifyErrorListeners(at, message.toString(), e);
     }
 
-    /** The message behind the text a listener was given, to be read in a language. */
     static Message said(Parser recognizer, String text) {
         return recognizer.getErrorHandler() instanceof FriendlyErrorStrategy f
                         && f.said != null
@@ -158,10 +138,6 @@ public class FriendlyErrorStrategy extends DefaultErrorStrategy {
                         + "'");
     }
 
-    /**
-     * The alternatives as one phrase, or {@code null} when they are too many to be a help. "one of"
-     * is left out of a pair, where "A or B" says it.
-     */
     private Message expected(Parser recognizer, IntervalSet expectedTokens) {
         if (expectedTokens == null || expectedTokens.isNil()) {
             return null;

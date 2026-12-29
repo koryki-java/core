@@ -44,7 +44,6 @@ class UnnestKnownFunctionTest {
 
     private static final String SOURCE = "FIND check_complex t, t unnest(t.items) i FETCH t.nr";
 
-    /** The violations on DuckDB, which supports it. */
     private static List<Violation> duckdb(String kql) {
         return KQLTranspiler.builder(kql, ComplexService.resolver())
                 .functions(DuckdbBaseDialect.INSTANCE.getFunctionRenderer())
@@ -52,7 +51,6 @@ class UnnestKnownFunctionTest {
                 .violations();
     }
 
-    /** The violations in the standard catalog, where lists are not supported. */
     private static List<Violation> standard(String kql) {
         return KQLTranspiler.builder(kql, ComplexService.resolver())
                 .functions(StandardFunctions.registry())

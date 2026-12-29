@@ -35,10 +35,6 @@ import java.util.function.Function;
  * What a model says of the parts of the column a field stands for: the names of its fields, as
  * {@link MemberNames.Level}. The rule that translates the names of a selector and the validator
  * that explains a failed one need the same answer, so it is found here, once.
- *
- * <p>A field of a table is the attribute of its entity. A field of a block is the output of the
- * block, followed to the column it projects, through any number of blocks; an output that is
- * computed (a function, a selection) has no parts the model could have named.
  */
 public final class SelectorLevels {
 
@@ -46,10 +42,6 @@ public final class SelectorLevels {
     private final Function<String, Block> blocks;
     private final Function<Source, RowType> rows;
 
-    /**
-     * @param blocks the block of an id, or null where the id is no block
-     * @param rows what the rows of a list made into rows are, or null where it has none
-     */
     public SelectorLevels(
             LinkResolver resolver, Function<String, Block> blocks, Function<Source, RowType> rows) {
         this.resolver = resolver;
@@ -57,14 +49,12 @@ public final class SelectorLevels {
         this.rows = rows;
     }
 
-    /** The names of the column the field {@code name} of {@code source} stands for. */
     public Optional<MemberNames.Level> of(Source source, String name) {
         return of(source, name, new HashSet<>());
     }
 
     private Optional<MemberNames.Level> of(Source source, String name, Set<String> seen) {
         if (source.getCall() != null) {
-            // a field of a list made into rows is a field of its element
             RowType type = rows.apply(source);
             if (type == null || type.level() == null) {
                 return Optional.empty();

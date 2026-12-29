@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-/** Move LogicalExpressions from filter to having, if aggregats are present. */
+/** Move LogicalExpressions from filter to having, if aggregates are present. */
 public class HavingRule {
 
     private final Query query;

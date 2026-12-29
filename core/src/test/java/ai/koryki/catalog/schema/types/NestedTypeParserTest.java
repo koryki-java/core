@@ -33,10 +33,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/**
- * The recursive part of {@link TypeDescriptorParser}: the nested spelling DuckDB prints, read into
- * a tree of {@link TypeDescriptor}s, to any depth.
- */
 class NestedTypeParserTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};
@@ -56,8 +52,6 @@ class NestedTypeParserTest {
     private static String portable(String family, String dialectType) {
         return parse(family, dialectType).portable();
     }
-
-    // ---- every shape of the check_complex table ------------------------------------------------
 
     @ParameterizedTest(name = "{1} -> {2}")
     @CsvSource(
@@ -159,13 +153,11 @@ class NestedTypeParserTest {
         assertEquals("ARRAY(INTEGER)", portable("ARRAY", "ARRAY(INTEGER)"));
         assertEquals("ARRAY(INTEGER)", portable("ARRAY", "LIST(INTEGER)"));
         assertEquals("STRUCT(a:INTEGER)", portable("STRUCT", "ROW(a INTEGER)"));
-        // Oracle's leaf names inside collections and object types
         assertEquals(
                 "ARRAY(STRUCT(sku:TEXT,price:DECIMAL,w:FLOAT))",
                 portable(
                         "ARRAY",
                         "ARRAY(ROW(sku VARCHAR2(20), price NUMBER(10,2), w BINARY_DOUBLE))"));
-        // Snowflake's structured OBJECT and the spellings it prints
         assertEquals("STRUCT(a:INTEGER)", portable("STRUCT", "OBJECT(a INTEGER)"));
         assertEquals(
                 "ARRAY(STRUCT(sku:TEXT,price:DECIMAL,ts:TIMESTAMP))",
@@ -179,8 +171,6 @@ class NestedTypeParserTest {
                         "ARRAY(MAP(VARCHAR, OBJECT(a ARRAY(INTEGER), b MAP(INTEGER,"
                                 + " ARRAY(VARCHAR)))))"));
     }
-
-    // ---- round trip ---------------------------------------------------------------------------
 
     @ParameterizedTest
     @ValueSource(
@@ -256,15 +246,12 @@ class NestedTypeParserTest {
     }
 
     private static String rootFamily(String dialectType) {
-        // the declared family of a root is whatever the spelling says
         String t = dialectType.stripLeading().toUpperCase();
         if (t.endsWith("]")) {
             return "ARRAY";
         }
         return t.startsWith("STRUCT") ? "STRUCT" : "MAP";
     }
-
-    // ---- errors -------------------------------------------------------------------------------
 
     @ParameterizedTest
     @ValueSource(
@@ -304,8 +291,6 @@ class NestedTypeParserTest {
         assertTrue(e.getMessage().contains("FROBNICATE"), e.getMessage());
         assertTrue(e.getMessage().contains("column 'c'"), e.getMessage());
     }
-
-    // ---- the descriptor itself ----------------------------------------------------------------
 
     @Test
     void scalarsAreUnchanged() {

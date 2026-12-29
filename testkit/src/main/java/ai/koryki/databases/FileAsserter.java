@@ -21,56 +21,23 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import ai.koryki.antlr.Text;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class FileAsserter {
 
-    public static void resourceAssert(String expected, String actual) throws IOException {
-        InputStream e = FileAsserter.class.getResourceAsStream(expected);
-        scriptAssert(e, actual, expected);
-    }
-
-    public static void scriptAssert(InputStream expected, String actual, String msg)
-            throws IOException {
-
-        List<String> expectedLines = convert(expected);
-        List<String> actuaLines = Arrays.asList(actual.split(Text.NL));
-        scriptAssert(expectedLines, actuaLines, msg);
-    }
-
     public static void scriptAssert(String expected, String actual, String msg) {
 
-        // List<String> expectedLines = convert(expected);
         List<String> expectedLines = Arrays.asList(expected.split(Text.NL));
         List<String> actuaLines = Arrays.asList(actual.split(Text.NL));
         scriptAssert(expectedLines, actuaLines, msg);
-    }
-
-    public static String string(InputStream in) throws IOException {
-        ByteArrayOutputStream result = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        int length;
-        while ((length = in.read(buffer)) != -1) {
-            result.write(buffer, 0, length);
-        }
-        return result.toString(StandardCharsets.UTF_8.name());
     }
 
     public static List<String> convert(InputStream in) {
         return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))
                 .lines()
                 .collect(Collectors.toList());
-    }
-
-    public static void scriptAssert(Path expected, Path actual, String msg) throws IOException {
-
-        List<String> expectedLines = Files.readAllLines(expected);
-        List<String> actuaLines = Files.readAllLines(actual);
-        scriptAssert(expectedLines, actuaLines, msg);
     }
 
     public static void scriptAssert(String expected, String actual) {
@@ -107,9 +74,5 @@ public class FileAsserter {
             a = a.substring(0, a.length() - 1);
         }
         return a;
-    }
-
-    public static Path getSibling(Path file, String ext, String target) {
-        return file.resolveSibling(file.getFileName().toString().replace(ext, target));
     }
 }

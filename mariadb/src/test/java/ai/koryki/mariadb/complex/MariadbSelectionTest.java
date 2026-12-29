@@ -31,10 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * The SQL of selectors on MariaDB, whose one nested value is JSON. No connection is needed; what
- * the SQL returns is the business of {@link ComplexMariadbEngineTest}.
- */
 class MariadbSelectionTest {
 
     private static final LinkResolver RESOLVER =
@@ -62,7 +58,6 @@ class MariadbSelectionTest {
                 // read an object as a list of one
                 "t.doc@n|CASE WHEN JSON_TYPE(JSON_QUERY(t.doc, '$')) = 'OBJECT' THEN COALESCE(JSON_QUERY(t.doc, '$.n'), JSON_VALUE(t.doc, '$.n')) END",
                 "t.doc@a@b@1|JSON_TYPE(JSON_QUERY(t.doc, '$.a.b')) = 'ARRAY' THEN COALESCE(JSON_QUERY(t.doc, '$.a.b[0]'), JSON_VALUE(t.doc, '$.a.b[0]'))",
-                // from the end
                 "t.doc@-1|'$[last]'",
                 "t.doc@-3|'$[last-2]'",
                 "t.doc@'a b'|'$.\"a b\"'",

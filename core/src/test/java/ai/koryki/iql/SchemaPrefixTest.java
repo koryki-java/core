@@ -31,11 +31,6 @@ import org.junit.jupiter.api.Test;
 /**
  * The schema a catalog's tables live in ({@link Schema#getSchemaPrefix}), as the renderer writes
  * it.
- *
- * <p>What is being protected is the difference between a base table and a block. Both stand in a
- * FROM clause, and only one of them is in a schema: {@code sales.customers} is a table, {@code
- * sales.b} would be a name that exists nowhere. The blocks are what a text rewrite of the finished
- * SQL would get wrong, which is why the prefix is applied while rendering.
  */
 class SchemaPrefixTest {
 
@@ -111,7 +106,6 @@ class SchemaPrefixTest {
         assertTrue(sql.contains("sales.orders o"), sql);
     }
 
-    /** The EXISTS sub-select is rendered by a select renderer of its own. */
     @Test
     void thePrefixReachesTheTablesInsideAnExistsSubselect() {
         String sql =

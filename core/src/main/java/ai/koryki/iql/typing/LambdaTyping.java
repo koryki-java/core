@@ -19,12 +19,4 @@ package ai.koryki.iql.typing;
 import ai.koryki.catalog.types.TypeDescriptor;
 import java.util.List;
 
-/**
- * What the function a lambda is passed to makes of it: the type of each parameter, and the type of
- * the body with those parameters in scope. Returned by {@link ExpressionTypeResolver#bindLambdas};
- * null where a lambda could not be typed.
- *
- * @param parameterTypes one per parameter the lambda declares
- * @param bodyType what the body returns, null if it cannot be typed
- */
 public record LambdaTyping(List<TypeDescriptor> parameterTypes, TypeDescriptor bodyType) {}

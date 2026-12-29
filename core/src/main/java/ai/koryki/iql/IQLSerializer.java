@@ -75,7 +75,6 @@ public class IQLSerializer {
             StringBuilder b = new StringBuilder();
 
             b.append(indent(indent) + setOperand(set, set.getLeft(), false, indent));
-            // b.append(SqlRenderer.NL);
             b.append(indent(indent) + set.getOperator());
             b.append(SqlRenderer.NL);
             b.append(indent(indent) + setOperand(set, set.getRight(), true, indent));
@@ -362,7 +361,6 @@ public class IQLSerializer {
         } else if (expression.getNode() != null) {
             return "(" + toString(expression.getNode(), indent, false) + ")";
         } else if (expression.getOp() == null && expression.getRight().isEmpty()) {
-            // A bare boolean predicate — the expression alone, no operator to emit.
             b.append(toString(expression.getLeft(), indent));
         } else {
 
@@ -415,7 +413,6 @@ public class IQLSerializer {
                             : "(" + String.join(", ", lambda.getParameters()) + ")";
             b.append(parameters).append(" -> ").append(toString(lambda.getBody(), indent));
         } else if (expression.getSelection() != null) {
-            // base and steps, attached: c.items@1@sku; a parenthesised base keeps its parens
             b.append(toString(expression.getSelection().getBase(), indent));
             expression.getSelection().getSelectors().forEach(s -> b.append(selector(s)));
         } else if (expression.getParameter() != null) {
@@ -462,7 +459,6 @@ public class IQLSerializer {
         return b.toString();
     }
 
-    /** A selector as it is written in KQL and IQL, normalised: {@code @1:3}, {@code @'a key'}. */
     public static String selector(Selector s) {
         if (s.getId() != null) {
             return "@" + s.getId();
@@ -563,7 +559,6 @@ public class IQLSerializer {
                         + toString(exists.getStart(), indent, true));
         b.append(toJoin(exists.getStart(), exists.getJoin(), indent + 1));
 
-        // residual clauses the push rules could not move onto a single source
         b.append(toFilter(exists.getFilter(), indent + 1));
         b.append(toHaving(exists.getHaving(), indent + 1));
 
@@ -576,7 +571,6 @@ public class IQLSerializer {
         StringBuilder b = new StringBuilder();
         b.append("ORDER ");
         b.append(toString(order.getExpression(), indent));
-        // b.append(indent(indent) + " ");
         if (order.getSort() != null) {
             b.append(" " + (order.getSort().equals(Order.SORT.ASC) ? "ASC" : "DESC"));
         }

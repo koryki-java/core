@@ -55,7 +55,6 @@ public class SelectorValidator implements Visitor, Collector<List<Violation>> {
     private final IQLVisibilityContext rootVisibility;
     private final Deque<IQLVisibilityContext> scopes = new ArrayDeque<>();
 
-    /** Without a catalog, resolver or visibility there is nothing to type against: no checks. */
     public SelectorValidator(
             Map<Object, RuleContext> iqlToContext,
             FunctionCatalog functions,

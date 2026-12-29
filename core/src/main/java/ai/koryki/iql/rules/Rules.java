@@ -59,16 +59,7 @@ public class Rules {
         return blockIdToLeadingTableMap;
     }
 
-    /**
-     * Takes over the origin of {@code origin} for all {@code created} nodes.
-     *
-     * <p>Does nothing when the trigger itself has no origin — then none better is known for the new
-     * node either, and the previous behaviour stands.
-     *
-     * @param iqlToContext the model node to parser context mapping; may be {@code null}
-     * @param origin the node the new ones came into being for
-     * @param created the newly created nodes
-     */
+    /** Takes over the origin of {@code origin} for all {@code created} nodes. */
     static void inherit(Map<Object, RuleContext> iqlToContext, Object origin, Object... created) {
 
         if (iqlToContext == null || origin == null) {

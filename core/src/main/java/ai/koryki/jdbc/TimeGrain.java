@@ -16,7 +16,6 @@
  */
 package ai.koryki.jdbc;
 
-/** The step of time a value of a column stands for, see {@link ColumnInfo#getGrain()}. */
 public enum TimeGrain {
     YEAR,
     QUARTER,

@@ -23,14 +23,10 @@ package ai.koryki.quantity;
  */
 public record Unit(String code, String symbol, DimVector dim, int decimals) {
 
-    /**
-     * A unit whose display precision is not a property of the unit itself: {@code decimals = -1}.
-     */
     public Unit(String code, String symbol, DimVector dim) {
         this(code, symbol, dim, -1);
     }
 
-    /** Whether this unit prescribes how many decimal places its values show — currencies do. */
     public boolean hasDecimals() {
         return decimals >= 0;
     }

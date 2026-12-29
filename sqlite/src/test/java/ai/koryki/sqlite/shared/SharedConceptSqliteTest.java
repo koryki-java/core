@@ -29,11 +29,6 @@ import ai.koryki.sqlite.iql.SqlQueryRenderer;
 import ai.koryki.sqlite.northwind.NorthwindSqlite;
 import java.util.Locale;
 
-/**
- * A concept that columns share on SQLite: the table {@code check_shared}, created by {@code
- * ./gradlew :sqlite:createShared (the database is built into the northwind-sqlite artifact)}. A
- * position is a JSON object stored as text, and route a JSON array of them.
- */
 public class SharedConceptSqliteTest extends SharedConceptContract {
 
     private static final String DB = "/ai/koryki/sqlite/databases/shared";

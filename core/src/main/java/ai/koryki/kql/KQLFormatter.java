@@ -37,16 +37,6 @@ import org.antlr.v4.runtime.tree.ParseTreeWalker;
 /**
  * Pretty-prints a parsed KQL query; with a {@link Translator}, rewrites it from one business
  * vocabulary into another (see TranslateToGermanTest).
- *
- * <p>Translation invariants:
- *
- * <ul>
- *   <li>Block IDs are user-invented names, never vocabulary — they are structurally exempt from
- *       translation (the constructor wraps the translator so a block named like an entity cannot be
- *       torn apart between its definition and its references).
- *   <li>An output field without a header is a model attribute and is translated via {@code
- *       toColumn}; the header itself is user text and is emitted verbatim.
- * </ul>
  */
 public class KQLFormatter {
 
@@ -144,14 +134,7 @@ public class KQLFormatter {
         return b.toString();
     }
 
-    /**
-     * Appendix for clauses an extended grammar knows and this one does not.
-     *
-     * <p>Empty in core: the grammar from {@code kqlcore} has no VISUALIZE rule, so there is nothing
-     * to append here. The {@code visualize} project overrides the method and prints the clause
-     * <em>verbatim</em> from the parse tree — channel, mark and column names in it are user text,
-     * not model vocabulary, and may stay unchanged even under translation.
-     */
+    /** Appendix for clauses an extended grammar knows and this one does not. */
     protected String formatExtensions(KQLParser.QueryContext script) {
         return "";
     }
@@ -248,14 +231,6 @@ public class KQLFormatter {
          * A {@code select} used as an ordinary expression -- a scalar subquery in a FETCH item, a
          * FILTER comparison, anywhere an expression may stand -- parenthesized the way it was
          * written.
-         *
-         * <p>Goes through {@link #subSelect}, not {@code KQLFormatter.this.toSelect}: that method
-         * always branches off the formatter's own root {@link #visibilityContext}, so a select
-         * nested this way could never see an outer alias to correlate against -- exactly the gap
-         * {@code EXISTS} does not have, since {@link #toExists} already builds its inner {@code
-         * SelectFormatter} from {@code this.visibilityContext}, not the root. A nested select at
-         * the top of a query (via {@code toSet}) still starts from the root deliberately: nothing
-         * outside a query is in scope for it to inherit.
          */
         private String toNestedSelect(KQLParser.SelectContext select, int indent) {
             SelectFormatter s2s = subSelect(select);
@@ -267,8 +242,6 @@ public class KQLFormatter {
         }
 
         private String toSubSelect(KQLParser.SelectContext select, int indent) {
-
-            // visibilityContext.child(select);
 
             StringBuilder b = new StringBuilder();
 
@@ -322,17 +295,6 @@ public class KQLFormatter {
             }
             return b.toString();
         }
-
-        //        private Boolean asc(ParseTree t) {
-        //            if (t instanceof TerminalNode) {
-        //                TerminalNode n = (TerminalNode) t;
-        //                if (n.getSymbol().getType() == KQLParser.ASC || n.getSymbol().getType() ==
-        // KQLParser.DESC) {
-        //                    return n.getSymbol().getType() == KQLParser.ASC;
-        //                }
-        //            }
-        //            return null;
-        //        }
 
         private String toLogicalNode(
                 KQLParser.Logical_expressionContext logicalExpression, int indent) {
@@ -444,7 +406,6 @@ public class KQLFormatter {
             } else if (unaryLogicalExpressionContext.exists() != null) {
                 return toExists(unaryLogicalExpressionContext.exists(), indent);
             } else if (!unaryLogicalExpressionContext.expression().isEmpty()) {
-                // A boolean expression standing alone as a predicate — nothing to add around it.
                 return toExpression(unaryLogicalExpressionContext.expression(0), indent);
             } else {
                 throw new KorykiaiException();
@@ -503,13 +464,8 @@ public class KQLFormatter {
             if (ret.h != null) {
                 b.append(" " + ret.h.getText());
             }
-            // The label only exists when a header does (the grammar nests it), so it is written
-            // inside neither branch by accident: it was simply missing, and nothing noticed because
-            // the round-trip compares the generated SQL, which a display string never reaches.
-            // IQLSerializer kept it all along -- the two serialisers disagreed about the same
-            // query.
             if (ret.label != null) {
-                b.append(" " + ret.label.getText()); // the token carries its own quotes
+                b.append(" " + ret.label.getText());
             }
 
             if (ret.ASC() != null) {
@@ -617,7 +573,6 @@ public class KQLFormatter {
                                     .toList());
             StringBuilder b = new StringBuilder(head);
             for (int i = 0; i < translated.size(); i++) {
-                // a step the translation left alone is written as it was typed
                 ai.koryki.iql.query.Selector original =
                         ai.koryki.iql.IQLQueryMapper.toSelector(written.get(i).getText());
                 b.append(
@@ -830,16 +785,6 @@ public class KQLFormatter {
         /**
          * Renders a {@code join} clause back: {@code VIA name}, {@code [a, b]} or {@code [a=x,
          * b=y]}, with the trailing space the callers expect, or nothing when no join was written.
-         *
-         * <p>The column names are printed verbatim, not through {@link Translator#field}. That hook
-         * needs the source a column belongs to, and only the right-hand source stands in the parse
-         * tree — the left one is an alias bound elsewhere in the query, which resolving belongs to
-         * the model rather than to a formatter walking the tree. Translating one side and leaving
-         * the other would read worse than translating neither, so a translated explicit join is
-         * deliberately still open.
-         *
-         * <p>The placement is normalised in front of the source, as it always was for {@code VIA}:
-         * the grammar accepts the clause on either side, the formatter writes one of them.
          */
         private String toJoin(KQLParser.JoinContext join, String leftEntity, String rightEntity) {
             if (join == null) {
@@ -880,7 +825,6 @@ public class KQLFormatter {
             return b.append("] ").toString();
         }
 
-        /** The entity an alias stands for, or the alias itself when it is a block id. */
         private String entityOf(String alias) {
             KQLParser.SourceContext src = visibilityContext.getSource(alias);
             return src != null && src.name != null ? src.name.getText() : alias;
@@ -930,12 +874,10 @@ public class KQLFormatter {
             return b.toString();
         }
 
-        /** The name of the entity a source is, or null for a list made into rows. */
         private String entityName(KQLParser.SourceContext source) {
             return source.name != null ? source.name.getText() : null;
         }
 
-        /** An entity in the words of the translator, or the call that makes a list into rows. */
         private String sourceText(KQLParser.SourceContext source) {
             return source.call != null
                     ? toFunction(source.call, 0)

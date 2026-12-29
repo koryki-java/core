@@ -23,10 +23,6 @@ import java.sql.Statement;
 /**
  * One start of a program that opens the Northwind database, as a process of its own: open it, ask
  * it one question, say what came back and where the file was.
- *
- * <p>Only {@link NorthwindDuckdbTest} runs this. It has to be a process and not a thread: the lock
- * that used to kill programs is taken by the operating system between processes, and inside one JVM
- * DuckDB shares a database it already has open for a path and never notices a conflict.
  */
 public final class DatabaseChild {
 

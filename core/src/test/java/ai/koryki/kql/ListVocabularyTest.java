@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** What a list answers about itself, and how it is asked: functions, and IN over a list column. */
 class ListVocabularyTest {
 
     private static String sql(String kql) {

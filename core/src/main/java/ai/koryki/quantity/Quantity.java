@@ -20,29 +20,16 @@ package ai.koryki.quantity;
  * What the values of a column measure: display unit, business kind and dimension. The combinators
  * follow the calculus of quantities and never throw. What cannot be derived is {@link #UNKNOWN},
  * because a description must never break a query.
- *
- * <p>A quantity without a {@link #unit} is one of two things, and {@link #mixedUnits} tells them
- * apart. Either nobody stated the unit, or the values are made of several that do not go together,
- * like euros and dollars, and no unit is right. The second stays that way through any further
- * calculation.
- *
- * @param unit the unit of every value; null when none is stated or several are mixed
- * @param mixedUnits whether the values are made of units that do not go together
- * @param kind the business meaning; null when the dimension has no name
- * @param dim the dimension; empty for a ratio
- * @param known separates "nothing stated anywhere" from a dimension that is known to be empty
  */
 public record Quantity(
         Unit unit, boolean mixedUnits, QuantityKind kind, DimVector dim, boolean known) {
 
-    /** Nothing known about the column: no declaration, or no way to derive it. */
     public static final Quantity UNKNOWN = new Quantity(null, false, null, DimVector.NONE, false);
 
     /** Bare literals and derived ratios: the dimension is empty, but that is known. */
     public static final Quantity DIMENSIONLESS =
             new Quantity(null, false, null, DimVector.NONE, true);
 
-    /** Result of count(...): dimension COUNT, unit "1". */
     public static final Quantity COUNT = UnitRegistry.quantity("1", "count");
 
     public Quantity {
@@ -97,12 +84,10 @@ public record Quantity(
                         : other.unit != null && unit.code().equals(other.unit.code()));
     }
 
-    /** The unit as a title shows it, such as "€"; null when there is nothing to show. */
     public String symbol() {
         return unit != null && !unit.symbol().isEmpty() ? unit.symbol() : null;
     }
 
-    /** Whether a calculation with the other leaves several units of one dimension in the values. */
     private boolean mixes(Quantity other) {
         return mixedUnits
                 || other.mixedUnits

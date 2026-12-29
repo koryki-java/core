@@ -84,10 +84,8 @@ class FunctionRegistryTest {
                         .args(arg("value", CoreTypeFamily.FLOAT));
         r.register(fromInt).register(fromDouble);
 
-        // type-aware collides: same arity, disjoint families -> both survive
         assertEquals(2, r.overloads("to_text").size());
 
-        // resolution picks the overload whose declared family matches the call's argument family
         assertSame(fromInt, r.lookup("to_text", 1, () -> List.of(CoreTypeFamily.INTEGER)));
         assertSame(fromDouble, r.lookup("to_text", 1, () -> List.of(CoreTypeFamily.FLOAT)));
     }

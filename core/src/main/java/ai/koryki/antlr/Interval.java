@@ -46,14 +46,6 @@ public class Interval {
         this.msg = Message.plain(msg);
     }
 
-    /**
-     * An interval that also knows where the offending token is.
-     *
-     * @param line 1-based line of the offending token
-     * @param col 1-based column of the offending token
-     * @param expected the keywords and punctuation the grammar would have accepted there
-     * @param didYouMean keywords that were probably meant
-     */
     public Interval(
             int start,
             int stop,
@@ -69,7 +61,6 @@ public class Interval {
         this.didYouMean = List.copyOf(didYouMean);
     }
 
-    /** The same with a text that can be read in several languages. */
     public Interval(
             int start,
             int stop,
@@ -86,24 +77,6 @@ public class Interval {
         return start <= i && i <= stop;
     }
 
-    @Deprecated
-    public boolean start(int i) {
-        return isStart(i);
-    }
-
-    public boolean isStart(int i) {
-        return start == i;
-    }
-
-    @Deprecated
-    public boolean stop(int i) {
-        return isStop(i);
-    }
-
-    public boolean isStop(int i) {
-        return stop == i;
-    }
-
     public int getStart() {
         return start;
     }
@@ -116,17 +89,14 @@ public class Interval {
         return msg.toString();
     }
 
-    /** The message, to be read in a language. */
     public Message getText() {
         return msg;
     }
 
-    /** 1-based line of the offending token, or 0 when unknown. */
     public int getLine() {
         return line;
     }
 
-    /** 1-based column of the offending token, or 0 when unknown. */
     public int getCol() {
         return col;
     }
@@ -135,12 +105,10 @@ public class Interval {
         return line > 0 && col > 0;
     }
 
-    /** Keywords and punctuation that would have been accepted; empty when none can be named. */
     public List<String> getExpected() {
         return expected;
     }
 
-    /** Keywords that were probably meant; empty when nothing is close. */
     public List<String> getDidYouMean() {
         return didYouMean;
     }

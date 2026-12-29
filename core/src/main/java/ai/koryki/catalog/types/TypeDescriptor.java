@@ -33,7 +33,6 @@ import java.util.stream.IntStream;
  */
 public class TypeDescriptor {
 
-    /** A struct field name that needs no quoting in the canonical spelling. */
     private static final Pattern SIMPLE_NAME = Pattern.compile("[a-z_][a-z0-9_]*");
 
     public static final TypeDescriptor DATE =
@@ -181,14 +180,10 @@ public class TypeDescriptor {
         return typeEncoding;
     }
 
-    // ---- complex types ------------------------------------------------------------------------
-
-    /** A list of {@code element}: DuckDB {@code T[]}. */
     public static TypeDescriptor array(TypeDescriptor element) {
         return array(element, -1);
     }
 
-    /** A fixed-size array of {@code element}: DuckDB {@code T[n]}; {@code length} -1 is a list. */
     public static TypeDescriptor array(TypeDescriptor element, int length) {
         Objects.requireNonNull(element, "element");
         if (length == 0 || length < -1) {
@@ -219,7 +214,6 @@ public class TypeDescriptor {
                 -1);
     }
 
-    /** A struct; {@code names} and {@code types} are parallel, names unique ignoring case. */
     public static TypeDescriptor struct(List<String> names, List<TypeDescriptor> types) {
         if (names.isEmpty() || names.size() != types.size()) {
             throw new IllegalArgumentException(
@@ -247,7 +241,6 @@ public class TypeDescriptor {
         return SIMPLE_NAME.matcher(name).matches() ? name : '"' + name.replace("\"", "\"\"") + '"';
     }
 
-    /** The same JSON type with a declared content; null removes it. */
     public TypeDescriptor withShape(TypeDescriptor shape) {
         if (typeFamily != CoreTypeFamily.JSON) {
             throw new IllegalStateException("only JSON has a shape, this is " + portable());
@@ -264,7 +257,6 @@ public class TypeDescriptor {
                 shape);
     }
 
-    /** The declared content of a JSON value, or null when nothing is declared. */
     public TypeDescriptor shape() {
         return shape;
     }
@@ -275,17 +267,14 @@ public class TypeDescriptor {
                 || typeFamily == CoreTypeFamily.MAP;
     }
 
-    /** Element, key and value, or the field types in order; empty for a scalar. */
     public List<TypeDescriptor> children() {
         return children;
     }
 
-    /** The field names of a struct, parallel to {@link #children()}; empty otherwise. */
     public List<String> fieldNames() {
         return fieldNames;
     }
 
-    /** The fixed size of an ARRAY, or -1 for a list and for every other type. */
     public int length() {
         return length;
     }
@@ -311,7 +300,6 @@ public class TypeDescriptor {
         return i < 0 ? Optional.empty() : Optional.of(children.get(i));
     }
 
-    /** Position of a struct field, exact match first, then ignoring case; -1 when absent. */
     int fieldIndex(String name) {
         require(CoreTypeFamily.STRUCT, "field");
         int i = fieldNames.indexOf(name);
@@ -358,10 +346,6 @@ public class TypeDescriptor {
         return portable(PartNames.PLAIN);
     }
 
-    /**
-     * The type as {@link #portable()} writes it, with the fields of a struct called what a model
-     * calls them, for a message to the person who writes those names.
-     */
     public String portable(PartNames names) {
         if (typeFamily == null) {
             return TypeNames.TYPE_NULL;
@@ -407,7 +391,6 @@ public class TypeDescriptor {
                 + precision
                 + ", scale="
                 + scale
-                // a scalar prints exactly as before; only a container shows its tree
                 + (isComplex() || shape != null ? ", type=" + portable() : "")
                 + '}';
     }

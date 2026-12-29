@@ -25,7 +25,6 @@ import ai.koryki.catalog.schema.Schema;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The condition of a relation: what it reads, what it refuses, and how the loader checks it. */
 class RelationConditionTest {
 
     @Test

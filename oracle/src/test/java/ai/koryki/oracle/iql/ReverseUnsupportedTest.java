@@ -32,11 +32,6 @@ import org.junit.jupiter.api.Test;
  * Oracle's REVERSE reverses <em>bytes</em>, not characters. Measured against the live database,
  * {@code reverse('Königlich')} comes back as corrupted text where every other supported engine
  * returns {@code hcilginöK} — with no error and no warning.
- *
- * <p>A function that silently yields mojibake is worse than one that is absent, so Oracle declares
- * it unsupported. Pinned here precisely because the function <em>does</em> exist on Oracle and
- * <em>does</em> appear to work on ASCII: nothing about the engine would tell the next reader why
- * this is deliberate. Transpile-only, no database needed.
  */
 public class ReverseUnsupportedTest {
 
@@ -63,7 +58,6 @@ public class ReverseUnsupportedTest {
                         + violations);
     }
 
-    /** The neighbouring case: a function Oracle renders fine is not caught by the same net. */
     @Test
     public void upperIsStillAccepted() throws IOException {
         assertTrue(

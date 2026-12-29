@@ -29,10 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Copies of the schema classes. They live here and not on the classes, which are plain data: a copy
- * is something done to them.
- */
 public final class SchemaCopy {
 
     private SchemaCopy() {}
@@ -68,6 +64,8 @@ public final class SchemaCopy {
         copy.setDescription(tabpe.getDescription());
         copy.setColumns(
                 tabpe.getColumns().stream().map(c -> deepCopy(c)).collect(Collectors.toList()));
+        copy.setPrimaryKey(tabpe.getPrimaryKey());
+        copy.setUniqueKeys(tabpe.getUniqueKeys());
         if (tabpe.getIndexes() != null) {
             copy.setIndexes(
                     tabpe.getIndexes().stream().map(i -> deepCopy(i)).collect(Collectors.toList()));
@@ -81,7 +79,6 @@ public final class SchemaCopy {
         copy.setName(index.getName());
         copy.setMethod(index.getMethod());
         copy.setOpclass(index.getOpclass());
-        copy.setUnique(index.getUnique());
         copy.setWhere(index.getWhere());
         copy.setKeys(
                 index.getKeys().stream()
@@ -102,7 +99,6 @@ public final class SchemaCopy {
 
         copy.setName(column.getName());
         copy.setNullable(column.getNullable());
-        copy.setPkPos(column.getPkPos());
         copy.setNamePos(column.getNamePos());
         copy.setConceptRef(column.getConceptRef());
         if (column.getConcept() != null) {

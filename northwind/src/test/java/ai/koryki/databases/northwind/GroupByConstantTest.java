@@ -44,10 +44,6 @@ import org.junit.jupiter.api.Test;
 /**
  * GROUP BY holds only what reads the rows: a constant or an uncorrelated scalar subquery next to an
  * aggregate has one value for the whole result and groups nothing.
- *
- * <p>Both used to land in GROUP BY. An integer literal there is a column position to DuckDB, so
- * {@code 0} failed ("GROUP BY term out of range") and {@code 2} silently grouped by the second
- * column; and any GROUP BY made an aggregate over no rows return no row instead of one.
  */
 class GroupByConstantTest {
 
@@ -116,7 +112,6 @@ class GroupByConstantTest {
                 run(kql).size());
     }
 
-    /** Only constants beside the aggregate: no GROUP BY at all, so one row. */
     @Test
     void onlyConstantsBesideAnAggregateMeanOneRow() throws SQLException {
         String kql = "FIND products p FETCH 1 one, count(p) n";
@@ -151,7 +146,6 @@ class GroupByConstantTest {
                 run(kql).size());
     }
 
-    /** What reads the rows still groups, also when a constant is part of it. */
     @Test
     void anExpressionThatReadsTheRowsStillGroups() throws SQLException {
         String kql =
@@ -167,7 +161,6 @@ class GroupByConstantTest {
                 run(kql).size());
     }
 
-    /** The columns of a query block are fields of its alias, and group like any other. */
     @Test
     void aColumnOfAQueryBlockStillGroups() throws SQLException {
         String kql =
@@ -192,7 +185,6 @@ class GroupByConstantTest {
         return generator.toSql(kql);
     }
 
-    /** The GROUP BY entries of the outermost select, as written. */
     private static List<String> groupKeys(String kql) {
         String sql = sql(kql);
         int last = sql.lastIndexOf("GROUP BY");
@@ -232,7 +224,6 @@ class GroupByConstantTest {
         return rows.stream().map(r -> r.subList(0, r.size() - 1)).toList();
     }
 
-    /** Whole numbers as long, whatever width the driver hands them out in. */
     private static List<List<Long>> numbers(List<List<Object>> rows) {
         return rows.stream()
                 .map(r -> r.stream().map(v -> ((Number) v).longValue()).toList())

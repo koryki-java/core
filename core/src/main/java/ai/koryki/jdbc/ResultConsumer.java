@@ -32,7 +32,6 @@ public interface ResultConsumer<D extends ResultInfo> extends AutoCloseable {
         return null;
     }
 
-    /** The columns of {@link #getInfo()}; empty if nobody described the result, never null. */
     default List<? extends ColumnInfo> getColumns() {
         D info = getInfo();
         return info != null ? info.columns() : List.of();
@@ -49,9 +48,7 @@ public interface ResultConsumer<D extends ResultInfo> extends AutoCloseable {
         return null;
     }
 
-    default void setSql(String sql) {
-        // empty
-    }
+    default void setSql(String sql) {}
 
     @Override
     void close() throws RuntimeException;

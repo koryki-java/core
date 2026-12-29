@@ -23,7 +23,6 @@ import ai.koryki.kql.Headers;
 import ai.koryki.postgresql.PostgreSQLUnavailable;
 import ai.koryki.postgresql.northwind.NorthwindPostgresql;
 
-/** The version of the postgresql database this suite ran against, for the record of a release. */
 @PostgreSQLUnavailable
 public class PostgreSQLVersionTest extends DatabaseVersionRecorder {
 

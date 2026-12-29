@@ -28,32 +28,7 @@ import java.util.List;
 import java.util.Map;
 import org.antlr.v4.runtime.RuleContext;
 
-/**
- * A placeholder that is still a placeholder when the query is analysed.
- *
- * <p>A placeholder marks a position the caller fills before the query runs — a value in a
- * comparison ({@code FILTER o.freight > #x}) or a whole sub-query bound to a block ({@code WITH ord
- * #p}). Filling it is the caller's job; a query that still carries one is a template, not a query,
- * and there is nothing to render.
- *
- * <p>Rendering it anyway is what this rule prevents, and the reason it exists: without it the four
- * grammatical positions produced four different wrong answers, two of them silent. Measured against
- * DuckDB before this validator existed:
- *
- * <pre>
- * FILTER o.freight &gt; #x         template {0} &gt; {1} references argument {1} but only 1 were provided
- * FILTER o.freight #x            WHERE o.freight null
- * FILTER c.country IN #laender   WHERE c.country IN ()
- * WITH ord #p                    NullPointerException in SelectScopeCollector.getLeadingSelect
- * </pre>
- *
- * <p>The middle two are the dangerous ones: valid-looking SQL that quietly means something else.
- * {@code WHERE o.freight null} is a syntax error on every engine, but {@code IN ()} parses on some
- * and matches nothing on those — a query that returns zero rows and no complaint.
- *
- * <p>Positioned on the node carrying the placeholder, so the message points at the {@code #name}
- * rather than at the query.
- */
+/** A placeholder that is still a placeholder when the query is analysed. */
 public class PlaceholderValidator implements Visitor, Collector<List<Violation>> {
 
     /**

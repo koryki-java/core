@@ -47,12 +47,6 @@ import org.antlr.v4.runtime.RuleContext;
  * where it cannot be built. The dialects keep their own refusals at render time as the backstop;
  * this makes the same refusal a violation of the query, with a position and before any SQL is
  * built.
- *
- * <p>The same for a list made into rows: the position of its elements where the engine has none,
- * and a condition on the rows of an outer {@code unnest}, which belongs to its join and which some
- * engines do not take.
- *
- * <p>A chain that does not fit its types is {@link SelectorValidator}'s to report, not this one's.
  */
 public class NestedSupportValidator implements Visitor, Collector<List<Violation>> {
 
@@ -111,7 +105,6 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
         return true;
     }
 
-    /** The position of the elements of a list made into rows, where the engine has none. */
     @Override
     public boolean visit(Deque<Object> deque, Field field) {
         if (support.unnestPosition()
@@ -207,7 +200,6 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
                 report(list, Message.of("json.lambda", function.getFunc(), support.name()));
             }
         } catch (RuntimeException unresolved) {
-            // not typed: whoever reports that has the position
         }
         return true;
     }
@@ -238,7 +230,6 @@ public class NestedSupportValidator implements Visitor, Collector<List<Violation
         return true;
     }
 
-    /** A value an engine may refuse to compare: a collection, on an engine that cannot. */
     private void operand(Expression expression, Message what) {
         ExpressionTypeResolver types = types();
         if (types == null || expression == null) {

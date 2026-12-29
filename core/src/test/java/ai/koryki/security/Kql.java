@@ -24,24 +24,13 @@ import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.kql.KQLTranspiler;
 import java.time.ZoneId;
 
-/**
- * KQL in, rendered SQL out — the whole pipeline the security tests are about, in one call.
- *
- * <p>The dialect is the DuckDB base one, because it is the dialect the shared goldens are written
- * against and the one every other dialect starts from; where a defence is a property of {@link
- * SqlDialect} itself (quoting, reserved words) the tests say so and exercise the interface rather
- * than this.
- *
- * <p>The resolver is the real Northwind catalog, not a stub: a stub would let a test pass because
- * nothing resolved rather than because the escaping held.
- */
+/** KQL in, rendered SQL out — the whole pipeline the security tests are about, in one call. */
 final class Kql {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
 
     private Kql() {}
 
-    /** The shared Northwind catalog — loaded once; nothing here mutates it. */
     static LinkResolver northwind() {
         return Holder.NORTHWIND;
     }

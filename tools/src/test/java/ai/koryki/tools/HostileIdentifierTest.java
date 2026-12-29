@@ -48,28 +48,11 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Names SQL cannot take bare, rendered for every dialect.
- *
- * <p>The corpus cannot cover this. Its 2726 fixtures all query northwind, whose names are plain
- * lowercase words, so the quoting branch never runs there - which is exactly the objection to
- * quoting only where it is needed. This test is the answer to it: a catalog built in memory whose
- * table is called {@code Umsatz 2026}, whose columns are {@code Order Date} and {@code order}, and
- * an assertion per dialect on what comes out.
- *
- * <p>In memory rather than as fixtures because the alternative is DDL for eight engines and eight
- * more golden trees, to assert something that needs no database at all: whether the renderer writes
- * a quote, and which one.
- *
- * <p>The three names are not invented. A CSV is named after its file and file names have spaces; a
- * spreadsheet header is prose; and {@code order} is what a column of order numbers gets called by
- * everyone who has never had to quote one.
- */
+/** Names SQL cannot take bare, rendered for every dialect. */
 class HostileIdentifierTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
 
-    /** Every dialect, with the quote characters it is supposed to write. */
     private static final Map<String, SqlDialect> DIALECTS =
             Map.of(
                     "duckdb", DuckdbBaseDialect.INSTANCE,
@@ -81,33 +64,28 @@ class HostileIdentifierTest {
                     "mariadb", MariadbDialect.INSTANCE,
                     "mssql", MssqlDialect.INSTANCE);
 
-    /**
-     * A catalog whose physical names are all things SQL refuses bare.
-     *
-     * <p>The model names beside them are what KQL addresses - lowercase, no spaces - which is the
-     * split that makes the query writable at all.
-     */
+    /** A catalog whose physical names are all things SQL refuses bare. */
     private static LinkResolver hostileCatalog() {
 
         Column orderDate = column("Order Date", "DATE", "DATE");
         Column order = column("order", "TEXT", "VARCHAR");
-        Column betrag = column("Betrag €", "DECIMAL", "DECIMAL(10,2)");
+        Column amount = column("Amount €", "DECIMAL", "DECIMAL(10,2)");
 
-        Table table = new Table("Umsatz 2026");
-        table.setColumns(new ArrayList<>(List.of(orderDate, order, betrag)));
+        Table table = new Table("Revenue 2026");
+        table.setColumns(new ArrayList<>(List.of(orderDate, order, amount)));
 
         Schema schema = new Schema("hostile");
         schema.setTables(new ArrayList<>(List.of(table)));
         schema.setRelations(new ArrayList<>());
 
-        Entity entity = new Entity("umsatz_2026");
-        entity.setTable("Umsatz 2026");
+        Entity entity = new Entity("revenue_2026");
+        entity.setTable("Revenue 2026");
         entity.setAttributes(
                 new ArrayList<>(
                         List.of(
                                 attribute("order_date", "Order Date"),
-                                attribute("bestellnummer", "order"),
-                                attribute("betrag", "Betrag €"))));
+                                attribute("order_number", "order"),
+                                attribute("amount", "Amount €"))));
 
         Model model = new Model("hostile");
         model.setEntities(new ArrayList<>(List.of(entity)));
@@ -116,12 +94,6 @@ class HostileIdentifierTest {
         return new LinkResolver(Locale.ENGLISH, schema, model, true);
     }
 
-    /**
-     * A one-table catalog: {@code table} physically, exposing each {@code model -> physical} pair.
-     *
-     * <p>The cases below differ only in which name they make hostile, so they share this rather
-     * than each copying the six lines of schema assembly.
-     */
     private static LinkResolver catalog(
             String table, java.util.LinkedHashMap<String, String> columns) {
 
@@ -184,9 +156,6 @@ class HostileIdentifierTest {
         return a;
     }
 
-    /**
-     * Unchecked on purpose: the lambdas below iterate the dialects and cannot declare IOException.
-     */
     private static String sql(SqlDialect dialect, String kql) {
         try {
             KQLTranspiler transpiler =
@@ -202,7 +171,7 @@ class HostileIdentifierTest {
 
     @Test
     void aNameWithASpaceIsQuotedOnEveryDialect() {
-        String kql = "FIND umsatz_2026 u FETCH u.order_date, u.betrag";
+        String kql = "FIND revenue_2026 u FETCH u.order_date, u.amount";
 
         DIALECTS.forEach(
                 (name, dialect) -> {
@@ -225,7 +194,7 @@ class HostileIdentifierTest {
                     // HostileNameSnowflakeTest: folding applies to names written WITHOUT quotes,
                     // and a
                     // name that needs quotes was never written without them.
-                    String table = "Umsatz 2026";
+                    String table = "Revenue 2026";
 
                     assertTrue(
                             sql.contains(open + table + close),
@@ -240,16 +209,14 @@ class HostileIdentifierTest {
                     // and the
                     // message the database returns names the second word, not the column.
                     assertFalse(
-                            sql.matches("(?s).*\\bFROM Umsatz 2026\\b.*"),
+                            sql.matches("(?s).*\\bFROM Revenue 2026\\b.*"),
                             name + " left the table bare:\n" + sql);
                 });
     }
 
     @Test
     void aKeywordIsQuotedAlthoughItLooksLikeAnOrdinaryName() {
-        // The case that would otherwise reach production: `order` passes every pattern check
-        // there is. Nothing about it looks like it needs quoting, and it stops the parser.
-        String kql = "FIND umsatz_2026 u FETCH u.bestellnummer";
+        String kql = "FIND revenue_2026 u FETCH u.order_number";
 
         DIALECTS.forEach(
                 (name, dialect) -> {
@@ -271,7 +238,7 @@ class HostileIdentifierTest {
         // u."order date": the alias needs no quotes and gets none, the column does and gets them.
         // What must never appear is "u.order date" - one identifier containing a dot, which
         // resolves to nothing and produces a column-not-found rather than a syntax error.
-        String sql = sql(PostgreSqlDialect.INSTANCE, "FIND umsatz_2026 u FETCH u.order_date");
+        String sql = sql(PostgreSqlDialect.INSTANCE, "FIND revenue_2026 u FETCH u.order_date");
 
         assertTrue(sql.contains("u.\"Order Date\""), sql);
         assertFalse(sql.contains("\"u.Order Date\""), sql);
@@ -284,16 +251,16 @@ class HostileIdentifierTest {
     void anOrdinaryNameIsLeftAlone() throws java.io.IOException {
         // The other half of the promise, and the reason 2725 of 2726 goldens did not move: quoting
         // happens where it is needed and nowhere else.
-        Column plain = column("betrag", "DECIMAL", "DECIMAL(10,2)");
-        Table table = new Table("umsatz");
+        Column plain = column("amount", "DECIMAL", "DECIMAL(10,2)");
+        Table table = new Table("revenue");
         table.setColumns(new ArrayList<>(List.of(plain)));
         Schema schema = new Schema("plain");
         schema.setTables(new ArrayList<>(List.of(table)));
         schema.setRelations(new ArrayList<>());
 
-        Entity entity = new Entity("umsatz");
-        entity.setTable("umsatz");
-        entity.setAttributes(new ArrayList<>(List.of(attribute("betrag", "betrag"))));
+        Entity entity = new Entity("revenue");
+        entity.setTable("revenue");
+        entity.setAttributes(new ArrayList<>(List.of(attribute("amount", "amount"))));
         Model model = new Model("plain");
         model.setEntities(new ArrayList<>(List.of(entity)));
         model.setLinks(new ArrayList<>());
@@ -301,7 +268,7 @@ class HostileIdentifierTest {
         KQLTranspiler transpiler =
                 KQLTranspiler.builder(
                                 new ByteArrayInputStream(
-                                        "FIND umsatz u FETCH u.betrag"
+                                        "FIND revenue u FETCH u.amount"
                                                 .getBytes(StandardCharsets.UTF_8)),
                                 new LinkResolver(Locale.ENGLISH, schema, model, true))
                         .build();
@@ -315,24 +282,15 @@ class HostileIdentifierTest {
                 });
     }
 
-    /**
-     * A block's column list is quoted like every other identifier position.
-     *
-     * <p>The regression this exists for: {@code WITH b (...)} was the one position that never
-     * reached the quoting helper, so it emitted whatever the catalog held. Here the block projects
-     * a field with no label of its own, which makes its header the <em>physical</em> column - so
-     * the list gets {@code order}, a word that stops the parser, while every reference to it inside
-     * the block body was already being quoted correctly. That mismatch inside a single statement is
-     * what made it hard to see.
-     */
+    /** A block's column list is quoted like every other identifier position. */
     @Test
     void aBlockColumnListIsQuotedLikeEveryOtherPosition() {
         String kql =
                 """
                 WITH b AS (
-                 FIND umsatz_2026 u FETCH u.bestellnummer
+                 FIND revenue_2026 u FETCH u.order_number
                 )
-                FIND b x FETCH x.bestellnummer""";
+                FIND b x FETCH x.order_number""";
 
         DIALECTS.forEach(
                 (name, dialect) -> {
@@ -356,20 +314,14 @@ class HostileIdentifierTest {
                 });
     }
 
-    /**
-     * An output alias is quoted when it is a keyword.
-     *
-     * <p>Asserted here rather than left to the one golden that happens to cover it ({@code
-     * duration_display.sql}, whose {@code AS "full"} moved when quoting arrived). A golden records
-     * what the renderer did; this records what it is supposed to do.
-     */
+    /** An output alias is quoted when it is a keyword. */
     @Test
     void anOutputAliasThatIsAKeywordIsQuoted() {
-        LinkResolver r = catalog("umsatz", columns("betrag", "betrag"));
+        LinkResolver r = catalog("revenue", columns("amount", "amount"));
 
         DIALECTS.forEach(
                 (name, dialect) -> {
-                    String sql = sql(dialect, r, "FIND t x FETCH x.betrag full");
+                    String sql = sql(dialect, r, "FIND t x FETCH x.amount full");
                     String quoted =
                             switch (name) {
                                 case "mariadb" -> "`full`";
@@ -382,14 +334,13 @@ class HostileIdentifierTest {
                 });
     }
 
-    /** GROUP BY and ORDER BY reach the column through the same path the SELECT list does. */
     @Test
     void groupByAndOrderByQuoteWhatTheSelectListQuotes() {
         String sql =
                 sql(
                         PostgreSqlDialect.INSTANCE,
                         hostileCatalog(),
-                        "FIND umsatz_2026 u FETCH u.order_date ASC, count(u.betrag) n");
+                        "FIND revenue_2026 u FETCH u.order_date ASC, count(u.amount) n");
 
         assertTrue(sql.contains("GROUP BY"), sql);
         assertFalse(
@@ -398,22 +349,15 @@ class HostileIdentifierTest {
         assertTrue(sql.contains("\"Order Date\""), sql);
     }
 
-    /**
-     * A quote character inside a name is escaped, not treated as the name's own delimiter.
-     *
-     * <p>The strip that removes redundant quotes used to take the two ends independently, so a name
-     * that merely <em>contained</em> one lost its last character: {@code He said "hi"} became
-     * {@code He said "hi} and rendered as a column nobody has - the wrong name, and no error to say
-     * so. Only MariaDB and SQL Server, whose delimiters are not the double quote, were unaffected.
-     */
+    /** A quote character inside a name is escaped, not treated as the name's own delimiter. */
     @Test
     void aNameContainingAQuoteIsEscapedNotTruncated() {
         String hostile = "He said \"hi\"";
-        LinkResolver r = catalog("umsatz", columns("zitat", hostile));
+        LinkResolver r = catalog("revenue", columns("quote", hostile));
 
         DIALECTS.forEach(
                 (name, dialect) -> {
-                    String sql = sql(dialect, r, "FIND t x FETCH x.zitat");
+                    String sql = sql(dialect, r, "FIND t x FETCH x.quote");
                     String expected =
                             switch (name) {
                                 case "mariadb" -> "`" + hostile + "`";
@@ -426,28 +370,20 @@ class HostileIdentifierTest {
                 });
     }
 
-    /**
-     * A word is reserved on the engines that reserve it, and nowhere else.
-     *
-     * <p>{@code date} is an ordinary column name on seven of the eight and a parser error on
-     * Oracle. One shared list cannot express that: widening it quotes the name everywhere, which on
-     * Oracle and Snowflake changes which column it resolves to, and leaving it out breaks Oracle.
-     * Both catalogs in this project that use the name ({@code date} and {@code long}, in covid19)
-     * went bare until the list moved onto the dialect.
-     */
+    /** A word is reserved on the engines that reserve it, and nowhere else. */
     @Test
     void aReservedWordIsJudgedByTheEngineThatReservesIt() {
-        LinkResolver r = catalog("umsatz", columns("tag", "date"));
+        LinkResolver r = catalog("revenue", columns("day", "date"));
 
         assertTrue(
-                sql(OracleDialect.INSTANCE, r, "FIND t x FETCH x.tag").contains("\"date\""),
+                sql(OracleDialect.INSTANCE, r, "FIND t x FETCH x.day").contains("\"date\""),
                 "Oracle reserves date and must quote it");
         assertFalse(
-                sql(PostgreSqlDialect.INSTANCE, r, "FIND t x FETCH x.tag").contains("\"date\""),
+                sql(PostgreSqlDialect.INSTANCE, r, "FIND t x FETCH x.day").contains("\"date\""),
                 "PostgreSQL does not reserve date and must leave it bare");
         assertTrue(
-                sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.tag").contains("[key]")
-                        || !sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.tag")
+                sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.day").contains("[key]")
+                        || !sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.day")
                                 .contains("[date]"),
                 "SQL Server does not reserve date");
     }

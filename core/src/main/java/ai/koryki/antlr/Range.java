@@ -19,7 +19,6 @@ package ai.koryki.antlr;
 import java.util.Comparator;
 import java.util.Objects;
 import org.antlr.v4.runtime.ParserRuleContext;
-import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
@@ -51,41 +50,6 @@ public class Range implements Comparable<Range> {
         this.stop = stop;
     }
 
-    public boolean overlaps(Range other) {
-
-        Position otherStart = other.getStart();
-        Position otherStop = other.getStop();
-
-        if (start.getLine() == stop.getLine()
-                && start.getLine() == otherStart.getLine()
-                && otherStart.getLine() == otherStop.getLine()) {
-            // all in one line
-            boolean rightOuter = start.getPos() > otherStop.getPos();
-            boolean leftOuter = stop.getPos() < otherStart.getPos();
-            return !(rightOuter || leftOuter);
-        } else if (start.getLine() == otherStart.getLine()) {
-            // both start at same line
-            boolean leftOuter =
-                    start.getLine() == stop.getLine() && stop.getPos() < otherStart.getPos();
-            boolean rightOuter =
-                    otherStart.getLine() == otherStop.getLine()
-                            && otherStart.getPos() > stop.getPos();
-            return !(rightOuter || leftOuter);
-        } else if (stop.getLine() == otherStop.getLine()) {
-            // both stop at same line
-            boolean leftOuter =
-                    otherStart.getLine() == stop.getLine() && otherStart.getPos() > stop.getPos();
-            boolean rightOuter =
-                    start.getLine() == stop.getLine() && otherStop.getPos() < start.getPos();
-            return !(rightOuter || leftOuter);
-        } else {
-            // lines are different
-            boolean upper = stop.getLine() < otherStart.getLine();
-            boolean lower = start.getLine() > otherStop.getLine();
-            return !(upper || lower);
-        }
-    }
-
     @Override
     public int hashCode() {
         return Objects.hash(start, stop);
@@ -115,14 +79,7 @@ public class Range implements Comparable<Range> {
         return Objects.compare(this, range, comparator);
     }
 
-    /**
-     * The position of a model node, looked up in the map the mapper filled.
-     *
-     * <p>Prefer this over {@code range(map.get(node))}: a node the map does not know then reports
-     * <em>which</em> node it was, instead of a bare "cant calc range NULL" that names nothing and
-     * surfaces far from the cause. A miss has one meaning — a rule created the node and did not
-     * pass it to {@code Rules.inherit}, so it never got an origin.
-     */
+    /** The position of a model node, looked up in the map the mapper filled. */
     public static Range of(
             java.util.Map<Object, org.antlr.v4.runtime.RuleContext> iqlToContext, Object node) {
         org.antlr.v4.runtime.RuleContext ctx = iqlToContext == null ? null : iqlToContext.get(node);
@@ -158,11 +115,6 @@ public class Range implements Comparable<Range> {
 
     public static Range range(TerminalNode node) {
         Position position = Position.start(node.getSymbol());
-        return new Range(position, position);
-    }
-
-    public static Range range(Token token) {
-        Position position = Position.start(token);
         return new Range(position, position);
     }
 }

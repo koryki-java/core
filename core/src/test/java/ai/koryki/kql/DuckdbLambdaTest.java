@@ -54,18 +54,14 @@ class DuckdbLambdaTest {
             delimiter = '|',
             value = {
                 "list_transform(t.tags, x -> upper(x))|list_transform(t.tags, _l0_x -> upper(_l0_x))",
-                // two parameters are parenthesised
                 "list_transform(t.scores, (x, i) -> x * i)|list_transform(t.scores, (_l0_x, _l0_i) -> _l0_x * _l0_i)",
                 "list_reduce(t.scores, (a, b) -> a + b)|list_reduce(t.scores, (_l0_a, _l0_b) -> _l0_a + _l0_b)",
-                // a predicate body
                 "list_filter(t.scores, x -> x > 2 AND x < 9)|list_filter(t.scores, _l0_x -> (_l0_x > 2 AND _l0_x < 9))",
                 // a step on a parameter: bracket form, never the dot that a table alias could take
                 "list_transform(t.items, it -> it@price)|list_transform(t.items, _l0_it -> _l0_it['price'])",
                 // nesting numbers the parameters by depth, so an inner one never hides an outer one
                 "list_transform(t.scores, x -> list_transform(t.scores, y -> x + y))|list_transform(t.scores, _l0_x -> list_transform(t.scores, _l1_y -> _l0_x + _l1_y))",
-                // a column of the query inside the body is itself
                 "list_transform(t.scores, x -> x + t.nr)|_l0_x + t.nr",
-                // a selector on the result
                 "list_transform(t.tags, x -> x)@1|list_transform(t.tags, _l0_x -> _l0_x)[1]",
             })
     void theShapeOfTheSql(String expression, String expected) {

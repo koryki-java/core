@@ -32,88 +32,19 @@ import java.util.stream.Collectors;
 
 public class TestUtil {
 
-    public static Path expected(Path source, Path root, Path expected) {
-        Path rela = root.relativize(source);
-        return expected.resolve(rela);
-    }
-
     public static Path expected(Path source, Path root, Path expected, String suffix) {
         Path rela = root.relativize(source);
         String s = source.toFile().toString();
         s = s.substring(s.lastIndexOf('.'));
         return Path.of(expected.resolve(rela).toFile().toString().replace(s, suffix));
-
-        // File oraSql = new File(s.replace(suffix, ".sql"));
-    }
-
-    /**
-     * Whether a fixture failed only because this dialect declares one of its functions unsupported
-     * — in which case it is skipped, exactly as a hand-written {@code // ignore=<dialect>} marker
-     * would have done.
-     *
-     * <p>This replaces 18 such markers in the shared corpus, which restated what the dialect had
-     * already declared: the page then printed both "Unsupported: sqlite" and "Results differ on
-     * sqlite" for one fact, and the markers drifted twice (two on {@code starts_with} outlived the
-     * overrides that made them unnecessary). Deriving the skip from the catalog keeps the two in
-     * step, and leaves a surviving {@code ignore=} marker meaning exactly one thing: same SQL,
-     * different answer.
-     *
-     * <p>Deliberately narrow — only when <em>every</em> error is an unsupported-function violation.
-     * A query that is unsupported <em>and</em> wrong still fails.
-     */
-    public static boolean unsupportedOnThisDialect(Throwable t) {
-        for (Throwable e = t; e != null; e = e.getCause()) {
-            if (e instanceof ValidateException v && v.isOnlyUnsupported()) {
-                return true;
-            }
-            if (e instanceof UnsupportedOperationException
-                    && String.valueOf(e.getMessage())
-                            .contains("is not supported by this dialect")) {
-                return true;
-            }
-            if (e.getCause() == e) {
-                break;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Whether a fixture failed only because this dialect's schema does not have a column it reads —
-     * in which case it is skipped, exactly as {@link #unsupportedOnThisDialect} does for a function
-     * the catalog declares unsupported.
-     *
-     * <p>This replaces 41 hand-written {@code ignore=<dialect>} markers. They were the wrong tool
-     * twice over: the marker's contract says "same SQL, different answer", and these fixtures
-     * produce no SQL at all on the dialects in question; and nothing tied the marker to the reason,
-     * so a column added later would have left it standing. The schemas differ on purpose — {@code
-     * interval_year_month} exists only where the engine has an interval column type, which
-     * Snowflake for one does not — so the difference belongs in the catalog, where it already is.
-     *
-     * <p>As narrow as its sibling: only when <em>every</em> error is an unknown column. A query
-     * that reads a missing column <em>and</em> is wrong still fails.
-     */
-    public static boolean columnMissingOnThisDialect(Throwable t) {
-        for (Throwable e = t; e != null; e = e.getCause()) {
-            if (e instanceof ValidateException v && v.isOnlyUnknownColumn()) {
-                return true;
-            }
-            if (e.getCause() == e) {
-                break;
-            }
-        }
-        return false;
     }
 
     /**
      * Whether this dialect cannot run the fixture at all, for a reason the catalog or the schema
-     * already declares — an unsupported function or construct, a column this schema does not have,
-     * or any mixture of the two. This is the predicate the harness uses.
-     *
-     * <p>Asking {@link #unsupportedOnThisDialect} and {@link #columnMissingOnThisDialect}
-     * separately is not equivalent and was a bug: {@code duration_interval_year_month_ds_literal}
-     * reads a column MariaDB does not declare <em>and</em> uses a duration MariaDB has no type for,
-     * so each narrow predicate answered no and the fixture failed instead of skipping.
+     * already declares: an unsupported function or construct, a column this schema does not have,
+     * or any mixture of the two. The fixture is then skipped, without a marker in the corpus that
+     * would restate the reason and drift from it; a {@code // ignore=<dialect>} marker means one
+     * thing only: same SQL, different answer.
      */
     public static boolean cannotRunOnThisDialect(Throwable t) {
         for (Throwable e = t; e != null; e = e.getCause()) {
@@ -158,9 +89,6 @@ public class TestUtil {
         }
     }
 
-    /**
-     * The wording of the rejection: the violations themselves, otherwise the exception's message.
-     */
     private static String violationText(Throwable t) {
         for (Throwable e = t; e != null; e = e.getCause()) {
             if (e instanceof ValidateException v) {
@@ -176,47 +104,6 @@ public class TestUtil {
         return String.valueOf(t.getMessage());
     }
 
-    public static <D extends ResultInfo> void test(
-            Path kql,
-            String suffix,
-            Engine<D, ListWithSqlResult<D>> engine,
-            Path core,
-            Path expCsv,
-            Path expSql)
-            throws IOException {
-        test(kql, suffix, engine, core, expCsv, expSql, null);
-    }
-
-    public static <D extends ResultInfo> void test(
-            Path kql,
-            String suffix,
-            Engine<D, ListWithSqlResult<D>> engine,
-            Path core,
-            Path expCsv,
-            Path expSql,
-            String db)
-            throws IOException {
-        test(kql, suffix, engine, core, expCsv, expSql, db, false);
-    }
-
-    public static <D extends ResultInfo> void test(
-            Path kql,
-            String suffix,
-            Engine<D, ListWithSqlResult<D>> engine,
-            Path core,
-            Path expCsv,
-            Path expSql,
-            String db,
-            boolean checktype)
-            throws IOException {
-        test(kql, suffix, engine, core, expCsv, expSql, null, db, checktype);
-    }
-
-    /**
-     * @param expViolations where the violation golden lives; null disables the check (callers that
-     *     predate it). See {@code BaseEngineTest#expectedViolations()} for why it exists.
-     */
-    /** Compares the rendered SQL against this dialect's golden, or writes it when absent. */
     private static <D extends ResultInfo> void checkSqlGolden(
             String sql, Path kql, Path core, Path expSql, CSVAssert<D> csv) throws IOException {
         if (sql == null) {
@@ -298,7 +185,7 @@ public class TestUtil {
             if (!cannotRunOnThisDialect(e)) {
                 throw e;
             }
-            unsupported = true; // the dialect cannot express this query; skip it
+            unsupported = true;
             result = null;
             checkViolations(kql, core, expViolations, e);
         } finally {
@@ -339,37 +226,10 @@ public class TestUtil {
     /**
      * Compares the <em>types</em> of the output columns against a golden — the physical type each
      * engine reports next to the family and encoding koryki declared for it.
-     *
-     * <p>This block used to call {@code writeValue} unconditionally: it overwrote the golden on
-     * every run and therefore could not fail, whatever the engines answered. That is exactly what
-     * {@code Fixtures.writeOrFail}'s own message warns about — a golden written every time only
-     * confirms the current behaviour. Compounding it, no caller ever passed {@code checktype}, so
-     * the block never ran at all and its 51 goldens sat unread.
-     *
-     * <p>It now behaves like the CSV and SQL goldens: present means compare, absent means write
-     * once. Because the file lives under the shared {@code kql/} root, the first dialect to run
-     * writes it and the other seven are held against it — which is what makes a type difference
-     * between engines visible instead of merely recorded.
      */
     /**
      * The part of an output column's type that every engine must agree on: its family and its
      * encoding — koryki's promise about the column — plus the header it answers under.
-     *
-     * <p>Deliberately <em>only</em> the family. The rest of the descriptor describes how this
-     * dialect happens to store the value and legitimately differs:
-     *
-     * <ul>
-     *   <li>{@code physicalTypeName}/{@code precision}/{@code scale} — the engine's own name for
-     *       its type: {@code INTEGER} on DuckDB, {@code INT} on MariaDB and SQL Server, {@code
-     *       DECIMAL(5,0)} on PostgreSQL.
-     *   <li>{@code typeEncoding} — the storage shape the schema declares. A boolean is {@code
-     *       NATIVE} where the engine has one and {@code BOOLEAN_FROM_INT} on Trino, Oracle and
-     *       SQLite, which do not; intervals and times split the same way. That is what the {@code
-     *       bool_encodings} fixture exists to exercise, so it cannot also be a shared claim.
-     * </ul>
-     *
-     * The family is what koryki promises regardless of storage — a TIME column answers as a TIME
-     * everywhere — and a shared golden can only assert what must be the same everywhere.
      */
     private static String portableTypes(List<? extends ColumnInfo> columns) {
         StringBuilder b = new StringBuilder();

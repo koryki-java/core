@@ -20,14 +20,6 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
-/**
- * One start of a program that opens the Northwind SQLite database, as a process of its own: open
- * it, ask it one question, say what came back and where the file was.
- *
- * <p>Only {@link NorthwindSqliteTest} runs this. It has to be a process and not a thread: what the
- * processes take from each other is the file itself, and threads of one JVM would share one name
- * whatever the name was.
- */
 public final class DatabaseChild {
 
     private DatabaseChild() {}

@@ -157,9 +157,7 @@ Engine<Headers, ListResult<Headers>> engine =
 The engine asks that supplier for a renderer for every operation and drops it afterwards, so it
 holds no renderer and can be built once and shared. `toSql`, `executeKQL`, `validateKQL`,
 `warningsKQL` and `analyze` each use one renderer, for the function catalog and the dialect as well
-as for rendering. The constructors that take a renderer instance are deprecated: that one instance
-then renders every query, and the engine is for one caller at a time again. What may be shared
-either way is the dialect, the `LinkResolver`, and a database as its `allowsConcurrentExecution()`
+as for rendering. What may be shared as well is the dialect, the `LinkResolver`, and a database as its `allowsConcurrentExecution()`
 says (see [JDBC.md](JDBC.md)).
 
 ## Link Resolution (`LinkResolver`)

@@ -53,7 +53,7 @@ class WindowsZoneMapTest {
     @Test
     void everyKeyIsAnIanaZone() {
         for (String id : MssqlDialect.WINDOWS_ZONE.keySet()) {
-            ZoneId.of(id); // throws for a misspelt or unknown id
+            ZoneId.of(id);
         }
     }
 

@@ -47,7 +47,6 @@ public class FunctionBinding {
         this.lambdaTypes = lambdaTypes;
     }
 
-    /** The type a lambda argument produces; null if it could not be typed. */
     public TypeDescriptor getLambdaType(int i) {
         return lambdaTypes.get(i);
     }

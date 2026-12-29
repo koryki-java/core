@@ -28,27 +28,6 @@ import org.junit.jupiter.api.Test;
 /**
  * The third injection surface, and the one that actually leaked: a function argument that the
  * dialect reads rather than renders.
- *
- * <p>Almost every function in the catalog is declared as a {@link SqlTemplate} — {@code
- * "strpos({0}, {1})"} — and a template only ever splices an <em>already rendered</em> operand into
- * a fixed string. An operand that is a string literal is a quoted, escaped string literal by the
- * time the template sees it, so there is nothing to get wrong.
- *
- * <p>The exceptions are the handful of functions whose dialect rendering <em>inspects</em> an
- * argument: it takes the rendered literal back apart, reads the text inside, and builds SQL from
- * it. That unquoting is the dangerous moment, because whatever comes out is no longer inside a
- * literal — and if it is then written into the statement as-is, every character of an author's KQL
- * string is SQL.
- *
- * <p>That is precisely what {@code to_interval(n, unit)} did on the DuckDB dialect family. A unit
- * the switch did not recognise fell through to {@code "INTERVAL (" + value + ") " + bare}, with
- * {@code bare} the unquoted body of the author's string — so a KQL string literal was an opening
- * into the SELECT list, and a payload written there ran. The fix is a shape check on the unit, and
- * these tests are what keeps it.
- *
- * <p>The format-mask functions do the same unquoting and are safe, which is worth pinning rather
- * than assuming: {@code FormatMask.translate} puts the quotes back and passes unrecognised
- * characters — the doubled quotes of an escaped literal among them — through untouched.
  */
 public class FunctionArgumentInjectionTest {
 
@@ -107,7 +86,6 @@ public class FunctionArgumentInjectionTest {
                 "the refusal should name the function: " + e.getMessage());
     }
 
-    /** The same hole reached from a filter rather than a projection. */
     @Test
     void anIntervalUnitCarryingSqlIsRefusedInAFilterToo() {
         assertThrows(
@@ -119,7 +97,6 @@ public class FunctionArgumentInjectionTest {
                                         + " o.order_id"));
     }
 
-    /** A quote is not a word character either — the shorter payload has to go the same way. */
     @Test
     void anIntervalUnitCarryingAQuoteIsRefused() {
         assertThrows(
@@ -165,12 +142,10 @@ public class FunctionArgumentInjectionTest {
      */
     @Test
     void aCustomOperatorIsBoundedByTheLexersIdentifierClass() {
-        // a genuine foreign operator passes through, lower case and one word
         assertTrue(
                 Kql.sql("FIND customers c FILTER c.company_name simil 'x' FETCH c.city")
                         .contains("simil"));
 
-        // anything that is not that word class is not an operator, it is a syntax error
         assertThrows(
                 KorykiaiException.class,
                 () -> Kql.sql("FIND customers c FILTER c.company_name ; DROP TABLE orders; --"));

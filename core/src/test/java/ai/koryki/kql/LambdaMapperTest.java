@@ -240,8 +240,6 @@ class LambdaMapperTest {
         assertEquals(out, reformat(out));
     }
 
-    // ---- a bare name is a parameter inside a lambda that declares it, an alias elsewhere -----
-
     private static Expression fetchedExpression(String expression) throws IOException {
         return expressions(bean("FIND products p FETCH " + expression)).get(0);
     }

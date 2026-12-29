@@ -30,22 +30,13 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * What PostgreSQL knows about the indexes of a table, as catalog {@link Index} entries.
- *
- * <p>Read from `pg_index` and `pg_get_indexdef`, so the catalog says what the database has and not
- * what someone remembers it has. An index is taken over only when every key of it is one this class
- * understands: a column, or one key of a jsonb column read as text ({@code ((attrs ->> 'color'))})
- * with or without a cast ({@code (((doc ->> 'n'))::integer)}). Any other expression leaves the
- * whole index out. That is the safe direction: an index the catalog does not know is one nothing is
- * rewritten for, and the query is as slow, or as fast, as it was.
- */
+/** What PostgreSQL knows about the indexes of a table, as catalog {@link Index} entries. */
 public final class PostgresqlIndexes {
 
     private PostgresqlIndexes() {}
 
     private static final String QUERY =
-            "SELECT i.relname, am.amname, ix.indisunique, pg_get_expr(ix.indpred, ix.indrelid),"
+            "SELECT i.relname, am.amname, pg_get_expr(ix.indpred, ix.indrelid),"
                     + " pg_get_indexdef(ix.indexrelid)"
                     + " FROM pg_index ix"
                     + " JOIN pg_class i ON i.oid = ix.indexrelid"
@@ -54,7 +45,6 @@ public final class PostgresqlIndexes {
                     + " WHERE t.relname = ? AND t.relnamespace = current_schema()::regnamespace"
                     + " ORDER BY i.relname";
 
-    /** The indexes of one table; empty when there are none or none can be described. */
     public static List<Index> read(Connection connection, String table) throws SQLException {
         List<Index> indexes = new ArrayList<>();
         try (PreparedStatement statement = connection.prepareStatement(QUERY)) {
@@ -64,9 +54,8 @@ public final class PostgresqlIndexes {
                     parse(
                                     rows.getString(1),
                                     rows.getString(2),
-                                    rows.getBoolean(3),
-                                    rows.getString(4),
-                                    rows.getString(5))
+                                    rows.getString(3),
+                                    rows.getString(4))
                             .ifPresent(indexes::add);
                 }
             }
@@ -87,9 +76,7 @@ public final class PostgresqlIndexes {
         }
     }
 
-    /** One row of `pg_index` as an index; empty when a key of it is not understood. */
-    static Optional<Index> parse(
-            String name, String method, boolean unique, String predicate, String definition) {
+    static Optional<Index> parse(String name, String method, String predicate, String definition) {
         List<String> items = keyItems(definition);
         if (items == null || items.isEmpty()) {
             return Optional.empty();
@@ -97,9 +84,6 @@ public final class PostgresqlIndexes {
         Index index = new Index();
         index.setName(name);
         index.setMethod(method);
-        if (unique) {
-            index.setUnique(true);
-        }
         if (predicate != null) {
             index.setWhere(predicate);
         }
@@ -160,7 +144,6 @@ public final class PostgresqlIndexes {
                 : identifier;
     }
 
-    /** Strips the parentheses that wrap the whole text, as often as they do. */
     private static String unwrap(String s) {
         String t = s.strip();
         while (t.startsWith("(") && closing(t, 0) == t.length() - 1) {
@@ -169,7 +152,6 @@ public final class PostgresqlIndexes {
         return t;
     }
 
-    /** The position of the parenthesis that closes the one at {@code open}; -1 when none does. */
     private static int closing(String s, int open) {
         int depth = 0;
         boolean quoted = false;
@@ -189,10 +171,6 @@ public final class PostgresqlIndexes {
         return -1;
     }
 
-    /**
-     * The keys between the parentheses after {@code USING method}, split where a comma stands
-     * alone.
-     */
     private static List<String> keyItems(String definition) {
         int using = definition.indexOf(" USING ");
         if (using < 0) {

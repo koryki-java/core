@@ -16,13 +16,7 @@
  */
 package ai.koryki.iql.query;
 
-/**
- * How a join treats the rows that find no partner.
- *
- * <p>{@code INNER} drops them, {@code LEFT} (KQL {@code +}, IQL {@code OPTIONAL}) keeps those of
- * the side written first, {@code FULL} keeps those of both sides, and {@code CROSS} pairs every row
- * with every row and has no condition at all.
- */
+/** How a join treats the rows that find no partner. */
 public enum JoinKind {
     INNER,
     LEFT,

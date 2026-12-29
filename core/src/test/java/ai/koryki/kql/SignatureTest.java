@@ -33,11 +33,6 @@ import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * The signature comment: written once, right behind the first {@code SELECT} keyword, wherever this
- * generator's SQL ends up -- {@link Generator#toSql} and {@link Engine#executeKQL} alike -- and
- * never when there is none to write.
- */
 class SignatureTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");

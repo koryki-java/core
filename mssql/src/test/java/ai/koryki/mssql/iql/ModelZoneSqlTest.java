@@ -31,13 +31,6 @@ import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The SQL Mssql writes for a non-UTC model zone, checked without a server (no database of this kind
- * is needed to run it): the model zone reaches {@code now()}, {@code today()}, an INSTANT column
- * that a calendar function reads and a declared wall-clock, and never a DATE. The values these
- * produce are checked against a live database by {@code ModelZoneTest}, which skips where there is
- * none.
- */
 class ModelZoneSqlTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
@@ -142,11 +135,6 @@ class ModelZoneSqlTest {
         }
     }
 
-    /**
-     * A point in time that a function reads is read in the model zone whatever the argument is: not
-     * only a bare column, but {@code coalesce(..)}, {@code max(..)} and the like. An argument left
-     * alone would be read with the offset it was stored with.
-     */
     @Test
     void aPointInTimeInANestedArgumentIsReadInTheModelZone() {
         for (String arg :
@@ -170,7 +158,6 @@ class ModelZoneSqlTest {
         String sql = sql(UTC, "c.ts_new_york");
         assertTrue(sql.contains("CASE WHEN"), sql);
         assertTrue(sql.contains("DATEADD(HOUR, -1"), sql);
-        // a zone that never repeats an hour has nothing to decide
         assertFalse(
                 sql(UTC, "to_utc(c.ts_diff_base, 'Asia/Kolkata')").contains("CASE WHEN"),
                 "Asia/Kolkata has no daylight saving time");

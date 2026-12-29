@@ -20,16 +20,8 @@ import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.jdbc.RowGrain;
 import java.util.List;
 
-/**
- * The plain description of a result: header and type of every column, and no statement about what a
- * row stands for.
- */
 public record Headers(List<HeaderInfo> columns) implements ResultInfo {
 
-    /**
-     * Describes the result of a query; as {@code Headers::of} the function a {@link Generator} or
-     * an {@link Engine} takes.
-     */
     public static Headers of(KQLTranspiler transpiler) {
         return new Headers(transpiler.infos(HeaderInfo::new));
     }

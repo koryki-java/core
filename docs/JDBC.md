@@ -129,10 +129,8 @@ safe, so its callers serialize. A database that takes one statement per call and
 between two — a stateless service — overrides it with `true`, and its callers stop queuing behind
 each other. It says nothing about the processors: every call brings its own. Nor does it make the
 rest of a call safe: calls that overlap must each render on a renderer of their own, because a
-renderer keeps what it renders in fields. An `Engine` built from a renderer supplier does that by
-itself; one built from a renderer instance does not (see
-[IQL.md](IQL.md#a-renderer-is-for-one-caller-at-a-time)). The lock this flag takes away is what used
-to hide that.
+renderer keeps what it renders in fields. An `Engine` does that by itself, with the
+renderer supplier it is built from (see [IQL.md](IQL.md#a-renderer-is-for-one-caller-at-a-time)).
 
 
 ## Class overview

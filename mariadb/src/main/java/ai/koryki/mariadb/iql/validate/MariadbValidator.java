@@ -32,19 +32,6 @@ import org.antlr.v4.runtime.RuleContext;
 /**
  * MariaDB-specific validation — the dialect analogue of the core validators, a {@link Collector}
  * run via {@code Walker.apply}, which visits every SELECT including sub-selects.
- *
- * <p>Currently the only rule: ROLLUP combined with ORDER BY on the same SELECT. MariaDB (verified
- * on 11.8) rejects it with {@code ERROR 1221 (HY000): Incorrect usage of CUBE/ROLLUP and ORDER BY}.
- * ROLLUP itself is supported — {@code MariadbDialect} renders it as a trailing {@code WITH ROLLUP}
- * — so this is narrower than the SQLite rule, which rejects rollup outright.
- *
- * <p>The category is {@link Violation#UNSUPPORTED}: that is what marks the failure as "this dialect
- * cannot express this query" rather than "this query is wrong", and it is what lets a shared
- * fixture be skipped here instead of failing the suite.
- *
- * <p><b>MySQL caveat.</b> The module is spelled for MariaDB and verified against it. MySQL lifted
- * this restriction in 8.0.12, so if a MySQL dialect is ever split out of this one, this rule must
- * not come along unchanged.
  */
 public class MariadbValidator implements Collector<List<Violation>> {
 

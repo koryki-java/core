@@ -30,27 +30,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * The catalog of the tables of {@link GeneratedLists}: {@code id}, the lists {@code tags}, {@code
- * nums} and {@code items} (a list of structs {@code sku} and {@code qty}), and for the shape that
- * has one, a JSON column {@code doc}. Built here and not written as JSON, because only the spelling
- * of the types differs between the engines, and the tables are made in the test.
- */
 public final class GeneratedListsCatalog {
 
     private GeneratedListsCatalog() {}
 
-    /**
-     * How an engine spells the types of the columns, as the {@code dialectType} of a concept.
-     *
-     * @param text a text element, {@code VARCHAR2(100)}
-     * @param integer an integer element, {@code INTEGER}
-     * @param sku the field of an item, {@code VARCHAR2(20)}
-     * @param tags a list of {@code text}
-     * @param nums a list of {@code integer}
-     * @param items a list of structs of {@code sku} and an integer
-     * @param json a JSON column
-     */
     public record Spelling(
             String text,
             String integer,
@@ -81,14 +64,9 @@ public final class GeneratedListsCatalog {
         Column column = new Column(name);
         column.setConcept(concept);
         column.setNullable(!key);
-        column.setPkPos(key ? 1 : 0);
         return column;
     }
 
-    /**
-     * A schema with a table for each name; the value says whether it has the JSON column {@code
-     * doc}.
-     */
     public static Schema schema(Spelling spelling, Map<String, Boolean> tables) {
         Schema schema = new Schema("generated");
         for (Map.Entry<String, Boolean> shape : tables.entrySet()) {
@@ -118,19 +96,18 @@ public final class GeneratedListsCatalog {
                 doc.setEntries(members);
                 table.addColumn(column("doc", doc, false));
             }
+            table.setPrimaryKey(List.of("id"));
             schema.addTable(table);
         }
         return schema;
     }
 
-    /** The resolver over the tables, in English, with the model drafted from the schema. */
     public static LinkResolver resolver(Spelling spelling, Map<String, Boolean> tables) {
         Schema schema = schema(spelling, tables);
         Model model = SchemaToModel.convert(schema);
         return new LinkResolver(Locale.ENGLISH, schema, model, true);
     }
 
-    /** The tables of the shapes a test compares: with and without a JSON column. */
     public static Map<String, Boolean> shapes(String... names) {
         Map<String, Boolean> shapes = new LinkedHashMap<>();
         for (String name : names) {
@@ -139,7 +116,6 @@ public final class GeneratedListsCatalog {
         return shapes;
     }
 
-    /** The names of the tables of the shapes. */
     public static List<String> names(Map<String, Boolean> shapes) {
         return List.copyOf(shapes.keySet());
     }

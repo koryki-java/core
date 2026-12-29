@@ -46,7 +46,7 @@ public final class InstantEncodings {
         LocalDate date = operand.getLocalDate();
         LocalDateTime dateTime = operand.getLocalDateTime();
         if (date == null && dateTime == null) {
-            return Optional.empty(); // not a date/timestamp literal — nothing to reconcile
+            return Optional.empty();
         }
         LocalDateTime wallClock = dateTime != null ? dateTime : date.atStartOfDay();
         return Optional.of(wallClock.atZone(modelZone).toInstant());

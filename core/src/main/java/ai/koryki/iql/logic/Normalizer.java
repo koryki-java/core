@@ -25,14 +25,6 @@ import java.util.List;
  * collapse into one n-ary node, double negations cancel, and NOT is pushed down through AND/OR by
  * De Morgan's laws — which hold in SQL's three-valued logic, so this is semantics-preserving for
  * NULL operands too.
- *
- * <p>The De Morgan branch is not reachable from parsed KQL or IQL: {@code NOT} binds tighter than
- * {@code AND}/{@code OR}, so negating a connective requires parentheses, and {@code (
- * logical_expression )} maps to a {@link ai.koryki.iql.query.UnaryLogicalExpression} node — a
- * {@code VAR} at this level. Normalization therefore only ever sees {@code NOT(VAR)}. The branch
- * exists for models assembled programmatically. Making it reachable by unwrapping parenthesized
- * VARs would drop the author's grouping from the generated SQL and break the byte-identical IQL
- * round-trip, so it is deliberately left as-is.
  */
 public class Normalizer {
     public static LogicalExpression normalize(LogicalExpression node) {
@@ -49,7 +41,7 @@ public class Normalizer {
                     for (LogicalExpression child : node.getChildren()) {
                         LogicalExpression normChild = normalize(child);
                         if (normChild.getType() == node.getType()) {
-                            flat.addAll(normChild.getChildren()); // flatten nested AND/OR
+                            flat.addAll(normChild.getChildren());
                         } else {
                             flat.add(normChild);
                         }
@@ -61,7 +53,7 @@ public class Normalizer {
                 {
                     LogicalExpression child = normalize(node.getChildren().get(0));
                     if (child.getType() == NodeType.NOT) {
-                        return normalize(child.getChildren().get(0)); // remove double negation
+                        return normalize(child.getChildren().get(0));
                     } else if (child.getType() == NodeType.AND || child.getType() == NodeType.OR) {
                         NodeType newType =
                                 (child.getType() == NodeType.AND) ? NodeType.OR : NodeType.AND;

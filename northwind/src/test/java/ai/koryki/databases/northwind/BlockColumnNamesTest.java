@@ -35,10 +35,6 @@ import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * A query reads the columns of a block by the names the block gives them. The name a column had
- * before its header passed the validation, and only the database refused the query.
- */
 class BlockColumnNamesTest {
 
     private static final String BLOCK =
@@ -78,7 +74,6 @@ class BlockColumnNamesTest {
         for (String kql :
                 List.of(
                         BLOCK + "FIND a x FETCH x.cust c, sum(x.freight) f",
-                        // a link needs customer_id, and the block still returns it
                         BLOCK
                                 + "FIND a x, x customers c FETCH c.company_name name, count(x.cust) n")) {
             assertEquals(List.of(), GENERATOR.validateKQL(kql), kql);

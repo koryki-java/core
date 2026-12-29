@@ -31,10 +31,6 @@ import ai.koryki.mariadb.northwind.NorthwindMariadb;
 import java.sql.SQLException;
 import java.util.Locale;
 
-/**
- * A concept that columns share on MariaDB: the table {@code check_shared}, created by {@code
- * ./gradlew :mariadb:createShared}. A position is a JSON object, and route a JSON array of them.
- */
 @MariadbUnavailable
 public class SharedConceptMariadbTest extends SharedConceptContract {
 

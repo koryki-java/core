@@ -21,18 +21,6 @@ import java.util.List;
 /**
  * The columns an explicitly written join compares, as two ordered lists of equal length: {@code
  * left.get(i)} is matched against {@code right.get(i)}.
- *
- * <p>This is the alternative to a named criterion ({@code VIA name}), which the catalog resolves to
- * exactly such a pair of lists — {@code Relation.startColumns} and {@code endColumns}. A join
- * therefore carries either a criterion or these columns, never both, and everything downstream sees
- * the same shape either way.
- *
- * <p>KQL writes {@code [a, b]} when both sides use the same names and {@code [a=x, b=y]} otherwise.
- * The first is only a shorthand for the second, so both arrive here as two filled lists; keeping
- * the shorthand as a separate case would mean every consumer had to know about it.
- *
- * <p>The order is part of the meaning and is preserved: {@code [a, b]} and {@code [b, a]} pair the
- * columns differently as soon as the two sides are not symmetric.
  */
 public record JoinColumns(List<String> left, List<String> right) {
 
@@ -55,7 +43,6 @@ public record JoinColumns(List<String> left, List<String> right) {
         right = List.copyOf(right);
     }
 
-    /** Both sides written with the same names — the {@code [a, b]} shorthand. */
     public static JoinColumns shared(List<String> columns) {
         return new JoinColumns(columns, columns);
     }

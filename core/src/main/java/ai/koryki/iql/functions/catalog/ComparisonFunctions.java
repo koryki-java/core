@@ -29,18 +29,6 @@ import ai.koryki.iql.functions.ReturnTypes;
 /**
  * Comparison operators as first-class catalog entries — the data half of unifying functions and
  * operators. The logical connectives live in {@link LogicalFunctions}.
- *
- * <p><b>Phase 2 (this class):</b> operators are registered for type metadata, validation and
- * documentation only. The renderer still handles comparisons directly via {@code
- * SqlSelectRenderer}, so registering these definitions is <em>behaviour-neutral</em> for SQL
- * generation. A later phase flips the renderer to dispatch through the catalog by the operator's
- * surface text.
- *
- * <p>Keys are exactly the text the KQL mapper stores in {@code UnaryLogicalExpression.op} (the
- * matched token text: {@code "="}, {@code ">="}, {@code "BETWEEN"}, {@code "ISNULL"}, …), so a
- * future renderer can resolve an operator by that text. The grammar's {@code operator: … |
- * custom=ID} rule makes the operator set open-ended — a custom operator is just another entry here,
- * with no renderer change.
  */
 public final class ComparisonFunctions {
 

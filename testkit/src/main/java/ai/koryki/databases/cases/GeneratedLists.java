@@ -27,26 +27,18 @@ import java.util.function.Supplier;
  * not write the answers to: a list that is NULL, empty, of one element or of several, with
  * duplicates, NULL elements and text that is not ASCII. The answers are computed here, from the
  * same rows, so what an engine says is compared with what the rows say and not with another engine.
- *
- * <p>The fault of Oracle that this was written for ({@code docs/NESTED.md}, "Oracle: an element of
- * a VARRAY") depended on the shape of the table and on the rows around the one that was asked, so
- * one hand-written bed did not show it on one table and did on another. Rows like these, loaded in
- * tables of several shapes, are how it is looked for.
  */
 public final class GeneratedLists {
 
     private GeneratedLists() {}
 
-    /** An element of {@code items}. */
     public record Item(String sku, Integer qty) {}
 
-    /** A row: its key and three lists, each of which may be NULL. */
     public record Row(int id, List<String> tags, List<Integer> nums, List<Item> items) {}
 
     private static final String[] TEXTS = {"a", "b", "c", "d", "a", "O'Brien", "日本", "é"};
     private static final String[] SKUS = {"A-1", "B-2", "C-3", "Ünï"};
 
-    /** The rows with the keys 1 to {@code count}, the same for the same seed. */
     public static List<Row> rows(long seed, int count) {
         Random random = new Random(seed);
         List<Row> rows = new ArrayList<>();
@@ -72,7 +64,6 @@ public final class GeneratedLists {
         return rows;
     }
 
-    /** NULL for one list in ten, empty for one in ten, else one to {@code max} elements. */
     private static <T> List<T> list(Random random, int max, Supplier<T> element) {
         int kind = random.nextInt(10);
         if (kind == 0) {
@@ -86,19 +77,14 @@ public final class GeneratedLists {
         return list;
     }
 
-    /** NULL one time in ten. */
     private static <T> T orNull(Random random, T value) {
         return random.nextInt(10) == 0 ? null : value;
     }
 
-    // ---- the answers --------------------------------------------------------------------------
-
-    /** A value as the engines hand it over: its text, NULL as null. */
     public static String text(Object value) {
         return value == null ? null : String.valueOf(value);
     }
 
-    /** The element at a position counted from 1, or from the end when negative; else null. */
     public static <T> T at(List<T> list, int position) {
         if (list == null) {
             return null;
@@ -107,12 +93,10 @@ public final class GeneratedLists {
         return index >= 0 && index < list.size() ? list.get(index) : null;
     }
 
-    /** The number of elements, or null for a list that is NULL. */
     public static Integer size(List<?> list) {
         return list == null ? null : list.size();
     }
 
-    /** The sum of the elements that are not NULL, or null where there is none. */
     public static Integer sum(List<Integer> list) {
         return list == null
                 ? null

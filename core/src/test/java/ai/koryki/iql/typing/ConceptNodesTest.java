@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** What {@link ConceptNodes} finds in the concepts of the complex bed. */
 class ConceptNodesTest {
 
     private static final Schema NEW = CatalogLoader.db(ComplexService.DB);
@@ -90,7 +89,6 @@ class ConceptNodesTest {
 
     @Test
     void anEntryThatIsASpellingSaysItsDialectTypeAndFamily() {
-        // the elements of the rows of matrix are the plain spelling DOUBLE
         Concept element = NODES.node(column("matrix"), List.of(at(1), at(1))).orElseThrow();
 
         assertEquals("FLOAT", element.getTypeFamily());

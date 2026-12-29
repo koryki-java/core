@@ -19,21 +19,63 @@ package ai.koryki.antlr;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.LineNumberReader;
+import java.io.Reader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.antlr.v4.runtime.BufferedTokenStream;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Lexer;
 import org.antlr.v4.runtime.Parser;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.TokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 public abstract class AbstractReader<L extends Lexer, P extends Parser, C extends ParseTree> {
 
     private ParserLimits limits = ParserLimits.DEFAULT;
 
-    /** The bounds the next lex and parse keep to. */
+    private L lexer;
+    private P parser;
+    private CharStream cs;
+    private LineNumberReader lnr;
+    private List<Interval> panic = new ArrayList<>();
+
+    private BufferedTokenStream tokens;
+    private C script;
+    private boolean abort;
+
+    protected AbstractReader(Reader in, boolean abort) {
+        // read on the first lex, not here: only then are the limits final
+        lnr = new LineNumberReader(in);
+        this.abort = abort;
+    }
+
+    protected AbstractReader(CharStream input, boolean abort) {
+        cs = input;
+        this.abort = abort;
+    }
+
+    protected AbstractReader(BufferedTokenStream tokens, List<Interval> panic, C script) {
+        this.tokens = tokens;
+        this.panic = panic;
+        this.script = script;
+    }
+
+    protected abstract L createLexer(CharStream input);
+
+    protected abstract P createParser(TokenStream tokens);
+
+    protected abstract C parseQuery(P parser);
+
+    protected FriendlyErrorStrategy errorStrategy() {
+        return new FriendlyErrorStrategy();
+    }
+
     public ParserLimits getLimits() {
         return limits;
     }
@@ -46,15 +88,134 @@ public abstract class AbstractReader<L extends Lexer, P extends Parser, C extend
         this.limits = Objects.requireNonNull(limits);
     }
 
-    public abstract L getLexer();
+    /**
+     * What the lexer could not recognize; while there is any, the parser's errors are echoes of it.
+     */
+    private List<Interval> lexerPanic = List.of();
 
-    public abstract P getParser();
+    private void addParserPanic(MsgErrorListener listener) {
+        if (lexerPanic.isEmpty()) {
+            panic.addAll(listener.getPanic());
+        }
+    }
 
-    public abstract BufferedTokenStream getTokens();
+    private long lexduration;
+    private long parseduration;
 
-    public abstract List<Interval> getPanic();
+    @SuppressWarnings("unchecked")
+    private void parse() {
+        if (script != null) {
+            return;
+        }
+        lex();
+        parser = createParser(tokens);
+        parser.removeErrorListeners();
+        parser.setErrorHandler(errorStrategy());
+        MsgErrorListener listener = new MsgErrorListener(abort);
+        parser.addErrorListener(listener);
+        DepthLimit depth = new DepthLimit(parser, getLimits().maxDepth());
+        parser.addParseListener(depth);
+        long start = System.currentTimeMillis();
+        try {
+            script = parseQuery(parser);
+        } catch (LimitExceededException e) {
+            if (abort) {
+                throw e;
+            }
+            // the tree so far: the panic says it is incomplete, as after any syntax error
+            script = (C) depth.getRoot();
+            panic.add(e.getInterval());
+        }
+        addParserPanic(listener);
+        parseduration = System.currentTimeMillis() - start;
+    }
 
-    public abstract C getCtx();
+    private void lex() {
+        if (tokens != null) {
+            return;
+        }
+        long start = System.currentTimeMillis();
+
+        CharLimit chars = new CharLimit(getLimits().maxChars(), abort);
+        CharStream input;
+        try {
+            input = cs != null ? chars.check(cs) : chars.read(lnr);
+        } catch (IOException e) {
+            throw new KorykiaiException(e);
+        }
+        lexer = createLexer(input);
+        lexer.removeErrorListeners();
+        MsgErrorListener listener = new MsgErrorListener(abort);
+        lexer.addErrorListener(listener);
+        TokenLimit limit = new TokenLimit(lexer, getLimits().maxTokens(), abort);
+        tokens = new CommonTokenStream(limit);
+        // Lex everything now, not on demand while parsing: every unrecognized input is then known
+        // before the parser sees a token stream with holes in it.
+        ((CommonTokenStream) tokens).fill();
+        lexduration = System.currentTimeMillis() - start;
+        lexerPanic = new ArrayList<>(chars.getPanic());
+        lexerPanic.addAll(listener.getPanic());
+        lexerPanic.addAll(limit.getPanic());
+        panic.addAll(lexerPanic);
+    }
+
+    public L getLexer() {
+        if (tokens == null) {
+            lex();
+        }
+        return lexer;
+    }
+
+    public BufferedTokenStream getTokens() {
+        if (tokens == null) {
+            lex();
+        }
+        return tokens;
+    }
+
+    public P getParser() {
+        if (parser == null) {
+            parse();
+        }
+        return parser;
+    }
+
+    public C getCtx() {
+        if (script == null) {
+            parse();
+        }
+        return script;
+    }
+
+    /** The lines read from a {@link Reader} input, once it is lexed; -1 for any other input. */
+    public int getLinesOfCode() {
+
+        return lnr != null ? lnr.getLineNumber() : -1;
+    }
+
+    public long getLexduration() {
+        return lexduration;
+    }
+
+    public long getParseduration() {
+        return parseduration;
+    }
+
+    public long getDuration() {
+        return getLexduration() + getParseduration();
+    }
+
+    public List<Interval> getPanic() {
+        return panic;
+    }
+
+    public boolean isAbort() {
+        return abort;
+    }
+
+    public void setAbort(boolean abort) {
+        this.abort = abort;
+    }
 
     public int getTokenCount() {
         return getTokens() != null ? getTokens().size() : -1;

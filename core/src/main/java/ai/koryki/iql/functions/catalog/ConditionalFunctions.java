@@ -29,16 +29,6 @@ import ai.koryki.iql.functions.FunctionRegistry;
 /**
  * The conditional core: three primitives that render to standard SQL on every dialect — {@code
  * coalesce} (first non-null), {@code nullif} (its inverse) and the searched {@code case}.
- *
- * <p>The dialect-specific spellings are deliberately absent: {@code if}, {@code iff}, {@code iif},
- * {@code nvl}, {@code nvl2}, {@code ifnull} and {@code decode} all say something {@code case} or
- * {@code coalesce} already says, and each of them means slightly different things on different
- * databases. One name per idea, portable by construction.
- *
- * <p>{@code nullif} is the one that does not follow strictly from that rule: {@code case(a = b,
- * null, a)} expresses it, so by the principle above it need not be here. It is kept because it is
- * standard SQL, carries no dialect ambiguity, and states the intent — turning a placeholder into a
- * real blank — far more plainly than the {@code case} that replaces it.
  */
 public final class ConditionalFunctions {
 

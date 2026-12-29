@@ -25,10 +25,6 @@ import java.util.Objects;
  * as wall-clock values in a declared named zone (not the model zone), spelled {@code
  * "TIMESTAMP_WALLCLOCK:<zoneId>"} (e.g. {@code "TIMESTAMP_WALLCLOCK:America/New_York"}). Parsed and
  * cached by {@link TypeEncodingRegistry}.
- *
- * <p>There is deliberately no DATE counterpart: a date is a calendar day, not an instant, so it is
- * never converted between zones — the same rule OrionBelt and Apache Ossie apply. A former {@code
- * DATE_WALLCLOCK:<zoneId>} is rejected with a message that says so.
  */
 public final class WallClockEncoding implements TypeEncoding {
 
@@ -43,7 +39,6 @@ public final class WallClockEncoding implements TypeEncoding {
         this.zone = Objects.requireNonNull(zone);
     }
 
-    /** Whether {@code name} is a wall-clock encoding. */
     public static boolean matches(String name) {
         return name.startsWith(TIMESTAMP_PREFIX) || name.startsWith(REMOVED_DATE_PREFIX);
     }

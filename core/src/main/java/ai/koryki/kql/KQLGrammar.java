@@ -24,29 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Reads the KQL grammar as a classpath resource and assembles it into one document.
- *
- * <p>The grammar was once a single {@code KQL.g4} file. Since the split into {@code koryki-kqlcore}
- * (without VISUALIZE) and {@code koryki-kqlvisualize} (with), no archive holds it whole: both
- * artifacts ship several files under the same package path {@code /ai/koryki/kql/} instead. That is
- * why the grammar projects also publish their {@code .g4} as a resource.
- *
- * <p>Which version applies is decided by the classpath alone. Both artifacts ship a subset of the
- * same six files, so neither list is hard-wired here: every known name is attempted and the present
- * ones are read. Including {@code koryki-kqlvisualize} yields six files, {@code koryki-kqlcore}
- * four — with no change to this class. Gradle rules out having both through the shared capability.
- *
- * <p>Reading goes exclusively through {@link Class#getResourceAsStream(String)} with a full path,
- * never through a directory listing. That is deliberate: the main consumer is a Spring Boot fat
- * jar, where the grammar sits in an embedded jar under {@code BOOT-INF/lib}. The Boot classloader
- * finds individual resources there reliably; a directory listing via {@code FileSystems} fails on
- * the jar-in-jar URL.
- *
- * <p>The order is fixed and not a matter of taste: the result goes into an LLM prompt, whose prefix
- * cache only applies to a byte-identical beginning. Parser side first, then lexer side, each time
- * the base grammar before its fragments.
- */
+/** Reads the KQL grammar as a classpath resource and assembles it into one document. */
 public final class KQLGrammar {
 
     private static final String PACKAGE_PATH = "/ai/koryki/kql/";
@@ -72,12 +50,6 @@ public final class KQLGrammar {
 
     private KQLGrammar() {}
 
-    /**
-     * The complete grammar as one document, the files separated by a {@code // <name>.g4} comment.
-     * Read once and remembered: the content is fixed by the jar on the classpath.
-     *
-     * @throws IllegalStateException when the classpath holds no grammar file
-     */
     public static String definition() {
         String local = definition;
         if (local == null) {
@@ -92,7 +64,6 @@ public final class KQLGrammar {
         return local;
     }
 
-    /** The files actually present on the classpath — in reading order. */
     public static List<String> files() {
 
         List<String> found = new ArrayList<>();
@@ -123,7 +94,6 @@ public final class KQLGrammar {
         return sb.toString();
     }
 
-    /** Reads one grammar file, or {@code null} when this artifact does not ship it. */
     private static String read(String name) {
 
         String resource = PACKAGE_PATH + name + ".g4";

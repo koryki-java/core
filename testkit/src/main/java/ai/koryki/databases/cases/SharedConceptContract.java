@@ -33,21 +33,13 @@ import org.junit.jupiter.api.Test;
  * {@code work} and the elements of {@code route} are all the one concept {@code point}, defined
  * once in the schema and worded once in the notion of the model. The German model calls its fields
  * {@code breitengrad} and {@code laengengrad}.
- *
- * <p>The same rows and the same answers on every engine, so a dialect that renders a field of a
- * shared concept differently from the others shows here. A dialect test extends this and says how
- * to reach its database; the bed is created by the script {@code data_check_shared.sql} of its
- * Northwind module.
  */
 public abstract class SharedConceptContract {
 
-    /** The engine of this dialect over the catalog of the bed, in the language asked for. */
     protected abstract Engine<Headers, ListWithSqlResult<Headers>> engine(Locale locale);
 
-    /** The resolver of the bed in the language asked for, for the wording check. */
     protected abstract LinkResolver resolver(Locale locale);
 
-    /** The first column of the answer, in the order of the rows. */
     private List<Double> first(Locale locale, String kql) {
         List<Double> values = new ArrayList<>();
         for (List<Object> row : engine(locale).executeKQL(kql, ListWithSqlResult::new).getRows()) {
@@ -77,7 +69,6 @@ public abstract class SharedConceptContract {
         assertEquals(
                 java.util.Arrays.asList(13.4, null),
                 first(de, "FIND geteilt g FETCH g.arbeit@laengengrad, g.nr ASC"));
-        // through the element of a list whose element is the concept
         assertEquals(
                 java.util.Arrays.asList(52.5, null),
                 first(de, "FIND geteilt g FETCH g.strecke@2@breitengrad, g.nr ASC"));

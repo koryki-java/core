@@ -24,10 +24,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Where a table is written: the names in front of it. They live here and not on {@link Table},
- * which is plain data.
- */
 public final class TableNames {
 
     private TableNames() {}

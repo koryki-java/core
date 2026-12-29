@@ -61,15 +61,10 @@ public record FunctionSignature(List<FunctionArg> args, boolean variadic) {
         return argCount >= minArgs() && argCount <= maxArgs();
     }
 
-    /** Whether some call arity is accepted by both signatures. */
     public boolean overlapsArity(FunctionSignature other) {
         return minArgs() <= other.maxArgs() && other.minArgs() <= maxArgs();
     }
 
-    /**
-     * Declared family expected at call-position {@code i} (a variadic repeats its last arg); null =
-     * any.
-     */
     public TypeFamily familyAt(int i) {
         if (args.isEmpty()) {
             return null;
@@ -118,7 +113,6 @@ public record FunctionSignature(List<FunctionArg> args, boolean variadic) {
         return true;
     }
 
-    /** Human-readable form for error messages and docs, e.g. {@code (string, start [, length])}. */
     @Override
     public String toString() {
         String s = render(args, FunctionArg::name);
@@ -128,15 +122,7 @@ public record FunctionSignature(List<FunctionArg> args, boolean variadic) {
         return "(" + s + ")";
     }
 
-    /**
-     * Joins the arguments, bracketing the optional ones — {@code string, start [, length]}.
-     *
-     * <p>The comma belongs to the separator, not to the bracket, so a <em>leading</em> optional
-     * argument takes none. This used to be written as {@code "[, " + name + "]"} for every optional
-     * argument with a fix-up afterwards, which had nothing to fix when the optional argument came
-     * first: {@code count} then read {@code count([, value])}, in the docs and in the "candidates:
-     * …" line of an arity violation.
-     */
+    /** Joins the arguments, bracketing the optional ones — {@code string, start [, length]}. */
     public static String render(
             List<FunctionArg> args, java.util.function.Function<FunctionArg, String> token) {
         StringBuilder b = new StringBuilder();

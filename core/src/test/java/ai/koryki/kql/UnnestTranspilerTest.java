@@ -78,7 +78,6 @@ public class UnnestTranspilerTest {
                         .build();
 
         if (kql.getFileName().toString().startsWith("invalid")) {
-            // refused somewhere between the grammar and the validators, never rendered
             assertThrows(KorykiaiException.class, () -> transpiler.getSql(renderer()));
             return;
         }
@@ -121,7 +120,6 @@ public class UnnestTranspilerTest {
                 .collect(Collectors.joining(Text.NL));
     }
 
-    /** The query written as KQL again gives the same SQL. */
     private static void roundtrip(KQLTranspiler transpiler, String sql) {
         String kql = new KQLFormatter(transpiler.getCtx(), transpiler.getDescription()).format();
         String again =

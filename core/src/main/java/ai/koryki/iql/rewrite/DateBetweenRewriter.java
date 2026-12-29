@@ -103,11 +103,6 @@ public class DateBetweenRewriter {
         exists.getJoin().forEach(j -> rewriteJoin(j, restores));
     }
 
-    /**
-     * Rewrites one filter/having slot in place, recording an undo. The slot is addressed
-     * functionally — {@code get}/{@code set} method references — so Select, Source and Exists share
-     * this without a common type (the {@code query} package stays pure data).
-     */
     private static void rewriteSlot(
             Supplier<LogicalExpression> get,
             Consumer<LogicalExpression> set,
@@ -120,8 +115,6 @@ public class DateBetweenRewriter {
         }
     }
 
-    // Returns a (possibly new) LogicalExpression with BETWEEN rewrites applied.
-    // Unchanged subtrees are returned by reference (structural sharing).
     private static LogicalExpression rewriteLogical(
             LogicalExpression expr, List<Runnable> restores) {
         if (expr == null) return null;
@@ -151,7 +144,6 @@ public class DateBetweenRewriter {
         };
     }
 
-    // Recurse into nested structures within a unary node (exists, subqueries, logical args).
     private static void rewriteInUnary(UnaryLogicalExpression u, List<Runnable> restores) {
         if (u == null) return;
         rewriteExists(u.getExists(), restores);
@@ -167,7 +159,6 @@ public class DateBetweenRewriter {
         u.getRight().forEach(e -> rewriteExpression(e, restores));
     }
 
-    // Recurse into nested subqueries and logical arguments embedded in an expression.
     private static void rewriteExpression(Expression e, List<Runnable> restores) {
         if (e == null) return;
         if (e.getSelect() != null) rewriteSelect(e.getSelect(), restores);
@@ -207,21 +198,13 @@ public class DateBetweenRewriter {
      *
      * Anything else is a time the author chose deliberately and is left alone: {@code 23:59:58} is
      * not end-of-day, and neither is {@code 17:00:00}.
-     *
-     * <p>The last row is the one judgement call. {@code 23:59:00} could equally mean that exact
-     * instant, and nothing in the parsed value tells the two apart — the literal's written text is
-     * gone by then. It is read as end-of-day because that is the only way to write "the last
-     * minute" at all, and because a bound meant as an exact instant is far more likely to carry a
-     * non-zero second.
      */
     private static boolean namesEndOfDay(java.time.LocalDateTime t) {
         if (t.getHour() != 23 || t.getMinute() != 59) {
             return false;
         }
-        return (t.getSecond() == 0 && t.getNano() == 0) // 23:59:00
-                || (t.getSecond() == 59
-                        && (t.getNano() == 0 // 23:59:59
-                                || t.getNano() == 999_000_000)); // 23:59:59.999
+        return (t.getSecond() == 0 && t.getNano() == 0)
+                || (t.getSecond() == 59 && (t.getNano() == 0 || t.getNano() == 999_000_000));
     }
 
     private static LogicalExpression expand(UnaryLogicalExpression between) {
@@ -247,7 +230,6 @@ public class DateBetweenRewriter {
         if (upper.getLocalDate() != null) {
             result.setLocalDate(upper.getLocalDate().plusDays(1));
         } else {
-            // TIMESTAMP: strip time, move to next day's midnight
             result.setLocalDateTime(
                     upper.getLocalDateTime().toLocalDate().plusDays(1).atStartOfDay());
         }

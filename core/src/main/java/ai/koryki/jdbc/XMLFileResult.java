@@ -63,12 +63,9 @@ public class XMLFileResult<D extends ResultInfo> implements ResultProcessor<D> {
                                     file.toPath(),
                                     StandardOpenOption.CREATE,
                                     StandardOpenOption.TRUNCATE_EXISTING),
-                            64 * 1024 // 64KB Buffer
-                            );
-            // XML Output Factory konfigurieren
+                            64 * 1024);
             XMLOutputFactory factory = XMLOutputFactory.newInstance();
 
-            // Pretty-Print aktivieren (optional)
             writer = factory.createXMLStreamWriter(outputStream, cs.name());
 
             writer.writeStartDocument(cs.name(), "1.0");

@@ -64,6 +64,6 @@ public class TrinoDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P>
         if (jdbcType == Types.TIMESTAMP_WITH_TIMEZONE) {
             return super.readInstant(rs, i, jdbcType);
         }
-        return naiveInstant(rs, i); // backend exposed it as a naive, model-zone timestamp
+        return naiveInstant(rs, i);
     }
 }

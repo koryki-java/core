@@ -28,19 +28,6 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The null-safe comparison operator {@code DISTINCT}.
- *
- * <p>The one comparison in KQL that is two-valued: it answers true or false even when an operand is
- * NULL, where every other operator answers unknown and the row is then dropped by {@code FILTER}.
- * That is the whole point of it — {@code c.region <> o.ship_region} silently excludes every row
- * where both regions are absent, and there was previously no way to say "and count two blanks as
- * equal" short of {@code a = b OR (a ISNULL AND b ISNULL)}.
- *
- * <p>The per-dialect renderings (MariaDB {@code <=>}, Oracle {@code DECODE}) are exercised for real
- * by {@code queries/kql/northwind/docs/comparison/distinct.kql}, which runs against every live
- * database.
- */
 public class NullSafeComparisonTest {
 
     private static LinkResolver resolver;
@@ -57,7 +44,6 @@ public class NullSafeComparisonTest {
                         .contains("c.region IS DISTINCT FROM o.ship_region"));
     }
 
-    /** Negation folds into the operator's own negative form rather than wrapping it. */
     @Test
     void negationFoldsToIsNotDistinctFrom() {
         String sql =
@@ -78,7 +64,6 @@ public class NullSafeComparisonTest {
                 sql("FIND orders o FETCH DISTINCT o.ship_city").contains("DISTINCT o.ship_city"));
     }
 
-    /** Both senses of the word in one query — the case that would expose a grammar ambiguity. */
     @Test
     void bothSensesCoexistInOneQuery() {
         String sql =

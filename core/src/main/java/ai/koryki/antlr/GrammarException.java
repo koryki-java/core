@@ -51,12 +51,10 @@ public class GrammarException extends PositionException {
         this.didYouMean = List.copyOf(didYouMean);
     }
 
-    /** Keywords that were probably meant; empty when nothing is close. */
     public List<String> getDidYouMean() {
         return didYouMean;
     }
 
-    /** The grammar rules the parser was in, outermost first; for debugging the grammar. */
     public List<String> getRuleStack() {
         return ruleStack;
     }

@@ -24,7 +24,6 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
-/** The loader runs the four concept checks, so a bad catalog is refused where it is read. */
 class ConceptsLoaderChecksTest {
 
     private static String db(String concepts) {

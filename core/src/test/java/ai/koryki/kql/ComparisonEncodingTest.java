@@ -31,14 +31,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Comparing two columns of one family that are <em>stored differently</em>.
- *
- * <p>Three outcomes, and the difference between them is the point: encodings with a lossless common
- * form are reconciled silently by the renderer; encodings without one are a warning, because
- * nothing can be done and the author needs to know; operands from different family-groups are an
- * error, because no reading of the query makes them meaningful.
- */
+/** Comparing two columns of one family that are <em>stored differently</em>. */
 public class ComparisonEncodingTest {
 
     private static LinkResolver resolver;
@@ -64,7 +57,6 @@ public class ComparisonEncodingTest {
                 "seconds must scale up to millis, not millis truncate to seconds:\n" + sql);
     }
 
-    /** Same comparison, no diagnostic: reconciliation handled it. */
     @Test
     void reconcilableEncodingsAreNotReported() {
         assertTrue(
@@ -139,7 +131,6 @@ public class ComparisonEncodingTest {
                 v.get(0).getMessage().contains("lossless common encoding"), v.get(0).getMessage());
     }
 
-    /** Different family-groups — TIME against TEXT — is the class that has no valid reading. */
     @Test
     void familyGroupMismatchIsAnError() {
         List<Violation> v =

@@ -35,17 +35,6 @@ import java.util.Optional;
  * concepts. {@code t.address@geo@lat} is the concept the {@code lat} entry of the {@code geo} entry
  * of the concept of {@code address} refers to, and a consumer that explains a result column (a
  * heading, a unit) reads its label, unit, quantity and presentation there.
- *
- * <p>The steps follow the same rules as the types do. A struct is entered by a field name, without
- * regard to case, or by a position (from the end when negative); a list by a position, to its
- * element; a map by a key, to its value. Where the container is stored as JSON (the encoding {@code
- * JSON}) a struct is entered by name only, a list by position only, and a map by a position only
- * when its keys are integers. A range selects a list of elements, which is no node.
- *
- * <p>An entry that is a type spelling and not a concept says nothing: it is found, has no label,
- * unit or quantity and nothing below it, and says its dialect type and, for a scalar, its family.
- * Where the catalog has no part at all (a column without concept, a name that is no entry) the
- * answer is empty, and the caller falls back to the column.
  */
 public final class ConceptNodes {
 
@@ -55,7 +44,6 @@ public final class ConceptNodes {
         this.schema = schema;
     }
 
-    /** The concept at the end of the chain; the concept of the column itself for no steps. */
     public Optional<Concept> node(Column column, List<Selector> steps) {
         if (column.getConcept() != null) {
             return node(column.getConcept(), steps);
@@ -66,7 +54,6 @@ public final class ConceptNodes {
         return node(schema.getConcepts().get(column.getConceptRef()), steps);
     }
 
-    /** The concept at the end of the chain, walked from a concept: itself for no steps. */
     public Optional<Concept> node(Concept from, List<Selector> steps) {
         Concept node = from;
         for (Selector step : steps) {
@@ -78,15 +65,10 @@ public final class ConceptNodes {
         return Optional.ofNullable(node);
     }
 
-    /** The element of a list concept, or empty. */
     public Optional<Concept> element(Concept list) {
         return entry(list, "element");
     }
 
-    /**
-     * The fields of a struct concept, in order; a field that is a spelling is a concept without
-     * label.
-     */
     public List<Concept> fields(Concept struct) {
         List<Concept> found = new ArrayList<>();
         if (CoreTypeFamily.STRUCT.is(struct.getTypeFamily()) && struct.getEntries() != null) {
@@ -165,15 +147,10 @@ public final class ConceptNodes {
         return Optional.of(resolve(concept.getEntries().get(key)));
     }
 
-    /** An entry: the concept of its own, or what it refers to. */
     private Concept resolve(Entry entry) {
         return entry.isInline() ? entry.getConcept() : resolve(entry.getReference());
     }
 
-    /**
-     * What a reference refers to: the concept of that name, or for a spelling a concept that says
-     * nothing but its dialect type and, for a scalar, its family.
-     */
     private Concept resolve(String value) {
         Concept concept = schema.getConcepts() == null ? null : schema.getConcepts().get(value);
         if (concept != null) {

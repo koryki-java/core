@@ -27,13 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Finds the concept a name or a column refers to in the {@code concepts} of a schema.
- *
- * <p>The schema classes are plain data and know nothing of each other's names; whoever needs the
- * concept of a column asks here, so that a name that is not there is reported in one place and in
- * one way: with the column or the name, and with the names the schema does have.
- */
 public final class ConceptResolver {
 
     private final Schema schema;
@@ -42,12 +35,6 @@ public final class ConceptResolver {
         this.schema = schema;
     }
 
-    /**
-     * The concept of a column: the one it has of its own, or the one it refers to.
-     *
-     * @throws IllegalArgumentException when the column has both, or neither, or refers to a name
-     *     the schema does not have
-     */
     public Concept concept(Column column) {
         String where = "column '" + column.getName() + "'";
         if (column.getConcept() != null) {
@@ -69,11 +56,6 @@ public final class ConceptResolver {
                 + "'; a column has one or the other";
     }
 
-    /**
-     * Whether no column has a concept of its own and refers to another one too.
-     *
-     * @throws IllegalArgumentException for the first column that does, naming it
-     */
     public void checkColumns() {
         if (schema.getTables() == null) {
             return;
@@ -90,12 +72,6 @@ public final class ConceptResolver {
         }
     }
 
-    /**
-     * Every concept there is, by where it is: the named ones of the schema, those the columns have
-     * of their own, and those the entries of any of them have of their own, each after the one it
-     * is in. The name tells where, so that a mistake can be pointed at: {@code concept 'address'},
-     * {@code column 't.c'}, {@code column 't.c', entry 'geo'}.
-     */
     private Map<String, Concept> everyConcept() {
         Map<String, Concept> all = new java.util.LinkedHashMap<>();
         if (schema.getConcepts() != null) {
@@ -122,7 +98,6 @@ public final class ConceptResolver {
         }
     }
 
-    /** The concepts the columns have of their own, by the column they belong to, in order. */
     private Map<String, Concept> inline() {
         Map<String, Concept> found = new java.util.LinkedHashMap<>();
         if (schema.getTables() != null) {
@@ -139,11 +114,6 @@ public final class ConceptResolver {
         return found;
     }
 
-    /**
-     * The concept of that name.
-     *
-     * @throws IllegalArgumentException when the schema does not have it
-     */
     public Concept concept(String name) {
         return find(name, null);
     }
@@ -159,11 +129,6 @@ public final class ConceptResolver {
      * dialect type: the type is JSON and the container, reduced to what a JSON value says, is its
      * shape; a JSON concept without a container is JSON of unknown content. The schema is assumed
      * to have passed {@link #check}; a cycle would not end.
-     *
-     * @param parser reads the dialect type and the spellings; a dialect may know names others do
-     *     not
-     * @throws IllegalArgumentException when the column has no concept, the schema lacks it, or the
-     *     concept is not yet typed
      */
     public TypeDescriptor descriptor(Column column, TypeDescriptorParser parser) {
         return descriptor(concept(column), "column '" + column.getName() + "'", parser);
@@ -336,10 +301,6 @@ public final class ConceptResolver {
                         + family.name());
     }
 
-    /**
-     * The type of an entry: its own concept, or what it refers to, a concept of the schema or else
-     * a type spelling.
-     */
     private TypeDescriptor entry(
             Concept container, String key, String where, TypeDescriptorParser parser) {
         Entry entry = container.getEntries().get(key);
@@ -358,10 +319,6 @@ public final class ConceptResolver {
      * Whether every entry of every concept refers to something: the value of an entry is the name
      * of a concept of the schema, or a type spelling ({@code VARCHAR}, {@code DOUBLE[3]}, {@code
      * STRUCT(lat DOUBLE)}) the parser can read. A name wins over a spelling.
-     *
-     * @param parser reads a spelling; a dialect may know names others do not
-     * @throws IllegalArgumentException for the first entry that refers to neither, naming the
-     *     concept, the entry and the names the schema has
      */
     public void checkEntries(TypeDescriptorParser parser) {
         Map<String, Concept> concepts =
@@ -373,7 +330,7 @@ public final class ConceptResolver {
             }
             for (Map.Entry<String, Entry> each : entries.entrySet()) {
                 if (each.getValue() != null && each.getValue().isInline()) {
-                    continue; // a concept of its own is checked in its turn
+                    continue;
                 }
                 String value = each.getValue() == null ? null : each.getValue().getReference();
                 if (value != null && (concepts.containsKey(value) || spelling(value, parser))) {
@@ -466,7 +423,6 @@ public final class ConceptResolver {
         }
     }
 
-    /** What is wrong with the entries of a concept, or null. */
     private static String shapeProblem(Concept concept) {
         Set<String> keys =
                 concept.getEntries() == null
@@ -533,14 +489,6 @@ public final class ConceptResolver {
                 .collect(java.util.stream.Collectors.joining(", "));
     }
 
-    /**
-     * Whether no concept contains itself: following the entries that name concepts never leads back
-     * to a concept already on the way. A type is a finite tree, so a concept inside itself has
-     * none. A concept used twice, by two members or by two concepts, is shared and not a cycle.
-     *
-     * @throws IllegalArgumentException for the first cycle, with the names along it, from the
-     *     concept that comes round again: {@code address -> position -> address}
-     */
     public void checkCycles() {
         Map<String, Concept> concepts = schema.getConcepts();
         if (concepts == null) {
@@ -575,7 +523,6 @@ public final class ConceptResolver {
         way.remove(way.size() - 1);
     }
 
-    /** What the entries of a concept refer to, and those of the concepts of its own, in order. */
     private static List<String> references(Concept concept) {
         List<String> found = new ArrayList<>();
         if (concept.getEntries() != null) {

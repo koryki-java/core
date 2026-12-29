@@ -22,12 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link Suggest} on its own — no catalog, no database.
- *
- * <p>The interesting cases are all about what must <em>not</em> be suggested. A wrong suggestion is
- * worse than none, because it reads as authoritative.
- */
 class SuggestTest {
 
     private static final List<String> ORDERS =
@@ -52,7 +46,6 @@ class SuggestTest {
         assertEquals(List.of("order_id"), Suggest.closest("oredr_id", ORDERS));
     }
 
-    /** A substitution, an insertion and a deletion still cost what they always did. */
     @Test
     void theOrdinaryEditsAreUnchanged() {
         assertEquals(0, Suggest.distance("name", "name"));
@@ -62,10 +55,6 @@ class SuggestTest {
         assertEquals(4, Suggest.distance("", "name"));
     }
 
-    /**
-     * Case and separators are spelling, not identity: every convention for the same name measures
-     * as the same name, so the model's spelling is always the first thing offered.
-     */
     @Test
     void spellingConventionsCollapseToDistanceZero() {
         for (String written : List.of("orderId", "OrderID", "ORDER_ID", "order-id", "orderid")) {
@@ -82,11 +71,9 @@ class SuggestTest {
     void aShortNameDoesNotMatchAnUnrelatedShortName() {
         assertEquals(2, Suggest.distance("id", "no"));
         assertEquals(List.of(), Suggest.closest("id", List.of("no", "ok", "up")));
-        // one edit is still a typo at that length
         assertEquals(List.of("no"), Suggest.closest("nx", List.of("no", "ok", "up")));
     }
 
-    /** A name that resembles nothing gets nothing — silence beats a confident wrong answer. */
     @Test
     void anUnrelatedNameSuggestsNothing() {
         assertEquals(List.of(), Suggest.closest("quantity", ORDERS));
@@ -102,7 +89,6 @@ class SuggestTest {
         assertEquals("ship_city", got.get(0));
         assertTrue(got.size() <= 3, () -> "at most three: " + got);
 
-        // equal distance, alphabetical
         assertEquals(
                 List.of("aaa_x", "aaa_y"), Suggest.closest("aaa_z", List.of("aaa_y", "aaa_x")));
     }
@@ -116,7 +102,6 @@ class SuggestTest {
         assertEquals(List.of(), Suggest.closest("order_id", List.of()));
     }
 
-    /** The hint carries its own separator, so a caller with nothing to say appends nothing. */
     @Test
     void theHintReadsAsASentenceOrIsAbsent() {
         assertEquals("", Suggest.hint(List.of()));

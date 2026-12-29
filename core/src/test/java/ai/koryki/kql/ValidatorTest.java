@@ -41,16 +41,6 @@ import org.antlr.v4.runtime.RuleContext;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@link FunctionValidator} over the {@code validator/} fixtures.
- *
- * <p>Every case runs the validator <em>fully wired</em> — catalog, resolver and visibility context,
- * as {@code Validator} builds it in production. The one-argument constructor these tests used to
- * call leaves all three null, which silently disables `validateCall`, `checkKnownOperator` and
- * every check behind `typeChecks()`; an `isEmpty()` assertion made under it would have held for a
- * query with an unknown function, a wrong-arity call or a cross-family comparison. Constructing the
- * validator the way production does is what makes "no violations" mean something.
- */
 public class ValidatorTest {
 
     private static LinkResolver resolver;
@@ -71,7 +61,6 @@ public class ValidatorTest {
                 ValidatorTest.class.getResourceAsStream("/ai/koryki/core/validator/" + fixture));
     }
 
-    /** As {@link #validate(String)}, for KQL written inline rather than held as a fixture. */
     private static List<Violation> validateSource(String kql) throws IOException {
         return validate(new ByteArrayInputStream(kql.getBytes(StandardCharsets.UTF_8)));
     }
@@ -182,7 +171,6 @@ public class ValidatorTest {
         assertTrue(errors("function_8.kql").isEmpty(), () -> validateMessage("function_8.kql"));
     }
 
-    /** Failure text: which violations actually came back, rather than just "expected true". */
     private static String validateMessage(String fixture) {
         try {
             return fixture + " -> " + validate(fixture);

@@ -54,7 +54,6 @@ public class ModelZoneTest {
 
     @Test
     void instantDisplaysInTheModelZone() throws IOException {
-        // default UTC: the canonical wall-clock
         assertTrue(
                 readInstant(ZoneId.of("UTC")).contains("2024-04-12 12:14:40"),
                 "UTC model zone must show the UTC wall-clock");

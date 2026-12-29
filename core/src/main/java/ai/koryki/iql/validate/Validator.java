@@ -48,10 +48,6 @@ public class Validator {
         this(bean, resolver, blockIdToLeadingTableMap, iqlToContext, null, null);
     }
 
-    /**
-     * @param functions dialect function catalog for arity/unsupported checks; null = skip those
-     *     checks
-     */
     public Validator(
             Query bean,
             LinkResolver resolver,
@@ -61,9 +57,6 @@ public class Validator {
         this(bean, resolver, blockIdToLeadingTableMap, iqlToContext, functions, null);
     }
 
-    /**
-     * @param visibility root scope for typing operator operands; null = skip operand-family checks
-     */
     public Validator(
             Query bean,
             LinkResolver resolver,
@@ -74,9 +67,6 @@ public class Validator {
         this(bean, resolver, blockIdToLeadingTableMap, iqlToContext, functions, visibility, null);
     }
 
-    /**
-     * @param dialect contributes validators for constructs it cannot express; null = none
-     */
     public Validator(
             Query bean,
             LinkResolver resolver,
@@ -126,8 +116,6 @@ public class Validator {
             if (dialect != null) {
                 ValidationContext context =
                         new ValidationContext(iqlToContext, resolver, visibility, functions);
-                // Derived from the declaration rather than wired per dialect: the dialect states
-                // what it can do in intervalSupport() and contributes nothing else here.
                 violations.addAll(Walker.apply(bean, new DurationValueValidator(context, dialect)));
                 violations.addAll(Walker.apply(bean, new NestedSupportValidator(context, dialect)));
                 violations.addAll(Walker.apply(bean, new JoinKindValidator(context, dialect)));

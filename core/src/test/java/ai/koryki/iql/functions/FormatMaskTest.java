@@ -36,7 +36,6 @@ public class FormatMaskTest {
 
     @Test
     public void translatesTokensLongestMatchFirst() {
-        // HH24 must win over HH12 over HH, YYYY over YY
         assertEquals("'%d.%m.%Y %H:%M'", FormatMask.translate("'DD.MM.YYYY HH24:MI'", STRFTIME));
         assertEquals("'%H %I %I'", FormatMask.translate("'HH24 HH12 HH'", STRFTIME));
         assertEquals("'%Y %y'", FormatMask.translate("'YYYY YY'", STRFTIME));
@@ -57,13 +56,11 @@ public class FormatMaskTest {
             assertTrue(e.getMessage().contains(bad), e.getMessage());
             assertTrue(e.getMessage().contains("double quotes"), e.getMessage());
         }
-        // inside quotes the word stays literal text and is not checked
         assertEquals("'%Y MONTH'", FormatMask.translate("'YYYY \"MONTH\"'", STRFTIME));
     }
 
     @Test
     public void quotedLiteralTextIsEmbeddedVerbatim() {
-        // the naive replace-chain corrupted the literal DAY into %A
         assertEquals("'%Y DAY'", FormatMask.translate("'YYYY \"DAY\"'", STRFTIME));
     }
 
@@ -79,11 +76,8 @@ public class FormatMaskTest {
 
     @Test
     public void pmTokenTranslates() {
-        // the MariaDB replace-chain was missing PM entirely
         assertEquals("'%I:%M %p'", FormatMask.translate("'HH:MI PM'", STRFTIME));
     }
-
-    // ---- the shared vocabularies the dialects actually use ----
 
     @Test
     public void sharedVocabulariesCoverTheSameTokens() {
@@ -93,14 +87,12 @@ public class FormatMaskTest {
 
     @Test
     public void sharedVocabulariesTranslatePm() {
-        // SQLite and Trino carried replace-chains that stopped at AM, leaving a literal PM
         assertEquals("'%I:%M %p'", FormatMask.translate("'HH12:MI PM'", FormatMask.STRFTIME));
         assertEquals("'%h:%i %p'", FormatMask.translate("'HH12:MI PM'", FormatMask.MYSQL));
     }
 
     @Test
     public void sharedVocabulariesProtectQuotedLiterals() {
-        // the chains substituted inside "..." — MM below must survive as text
         assertEquals("'%Y MM'", FormatMask.translate("'YYYY \"MM\"'", FormatMask.STRFTIME));
         assertEquals("'%Y MM'", FormatMask.translate("'YYYY \"MM\"'", FormatMask.MYSQL));
     }

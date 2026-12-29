@@ -28,7 +28,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** A concept is not named like a type, or its name would stand in for the type in an entry. */
 class ConceptNamesCheckTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};

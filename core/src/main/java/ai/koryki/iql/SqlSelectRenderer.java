@@ -86,9 +86,6 @@ public class SqlSelectRenderer {
         this.signature = signature;
     }
 
-    /**
-     * The model zone (docs/TEMPORAL.md), used by zone-aware literal reconciliation in the dialect.
-     */
     public ZoneId getModelZone() {
         return modelZone;
     }
@@ -98,7 +95,6 @@ public class SqlSelectRenderer {
         return functionRenderer;
     }
 
-    /** The aliases of lists made into rows whose position the select being rendered reads. */
     private java.util.Set<String> ordinalAliases = java.util.Set.of();
 
     protected String toSql(Select select, int indent) {
@@ -267,7 +263,6 @@ public class SqlSelectRenderer {
             filters.add(filter);
         }
 
-        // create one unique and-expression and normalize it.
         return Normalizer.normalize(LogicalExpression.and(filters));
     }
 
@@ -282,11 +277,6 @@ public class SqlSelectRenderer {
         return collectClause(join, Source::getHaving, false);
     }
 
-    /**
-     * Walks the join tree collecting one clause slot (filter or having) from each source. The slot
-     * is addressed by accessor so filter- and having-collection share this walk; {@code innerOnly}
-     * skips optional joins and their subtree (the filter semantics).
-     */
     private static List<LogicalExpression> collectClause(
             List<Join> join,
             java.util.function.Function<Source, LogicalExpression> slot,
@@ -330,9 +320,6 @@ public class SqlSelectRenderer {
         return l;
     }
 
-    /**
-     * @see SqlQueryRenderer#sortByFetchPosition — one method for all four collection paths.
-     */
     private static <T> void sortByFetchPosition(
             List<T> list, java.util.function.ToIntFunction<T> idx) {
         SqlQueryRenderer.sortByFetchPosition(list, idx);
@@ -411,7 +398,6 @@ public class SqlSelectRenderer {
             havings.add(having);
         }
 
-        // create one unique and-expression and normalize it.
         LogicalExpression all = LogicalExpression.and(havings);
         all = Normalizer.normalize(all);
         b.append(toSql(start, all, indent, true));
@@ -484,10 +470,6 @@ public class SqlSelectRenderer {
                     toSql(j.getSource(), j.getJoin(), indent + 2, underOptional || j.isOptional()));
         }
         return b.toString();
-    }
-
-    protected String toSql(Source left, Join join, int indent) {
-        return toSql(left, join, indent, false);
     }
 
     private String toSql(Source left, Join join, int indent, boolean underOptional) {
@@ -632,14 +614,6 @@ public class SqlSelectRenderer {
      * A negation folded into the negated thing itself — {@code x IS NOT NULL}, {@code x NOT IN
      * (…)}, {@code NOT EXISTS (…)} — rather than wrapped as {@code NOT (…)}. Null when there is no
      * such form and the structural negation stands.
-     *
-     * <p>Equivalent either way in three-valued logic ({@code NOT (x IN s)} and {@code x NOT IN s}
-     * agree on NULL too), so this is about the SQL reading the way a person would write it, and
-     * about optimisers that detect anti-joins from {@code NOT EXISTS} / {@code NOT IN}
-     * specifically.
-     *
-     * <p>Only a normalized {@code NOT} over a single predicate reaches here: De Morgan has already
-     * pushed negation down to the leaves, so there is no {@code NOT (a AND b)} left to fold.
      */
     private String foldedNegation(Source parent, LogicalExpression child, int indent) {
         if (!child.isValue()) {
@@ -650,7 +624,6 @@ public class SqlSelectRenderer {
             return null;
         }
         if (u.getExists() != null) {
-            // the anti-join form: NOT EXISTS (…), not NOT (EXISTS (…))
             return "NOT " + toSql(parent, u.getExists(), indent + 1).stripLeading();
         }
         if (u.getLeft() == null || u.getOp() == null) {
@@ -719,7 +692,6 @@ public class SqlSelectRenderer {
             }
             TypeDescriptor leftType = resolveType(left);
             if (bare) {
-                // A boolean column or other boolean expression standing alone as a predicate.
                 return dialect.booleanPredicate(toSql(left, indent), leftType);
             }
             if ("IN".equalsIgnoreCase(op) && right.size() == 1 && isList(right.get(0))) {
@@ -771,14 +743,7 @@ public class SqlSelectRenderer {
         return b.toString();
     }
 
-    /**
-     * The source an EXISTS starts from: the one it names, which need not be the leading one.
-     *
-     * <p>Looked up here, in the enclosing scope, and not in the one of the EXISTS: that may bind
-     * the same alias again for a source of its own. Joining to the leading source instead is wrong
-     * in silence wherever the link happens to exist between the two as well — {@code FIND
-     * order_details od, od orders o FILTER EXISTS (o ...)} asked about the order line.
-     */
+    /** The source an EXISTS starts from: the one it names, which need not be the leading one. */
     private Source startOf(Exists exists, Source leading) {
         if (exists.getParent() == null) {
             return leading;
@@ -846,7 +811,6 @@ public class SqlSelectRenderer {
         String crit = exists.getCrit();
         Source right = exists.getStart();
 
-        // An explicit join carries no criterion, and its direction is fixed by what was written.
         boolean invers = exists.getColumns() == null && resolver.isInverse(exists.getCrit());
 
         Source first = invers ? right : left;
@@ -908,21 +872,6 @@ public class SqlSelectRenderer {
     }
 
     private String joinColumns(
-            int indent, Source start, Source end, String crit, String msg, Source right) {
-        return joinColumns(
-                Range.of(iqlToContext, start),
-                indent,
-                start.getName(),
-                start.getAlias(),
-                end.getName(),
-                end.getAlias(),
-                crit,
-                msg,
-                right,
-                null);
-    }
-
-    private String joinColumns(
             Range range,
             int indent,
             String startName,
@@ -945,8 +894,6 @@ public class SqlSelectRenderer {
 
         List<String> lines = new ArrayList<>();
 
-        // Explicit columns ARE the criterion -- resolving one would answer a question the author
-        // has already answered, and possibly answer it differently.
         Relation r =
                 explicit != null
                         ? resolver.relationFor(
@@ -1015,16 +962,10 @@ public class SqlSelectRenderer {
     }
 
     private String getRelationStartColumn(Relation r, int i) {
-        // Do not translate, Relation already has target language
         return r.getStartColumns().get(i);
     }
 
-    /**
-     * One side of a join: the column of an entity, or the one a block returns for it.
-     *
-     * @param written the name the author wrote, {@code null} for a join over a link
-     * @param column the column of the entity, as the database names it
-     */
+    /** One side of a join: the column of an entity, or the one a block returns for it. */
     private Expression joinColumnExpression(
             String source, String written, String column, String qualifier) {
         if (visibilityContext.getLeadingSource(source) == null) {
@@ -1064,10 +1005,6 @@ public class SqlSelectRenderer {
         return expression.stream().map(e -> toSql(e, indent)).collect(Collectors.joining(", "));
     }
 
-    /**
-     * The {@code OVER (…)} clause of a windowed function call. Lives here with the other clause
-     * rendering; {@code FunctionRenderer.function()} delegates to it when a call carries a window.
-     */
     public String toSql(Window window, int indent) {
         if (window == null) {
             return "";
@@ -1101,7 +1038,6 @@ public class SqlSelectRenderer {
         return b.toString();
     }
 
-    /** A window frame bound, e.g. {@code 5 PRECEDING}. */
     private String toSql(Limit limit) {
         return (limit.isCounted() ? limit.getNum() + " " : "") + limit.getName();
     }
@@ -1120,16 +1056,6 @@ public class SqlSelectRenderer {
     private final java.util.Map<Expression, String> jsonScalarReaders =
             new java.util.IdentityHashMap<>();
 
-    /**
-     * Renders with the JSON arguments of a call as scalars: a cast of {@code t.doc@n} is the number
-     * in it, not its JSON text. Only the arguments themselves, not what is inside them.
-     */
-    public String withJsonScalarArguments(
-            java.util.List<Expression> arguments, java.util.function.Supplier<String> body) {
-        return withJsonScalarArguments(arguments, null, body);
-    }
-
-    /** As above, naming the function that reads the arguments. */
     public String withJsonScalarArguments(
             java.util.List<Expression> arguments,
             String reader,
@@ -1219,7 +1145,6 @@ public class SqlSelectRenderer {
         try {
             type = resolveType(expression);
         } catch (RuntimeException unresolved) {
-            // no type, no conversion: rendered as it is
         }
         if (!declared && (type == null || !CoreTypeFamily.JSON.equals(type.getTypeFamily()))) {
             return null;
@@ -1362,9 +1287,6 @@ public class SqlSelectRenderer {
         }
     }
 
-    /**
-     * Inline (single-line) rendering of a boolean logical expression used as a function argument.
-     */
     private String toSqlInline(LogicalExpression logical, int indent) {
         // a boolean that is a value (an argument of if, a column): there an unknown is not a false
         unknownMatters++;
@@ -1452,7 +1374,6 @@ public class SqlSelectRenderer {
                 + SqlRenderer.NL;
     }
 
-    /** A field of the rows of a list made into rows, as the dialect reads it. */
     private String unnestColumn(Source source, Field field) {
         ai.koryki.iql.typing.RowType rows = rowsOf(source);
         String column = ai.koryki.iql.typing.UnnestRows.column(rows.element(), field.getName());
@@ -1483,9 +1404,6 @@ public class SqlSelectRenderer {
         private final java.util.Map<String, String> names;
         private final java.util.Map<String, TypeDescriptor> types;
 
-        /**
-         * Set when the body, or a lambda inside it, uses a parameter of a lambda around this one.
-         */
         private boolean reachesOut;
 
         LambdaScope(
@@ -1529,18 +1447,15 @@ public class SqlSelectRenderer {
     private final java.util.Map<ai.koryki.iql.query.Lambda, ai.koryki.iql.typing.LambdaTyping>
             lambdaTypings = new java.util.IdentityHashMap<>();
 
-    /** What a lambda argument of a call being rendered returns; null if it could not be typed. */
     public TypeDescriptor lambdaBodyType(Expression lambda) {
         ai.koryki.iql.typing.LambdaTyping typing = lambdaTypings.get(lambda.getLambda());
         return typing != null ? typing.bodyType() : null;
     }
 
-    /** How many lambdas are being rendered around the point the renderer is at. */
     public int lambdaDepth() {
         return lambdaScopes.size();
     }
 
-    /** The SQL name a parameter has unless a dialect binds it to something else. */
     public static String parameterName(int depth, String name) {
         return "_l" + depth + "_" + name;
     }
@@ -1551,11 +1466,6 @@ public class SqlSelectRenderer {
      */
     @FunctionalInterface
     public interface ParameterBinding {
-        /**
-         * @param parameter the name the author gave it
-         * @param position 0 for the first parameter
-         * @param depth how many lambdas enclose this one; distinguishes it from the lambdas around
-         */
         String sql(String parameter, int position, int depth);
     }
 
@@ -1664,11 +1574,6 @@ public class SqlSelectRenderer {
      * rendered. Identity-keyed, like {@link #declaredScalars}: the same column may appear elsewhere
      * in the query — selected bare, compared, aggregated — where it stays the point in time it is
      * stored as.
-     *
-     * <p>An argument is any expression, not only a bare column: {@code hour(coalesce(c.ts, c.ts))}
-     * and {@code year(max(c.ts))} read a point in time just as {@code hour(c.ts)} does. {@link
-     * #toSql(Expression, int)} brings a marked one to the model-zone TIMESTAMP it denotes when its
-     * <em>type</em> is a point in time, however it is written.
      */
     private final java.util.Set<Expression> modelZoneArguments =
             java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -1697,11 +1602,6 @@ public class SqlSelectRenderer {
         }
     }
 
-    /**
-     * {@code sql} of {@code expression} as the model-zone TIMESTAMP it denotes when its type is an
-     * {@code INSTANT} or an {@code EPOCH}; anything else as it is. A type that cannot be resolved
-     * is an error, not a reason to hand the engine a value in the wrong zone.
-     */
     private String modelZoneMaterialized(String sql, Expression expression) {
         TypeDescriptor t = resolveType(expression);
         return t == null ? sql : dialect.materializeInstantLeft(sql, t, modelZone);
@@ -1725,9 +1625,6 @@ public class SqlSelectRenderer {
         return sql;
     }
 
-    /**
-     * An identifier, rendered as the dialect needs it -- see {@link SqlDialect#renderIdentifier}.
-     */
     private String normal(String text) {
         return dialect.renderIdentifier(identifier, text);
     }

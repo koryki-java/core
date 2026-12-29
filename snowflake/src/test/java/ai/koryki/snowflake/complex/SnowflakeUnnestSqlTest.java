@@ -31,11 +31,6 @@ import java.time.ZoneId;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * The SQL of a list made into rows on Snowflake, from KQL through the whole transpiler on its
- * catalog of the complex bed. No connection is needed; the rows are the business of {@link
- * UnnestSnowflakeEngineTest}.
- */
 class SnowflakeUnnestSqlTest {
 
     private static final LinkResolver RESOLVER =

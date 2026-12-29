@@ -28,51 +28,13 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/**
- * A {@link Generator} that also executes its queries.
- *
- * <p>The split runs along the one field that tells them apart: {@code database}. Validating,
- * formatting, translating and analyzing live in {@link Generator} and manage without a connection;
- * what needs one lives here.
- *
- * <p><b>Why inheritance and not delegation.</b> The inherited methods have always been part of
- * Engine's public surface, and there are callers for most of them -- they must stay resolvable on
- * an Engine. As a superclass that costs no line; as a held field it costs ten forwarding methods.
- * Above all, only inheritance carries the purpose of the split outward: whoever asks for a {@code
- * Generator} accepts an Engine without unwrapping it.
- *
- * <p>Nothing is overridden, and every Generator operation is correct on an Engine -- this is
- * specialization, not reuse by inheritance.
- *
- * <p><b>Shareable, if built from a supplier.</b> Every query is rendered on a renderer made for it
- * -- see {@link Generator} -- so an engine built from a {@code Supplier<SqlRenderer>} can be used
- * by several threads at once as far as rendering goes. The connection is a separate matter, and the
- * database's to answer: {@code Database.allowsConcurrentExecution}. An engine built from a renderer
- * instance (deprecated) renders every query on that one instance and is for one caller at a time.
- */
+/** A {@link Generator} that also executes its queries. */
 public class Engine<D extends ResultInfo, C extends ResultConsumer<D>> extends Generator<D> {
 
     private final Database<C> database;
 
-    /**
-     * One result-set {@link ValueFormat}, applied to every processor; null keeps the legacy {@code
-     * ColumnInfo.toString} path.
-     *
-     * <p>Stays here and does not move up into {@link Generator}: it is read only by {@link
-     * #executeSQL} and {@link #executeKQL}, that is, on the path that does not exist without a
-     * database. A generator has no rows it could format -- there this would be a field that is
-     * written and never read.
-     *
-     * <p>Final, and therefore settable only through the constructor: a setter afterwards would mean
-     * a caller can forget it, and the result would not be an error but silently the old {@code
-     * ColumnInfo.toString} path -- wrongly formatted output without any signal.
-     */
     private final ValueFormat valueFormat;
 
-    /**
-     * @param renderers makes the renderer for one operation, see {@link Generator}
-     * @param info describes the result of a query, {@code Headers::of} for headers and types only
-     */
     public Engine(
             Database<C> database,
             LinkResolver resolver,
@@ -102,69 +64,20 @@ public class Engine<D extends ResultInfo, C extends ResultConsumer<D>> extends G
         this.valueFormat = valueFormat;
     }
 
-    /**
-     * @deprecated one renderer for every query this engine will ever render, and so an engine for
-     *     one caller at a time. Pass a supplier: {@code () -> new SqlQueryRenderer(dialect, zone)}.
-     */
-    @Deprecated
-    public Engine(
-            Database<C> database,
-            LinkResolver resolver,
-            SqlRenderer renderer,
-            Function<KQLTranspiler, D> info) {
-        this(database, resolver, shared(renderer), info, null);
-    }
-
-    /**
-     * @deprecated see {@link #Engine(Database, LinkResolver, SqlRenderer, Function)}
-     * @param valueFormat how values become text, or null for the legacy {@code ColumnInfo.toString}
-     *     path
-     */
-    @Deprecated
-    public Engine(
-            Database<C> database,
-            LinkResolver resolver,
-            SqlRenderer renderer,
-            Function<KQLTranspiler, D> info,
-            ValueFormat valueFormat) {
-        this(database, resolver, shared(renderer), info, valueFormat);
-    }
-
-    /**
-     * The same engine with a different result description -- connection, model, dialect and
-     * formatting are kept.
-     *
-     * <p>The replacement for {@code setInfo}: whoever used to reconfigure someone else's engine now
-     * builds a second one. That is the difference that matters -- the one passed in stays
-     * untouched, and nobody has to know any more whether someone before them already changed it.
-     */
     public Engine<D, C> withInfo(Function<KQLTranspiler, D> info) {
         return new Engine<>(
                 database, getResolver(), renderers(), info, valueFormat, getSignature());
     }
 
-    /**
-     * The same engine with a different signature -- connection, model, formatting and result
-     * description are kept. See {@link Generator#getRenderer()} for what it does with it.
-     */
     public Engine<D, C> withSignature(String signature) {
         return new Engine<>(
                 database, getResolver(), renderers(), getInfo(), valueFormat, signature);
     }
 
-    /** Runs {@code sql}; works on any {@link Database}, JDBC or not. */
     public <P extends C> P executeSQL(String sql, Supplier<P> processor) {
         return executeSQL(sql, processor, null);
     }
 
-    /**
-     * Like {@link #executeSQL(String, Supplier)}, with a hook to configure the JDBC statement
-     * (fetch size, timeout) before it runs.
-     *
-     * @param stmtConsumer applied to the prepared statement; {@code null} for none. It exists only
-     *     on a JDBC database -- any other refuses with an {@link UnsupportedOperationException},
-     *     because there is no statement for it to see.
-     */
     public <P extends C> P executeSQL(
             String sql, Supplier<P> processor, Consumer<Statement> stmtConsumer) {
         try (P p = processor.get()) {
@@ -197,17 +110,10 @@ public class Engine<D extends ResultInfo, C extends ResultConsumer<D>> extends G
                 });
     }
 
-    /** Transpiles and runs {@code kql}; works on any {@link Database}, JDBC or not. */
     public C executeKQL(String kql, Supplier<C> processor) {
         return executeKQL(kql, processor, null);
     }
 
-    /**
-     * Like {@link #executeKQL(String, Supplier)}, with a hook to configure the JDBC statement.
-     *
-     * @param stmtConsumer applied to the prepared statement; {@code null} for none. JDBC only, see
-     *     {@link #executeSQL(String, Supplier, Consumer)}.
-     */
     public C executeKQL(String kql, Supplier<C> processor, Consumer<Statement> stmtConsumer) {
 
         SqlRenderer renderer = getRenderer();
@@ -229,14 +135,6 @@ public class Engine<D extends ResultInfo, C extends ResultConsumer<D>> extends G
         return p;
     }
 
-    /**
-     * Runs SQL and collects the rows. Public on purpose: "execute SQL, return rows" is a general
-     * operation an add-on such as {@code VisualizeEngine} needs, without Engine having to know its
-     * types for it.
-     *
-     * <p>Bare SQL is not analyzed, so the result is described by {@link ResultInfo#NONE} and not by
-     * a {@code D}.
-     */
     public ListResult<ResultInfo> runSql(String sql) {
         ListResult<ResultInfo> r = new ListResult<>();
         r.setInfo(ResultInfo.NONE);

@@ -32,22 +32,6 @@ import ai.koryki.iql.functions.ReturnTypes;
  * than a single {@code cast(value, type)}. The type is part of the name because it is not a value —
  * it cannot come from a column or a parameter — and naming it makes every call resolvable by the
  * catalog alone, without the grammar needing a notion of type literals.
- *
- * <p>Most entries render as a plain {@code CAST(value AS type)} built by {@link #cast}; a dialect
- * whose physical type is spelled differently overrides the template. Two entries take an explicit
- * width instead — {@code to_decimal(value, precision, scale)} and {@code to_varchar(value, length)}
- * — because a decimal without a scale and a varchar without a length mean different things on
- * different databases, and guessing would be worse than asking.
- *
- * <p>{@code to_text} is the exception in shape: it is registered once per source type-family, so
- * the documentation can say what is being converted rather than listing one entry that accepts
- * anything.
- *
- * <p><b>The integer conversions round.</b> They do not truncate — {@code 1.7} becomes {@code 2} and
- * {@code 2.5} becomes {@code 3}, away from zero. Two dialects need a collar to get there: SQLite's
- * and SQL Server's bare {@code CAST} truncates, so both wrap the value in {@code ROUND} (see {@code
- * SqliteDialect}, {@code MssqlDialect}). Without it the same query answered differently depending
- * on the database, and both answers looked plausible.
  */
 public final class ConversionFunctions {
 
@@ -154,9 +138,6 @@ public final class ConversionFunctions {
      * TRY_CAST(value AS type)}, which DuckDB, Trino, SQL Server and Snowflake have; the dialects
      * that spell it otherwise override the template, and MariaDB and SQLite, whose {@code CAST}
      * never fails, mark the functions unsupported.
-     *
-     * <p>No {@code try_to_boolean} or {@code try_to_time}: {@code to_boolean} reads numbers, not
-     * words, and the engines disagree on what a time of day looks like.
      */
     private static void registerTryCasts(FunctionRegistry r) {
         tryCast(r, "try_to_integer", "to_integer", ReturnTypes.INTEGER, "INTEGER");
@@ -249,10 +230,6 @@ public final class ConversionFunctions {
         }
     }
 
-    /**
-     * Plain {@code CAST(value AS type)} mapping; reused by dialects with their own physical type
-     * names.
-     */
     public static FunctionDefinition cast(
             String name, ReturnTypeInference type, String sqlType, TypeFamily input) {
         FunctionDefinition cast =

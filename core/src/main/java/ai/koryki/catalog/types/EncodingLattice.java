@@ -26,28 +26,9 @@ import java.util.Set;
  * encoding that every branch reaches without loss; this lattice answers which targets are reachable
  * ({@link #losslessTargets}), how expensive each is ({@link #cost}), and how to render the
  * conversion ({@link #convertSql}).
- *
- * <p>Two families are filled in.
- *
- * <p><b>TIMESTAMP epoch integers:</b> a coarser unit converts to any finer unit by an exact integer
- * scale (EPOCH:SECONDS &rarr; EPOCH:MILLIS is {@code * 1000}); the reverse is lossy and excluded.
- *
- * <p><b>TIME:</b> the three second-resolution encodings — {@code TIME_SECONDS_FROM_MIDNIGHT},
- * {@code TIME_FROM_INTEGER} (HHMMSS) and {@code TIME_FROM_STRING} ('HH:MM:SS') — all convert
- * losslessly to seconds-of-day, so that is their common target. The set matches {@code
- * TimeEncodings.secondsConvertible}, which the arithmetic path already keys off: seconds is where
- * TIME arithmetic happens, so comparison and arithmetic meet in the same domain. A <em>native</em>
- * TIME column is deliberately excluded (it keeps the dialect-native path), as are {@code
- * TIME_FROM_DATE} and {@code TIME_FROM_TIMESTAMP}, which carry a date part.
- *
- * <p>Every other encoding is a lattice singleton — only itself — so unlike encodings in those
- * families have no common target and reconciliation hard-errors until their conversions are added
- * here. That is the extension point: adding a pair makes both conditional branches and comparisons
- * work for it, on every dialect at once.
  */
 public final class EncodingLattice {
 
-    /** The epoch units koryki decodes (see {@code CoreDecoder}); all powers of ten apart. */
     private static final ChronoUnit[] EPOCH_UNITS = {
         ChronoUnit.SECONDS, ChronoUnit.MILLIS, ChronoUnit.MICROS, ChronoUnit.NANOS
     };
@@ -68,7 +49,6 @@ public final class EncodingLattice {
                 || CoreTypeEncoding.TIME_FROM_STRING.equals(enc);
     }
 
-    /** Interval units worth scaling between, grouped by {@link IntervalUnitClass}. */
     private static final ChronoUnit[] INTERVAL_UNITS = {
         ChronoUnit.NANOS,
         ChronoUnit.MICROS,
@@ -82,14 +62,7 @@ public final class EncodingLattice {
         ChronoUnit.YEARS
     };
 
-    /**
-     * The encodings {@code enc} converts to without loss, including {@code enc} itself.
-     *
-     * <p>An encoding not listed here is an island, reachable only from itself — which is what
-     * decides whether a comparison of two differently-encoded columns can be reconciled (see {@code
-     * SqlDialect.renderComparison}) or has to be reported instead. Adding a pair is the extension
-     * point; it serves conditional branches and comparisons alike.
-     */
+    /** The encodings {@code enc} converts to without loss, including {@code enc} itself. */
     public static Set<TypeEncoding> losslessTargets(TypeEncoding enc) {
         Set<TypeEncoding> targets = new LinkedHashSet<>();
         targets.add(enc);
@@ -112,7 +85,6 @@ public final class EncodingLattice {
             }
         }
         if (enc instanceof ScaledTypeEncoding scaled) {
-            // A larger scale is finer: SCALED:2 (cents) -> SCALED:4 is an exact x100.
             for (int s = scaled.getScale(); s <= MAX_SCALE; s++) {
                 targets.add(new ScaledTypeEncoding(s));
             }
@@ -123,26 +95,22 @@ public final class EncodingLattice {
         return targets;
     }
 
-    /**
-     * Conversion cost {@code from -> to}; {@code to} must be a {@link #losslessTargets} of {@code
-     * from}.
-     */
     public static int cost(TypeEncoding from, TypeEncoding to) {
         if (from.equals(to)) return 0;
         if (from instanceof EpochTypeEncoding && to instanceof EpochTypeEncoding) {
-            return 1; // a single scalar multiply
+            return 1;
         }
         if (from instanceof IntervalTypeEncoding && to instanceof IntervalTypeEncoding) {
-            return 1; // likewise
+            return 1;
         }
         if (from instanceof ScaledTypeEncoding && to instanceof ScaledTypeEncoding) {
-            return 1; // likewise
+            return 1;
         }
         if (CoreTypeEncoding.TIME_FROM_INTEGER.equals(from) && isSecondOfDay(to)) {
-            return 2; // integer div/mod arithmetic
+            return 2;
         }
         if (CoreTypeEncoding.TIME_FROM_STRING.equals(from) && isSecondOfDay(to)) {
-            return 3; // parse the text, then extract
+            return 3;
         }
         throw new IllegalArgumentException("no lossless conversion " + from + " -> " + to);
     }
@@ -156,7 +124,7 @@ public final class EncodingLattice {
     public static String convertSql(String expr, TypeEncoding from, TypeEncoding to) {
         if (from.equals(to)) return expr;
         if (from instanceof EpochTypeEncoding ef && to instanceof EpochTypeEncoding et) {
-            long factor = ratio(ef.getUnit(), et.getUnit()); // to is finer => factor >= 1
+            long factor = ratio(ef.getUnit(), et.getUnit());
             return factor == 1 ? expr : "(" + expr + ") * " + factor;
         }
         if (from instanceof IntervalTypeEncoding fi && to instanceof IntervalTypeEncoding ti) {
@@ -200,22 +168,16 @@ public final class EncodingLattice {
         throw new IllegalArgumentException("no lossless conversion " + from + " -> " + to);
     }
 
-    /**
-     * {@code to} is the same or a finer unit than {@code from} (so from-&gt;to is an exact integer
-     * scale).
-     */
     private static boolean isFinerOrEqual(ChronoUnit from, ChronoUnit to) {
         long f = from.getDuration().toNanos();
         long t = to.getDuration().toNanos();
         return t <= f && f % t == 0;
     }
 
-    /** from.duration / to.duration (exact when {@code to} is finer-or-equal). */
     private static long ratio(ChronoUnit from, ChronoUnit to) {
         return from.getDuration().toNanos() / to.getDuration().toNanos();
     }
 
-    /** {@code 10^n} for a scale difference. */
     private static long pow10(int n) {
         long f = 1;
         for (int i = 0; i < n; i++) {

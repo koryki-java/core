@@ -25,16 +25,11 @@ import java.util.Objects;
  * column by its named zone — except the parameter here is the textual interval <em>format</em>, so
  * that both the read decoder ({@link ai.koryki.jdbc.CoreDecoder}) and the comparison SQL-decode
  * know how to parse the stored text.
- *
- * <p>Spelled {@code "INTERVAL_FROM_STRING:<format>"} (e.g. {@code "INTERVAL_FROM_STRING:ISO8601"});
- * parsed and cached by {@link TypeEncodingRegistry}. The bare, formatless {@link
- * CoreTypeEncoding#INTERVAL_FROM_STRING} is the implied {@link Format#ISO8601}.
  */
 public final class IntervalStringEncoding implements TypeEncoding {
 
     public static final String PREFIX = "INTERVAL_FROM_STRING:";
 
-    /** The textual form the interval is stored in. */
     public enum Format {
         /** ISO-8601 duration, e.g. {@code "PT2H3M4S"}, {@code "P1Y2M3DT4H"}. */
         ISO8601,

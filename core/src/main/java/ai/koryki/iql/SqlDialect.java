@@ -26,7 +26,6 @@ import ai.koryki.iql.functions.SqlTemplate;
 import ai.koryki.iql.functions.StandardFunctions;
 import ai.koryki.iql.query.Duration;
 import ai.koryki.iql.query.Expression;
-import ai.koryki.iql.query.Function;
 import ai.koryki.iql.typing.BooleanEncodings;
 import ai.koryki.iql.typing.EpochEncodings;
 import ai.koryki.iql.typing.InstantEncodings;
@@ -44,41 +43,6 @@ public interface SqlDialect {
     /**
      * An identifier as this dialect must read it: bare where it accepts a bare name, quoted where
      * it does not.
-     *
-     * <p><b>The one place the decision is made.</b> It used to be a private helper copied
-     * byte-for-byte into {@code SqlQueryRenderer} and {@code SqlSelectRenderer}, and that is
-     * exactly how the CTE column list came to be emitted raw: the fix was applied twice and the
-     * call site that belonged to neither copy was never found. One method means a position that
-     * forgets to call it is the only way left to get this wrong.
-     *
-     * <p><b>Conditional rather than always.</b> Quoting every name would be the tidier rule, but it
-     * changes what thousands of existing assertions and goldens expect, and - on Oracle and
-     * Snowflake - what the name actually resolves to. Quoting only where it is needed leaves every
-     * ordinary query byte-for-byte as it was and fixes exactly the case that was broken. The vast
-     * majority of rendered SQL is untouched by any of this: the catalogs hold lowercase names, and
-     * all eight engines either fold an unquoted name or ignore case, so a bare lowercase name
-     * resolves everywhere.
-     *
-     * <p><b>A quoted name is rendered unfolded</b>, and the reasoning took a wrong turn before it
-     * landed here. The tempting argument is: Oracle and Snowflake fold unquoted names up, so a
-     * quoted name must be written upper-cased. It is wrong, and Snowflake said so - {@code Object
-     * '"KORYKI TEST UMSATZ 2026"' does not exist}. What the argument misses is that folding only
-     * ever applies to a name written <em>without</em> quotes. A name that could not have been
-     * written bare was created quoted and is stored exactly as typed, so rendering it unchanged is
-     * the only thing that can match.
-     *
-     * <p>That holds outright for a name carrying a space or a special character. For one that is
-     * merely mixed case it is a contract rather than a deduction - {@code CREATE TABLE Betrag}
-     * parses unquoted on Oracle and stores {@code BETRAG} - and since nothing here introspects a
-     * database (the catalogs are hand-maintained JSON), the renderer cannot tell the two apart. The
-     * contract is stated where the value is authored: an entity's {@code table} and an attribute's
-     * {@code column} carry the <em>exact stored spelling</em>.
-     *
-     * <p>Qualified names never arrive here as one string; the callers build them as {@code
-     * renderIdentifier(alias) + "." + renderIdentifier(column)}, so {@code "Umsatz 2026"."Order
-     * Date"} comes out correctly rather than as one quoted blob.
-     *
-     * @param mode the caller's forced form, or {@link Identifier#lowercase} for the usual path
      */
     default String renderIdentifier(Identifier mode, String name) {
 
@@ -87,7 +51,7 @@ public interface SqlDialect {
             return quote(Identifier.bare(mode, name));
         }
         // Judged on the name as the catalog holds it, NOT on the folded form: folding to lower case
-        // first would hide the very difference that makes "Betrag" need quotes. The string that
+        // first would hide the very difference that makes "Amount" need quotes. The string that
         // decides is the string that is emitted -- the two used to be derived separately, which
         // left them free to disagree the moment a dialect changed one of them.
         String bare = Identifier.bare(Identifier.quoted, name);
@@ -106,32 +70,12 @@ public interface SqlDialect {
         return 2;
     }
 
-    /**
-     * Words this engine will not accept as a bare identifier.
-     *
-     * <p>A dialect property, because no two of the eight agree. The shared baseline is the SQL
-     * standard's list; Oracle adds {@code date}, {@code level}, {@code number} and some forty more,
-     * MariaDB adds {@code key} and {@code index}, SQL Server adds {@code key} and {@code top}. One
-     * union of all of them would be wrong in the other direction - it quotes a name on the seven
-     * engines that take it bare, and quoting is not free: on Oracle and Snowflake it changes which
-     * column the name resolves to.
-     *
-     * <p>The previous single list was documented as holding "the genuinely reserved words and no
-     * more", and argued against {@code date} on the grounds that it "is not reserved in any of the
-     * eight engines here". Oracle reserves it.
-     */
+    /** Words this engine will not accept as a bare identifier. */
     default boolean isReserved(String name) {
         return isStandardReserved(name);
     }
 
-    /**
-     * The SQL-standard reserved words - the baseline every dialect starts from.
-     *
-     * <p>Deliberately the standard's list and no more. An engine that reserves further words says
-     * so itself by overriding {@link SqlDialect#isReserved(String)}: putting Oracle's {@code date}
-     * or MariaDB's {@code key} here would quote them on the seven engines that accept them bare,
-     * for nothing.
-     */
+    /** The SQL-standard reserved words - the baseline every dialect starts from. */
     public static boolean isStandardReserved(String name) {
         return name != null && RESERVED.contains(name.toLowerCase(Locale.ROOT));
     }
@@ -226,23 +170,10 @@ public interface SqlDialect {
                     "window",
                     "with");
 
-    /**
-     * Wraps an identifier in this dialect's quotes.
-     *
-     * <p>The standard says double quotes and most engines agree, but not all: MariaDB and MySQL use
-     * backticks unless {@code ANSI_QUOTES} is set, and SQL Server uses brackets - which is why this
-     * is a method and not a character. A quote inside the name is escaped by doubling it, the one
-     * convention they share.
-     */
     default String quote(String identifier) {
         return '"' + identifier.replace("\"", "\"\"") + '"';
     }
 
-    /**
-     * The function renderer for this dialect. The default is the shared, dialect-neutral canonical
-     * set; dialects that add or replace functions override this to return their own {@code static
-     * final} renderer (assembled once at class load).
-     */
     default FunctionRenderer getFunctionRenderer() {
         return StandardFunctions.canonical();
     }
@@ -250,23 +181,6 @@ public interface SqlDialect {
     /**
      * Validators for constructs this dialect cannot express — the counterpart to {@link
      * #getFunctionRenderer()} for everything that is not a function.
-     *
-     * <p>A dialect declares an unsupported <em>function</em> through its renderer, and {@code
-     * FunctionValidator} turns that into a {@link ai.koryki.iql.validate.Violation} with category
-     * {@link ai.koryki.iql.validate.Violation#UNSUPPORTED}. Language constructs have no such
-     * declaration: {@code GROUP BY ROLLUP} is emitted by the shared renderer for every dialect, so
-     * a dialect that lacks it fails only when the driver rejects the finished SQL — with the
-     * server's message and no position in the query.
-     *
-     * <p>Validators returned here run in the analysis stage alongside the core ones, so the query
-     * fails before execution with a located violation. They must use category {@code UNSUPPORTED}:
-     * that is what marks a failure as "this dialect cannot express this query" rather than "this
-     * query is wrong", and it is what lets a shared test fixture be skipped for this dialect
-     * instead of failing (see {@code ValidateException#isOnlyUnsupported}).
-     *
-     * @param context schema, alias scopes, catalog and source positions — see {@link
-     *     ai.koryki.iql.validate.ValidationContext}
-     * @return the dialect's validators; empty by default
      */
     default List<Collector<List<Violation>>> validators(
             ai.koryki.iql.validate.ValidationContext context) {
@@ -288,10 +202,6 @@ public interface SqlDialect {
         return "DATE '" + date + "'";
     }
 
-    /**
-     * {@code TIMESTAMP 'yyyy-MM-dd HH:mm:ss[.SSS]'} — see {@link #timeLiteral} for why not
-     * toString().
-     */
     default String timestampLiteral(LocalDateTime dateTime) {
         return "TIMESTAMP '" + plainTimestamp(dateTime) + "'";
     }
@@ -310,10 +220,6 @@ public interface SqlDialect {
     /**
      * How far this engine can represent a duration as a <em>value</em> — not as an operand of date
      * arithmetic, where no interval is ever built.
-     *
-     * <p>Declared rather than discovered, so the violation is positioned and appears in the
-     * documentation, instead of the database rejecting the finished statement. See {@link
-     * ai.koryki.iql.validate.DurationValueValidator}.
      */
     enum IntervalSupport {
         /** One interval type spanning all units — DuckDB, PostgreSQL, Snowflake. */
@@ -330,9 +236,6 @@ public interface SqlDialect {
         NONE
     }
 
-    /**
-     * @see IntervalSupport
-     */
     default IntervalSupport intervalSupport() {
         return IntervalSupport.FULL;
     }
@@ -343,19 +246,6 @@ public interface SqlDialect {
      * made from a JSON array. Declared rather than discovered, like {@link #intervalSupport()}, so
      * that a use the engine cannot express is a positioned violation of the query and the support
      * matrix of {@code docs/NESTED.md} is generated from it.
-     *
-     * @param name the engine as a message names it
-     * @param selectable the families a selector may be applied to: ARRAY, STRUCT, MAP, JSON
-     * @param comparable the families the engine takes as an operand of a comparison, a grouping, an
-     *     ordering or {@code min} / {@code max}: Oracle rejects a collection in all of them
-     * @param jsonFromEnd whether a JSON path can count from the end ({@code t.doc@-1})
-     * @param lambdaOverJsonList whether {@code list_transform} and its kind take a list that is a
-     *     JSON array declared in the catalog
-     * @param unnestPosition whether a list made into rows has the position of its elements, {@code
-     *     ordinal}: Oracle has none for the elements of a collection in a lateral join
-     * @param unnestCondition whether a condition on the rows of an outer {@code unnest} can be part
-     *     of its join, so that the parent without a passing element is kept: Trino, Snowflake,
-     *     Oracle and SQL Server cannot
      */
     record NestedSupport(
             String name,
@@ -374,12 +264,10 @@ public interface SqlDialect {
                     CoreTypeFamily.JSON);
         }
 
-        /** Everything, as DuckDB has it. */
         public static NestedSupport full(String name) {
             return new NestedSupport(name, all(), all(), true, true, true, true);
         }
 
-        /** An engine with JSON and no other nested value. */
         public static NestedSupport jsonOnly(String name, boolean jsonFromEnd) {
             return new NestedSupport(
                     name,
@@ -470,9 +358,6 @@ public interface SqlDialect {
         }
     }
 
-    /**
-     * @see NestedSupport
-     */
     default NestedSupport nestedSupport() {
         return NestedSupport.full(getClass().getSimpleName());
     }
@@ -480,22 +365,6 @@ public interface SqlDialect {
     /**
      * A duration's components with year, quarter and month folded into one MONTH step, the day and
      * clock components left as they are.
-     *
-     * <p>A duration is two quantities, not a list of units: a calendar amount in months, and a
-     * day-and-clock amount. Only the first can clamp, and it clamps <em>once</em> — {@code 1y1mo}
-     * is thirteen months, not a year followed by a month. The two cannot be merged because a month
-     * has no fixed number of days, which is exactly the split {@code java.time} draws between
-     * {@code Period} and {@code Duration}: {@code Period.of(1, 1, 0).toTotalMonths()} is 13, and
-     * {@code LocalDate.of(2024, 2, 29).plus(Period.of(1, 1, 0))} is 2025-03-29 — where applying the
-     * year and the month separately would clamp on February and land on 2025-03-28.
-     *
-     * <p>Dialects with a combined interval literal get this for free, because one interval carries
-     * a single month count. Those that must chain one addition per component (MariaDB, SQL Server,
-     * Trino) would otherwise clamp at every intermediate step and answer differently from the rest;
-     * folding here keeps the semantics in one place instead of three.
-     *
-     * <p>Components arrive largest-unit-first ({@code DurationValidator} enforces it), so the
-     * folded month step goes in front and the day/clock steps keep their order behind it.
      */
     static List<Duration.Component> calendarFolded(Duration duration) {
         int months = 0;
@@ -503,7 +372,7 @@ public interface SqlDialect {
         for (Duration.Component c : duration.getComponents()) {
             switch (c.unit()) {
                 case YEAR -> months += c.value() * 12;
-                case QUARTAL -> months += c.value() * 3;
+                case QUARTER -> months += c.value() * 3;
                 case MONTH -> months += c.value();
                 default -> rest.add(c);
             }
@@ -527,7 +396,7 @@ public interface SqlDialect {
                                         case DAY -> "DAY";
                                         case WEEK -> "WEEK";
                                         case MONTH -> "MONTH";
-                                        case QUARTAL -> "QUARTER";
+                                        case QUARTER -> "QUARTER";
                                         case YEAR -> "YEAR";
                                     };
                             return "INTERVAL '" + c.value() + "' " + unit;
@@ -551,23 +420,11 @@ public interface SqlDialect {
     /**
      * {@code yyyy-MM-dd HH:mm:ss}, with {@code .SSS} appended only when the value carries
      * milliseconds — the space-separated form nearly every engine wants for a timestamp literal.
-     *
-     * <p>Each dialect used to hold its own {@code ofPattern("yyyy-MM-dd HH:mm:ss")}, which has no
-     * fractional part, so a literal written with milliseconds lost them on the way to SQL: {@code
-     * "1996-12-31 17:00:00.500"} arrived as {@code TIMESTAMP '1996-12-31 17:00:00'}, half a second
-     * early and without a word. The grammar admits them ({@code TIMESTAMP_STRING} ends in an
-     * optional {@code '.' DIGIT DIGIT DIGIT}) and both mappers parse them, so the value was there
-     * and only the rendering dropped it.
-     *
-     * <p>Exactly three digits or none, matching what the notation can express — never {@code .5},
-     * which the lexer could not read back. Anything finer than a millisecond is not writable and is
-     * truncated here.
      */
     static String plainTimestamp(LocalDateTime dateTime) {
         return dateTime.format(dateTime.getNano() != 0 ? PLAIN_TIMESTAMP_MS : PLAIN_TIMESTAMP);
     }
 
-    /** {@code HH:mm:ss} with {@code .SSS} only when present — see {@link #plainTimestamp}. */
     static String plainTime(LocalTime time) {
         return time.format(time.getNano() != 0 ? PLAIN_TIME_MS : PLAIN_TIME);
     }
@@ -596,7 +453,7 @@ public interface SqlDialect {
                                 c ->
                                         switch (c.unit()) {
                                             case YEAR -> c.value() + " year";
-                                            case QUARTAL -> (c.value() * 3) + " month";
+                                            case QUARTER -> (c.value() * 3) + " month";
                                             case MONTH -> c.value() + " month";
                                             case WEEK -> (c.value() * 7) + " day";
                                             case DAY -> c.value() + " day";
@@ -683,12 +540,6 @@ public interface SqlDialect {
     /**
      * The test that a JSON column holds all of these entries, written the way an index of this
      * dialect can answer it; null when the dialect has no such form.
-     *
-     * <p>Only the equivalent of a comparison {@code col ->> 'key' = 'value'} may be asked for, for
-     * each entry, in a context where an unknown counts as false: see {@link JsonContainment}.
-     *
-     * @param columnSql the column, as the dialect writes it
-     * @param entries key and text value, in the order the query had them
      */
     default String jsonContainment(String columnSql, java.util.Map<String, String> entries) {
         return null;
@@ -711,7 +562,6 @@ public interface SqlDialect {
         return " ROLLUP (";
     }
 
-    /** Text appended after the grouping columns when ROLLUP is requested. */
     default String rollupSuffix() {
         return ")";
     }
@@ -725,28 +575,6 @@ public interface SqlDialect {
         return Identifier.indent(indent) + "FETCH FIRST " + limit + " ROWS ONLY" + SqlRenderer.NL;
     }
 
-    /**
-     * Renders a column type for DDL (CREATE TABLE) — the write-side dual of {@link
-     * TypeDescriptorParser}.
-     *
-     * <p>The default echoes the parsed physical type verbatim (a faithful round-trip for the same
-     * dialect). Dialects override to map a canonical {@link TypeDescriptor} (family +
-     * precision/scale + encoding) onto their own physical type — e.g. TEXT-&gt;VARCHAR2 (Oracle),
-     * BOOLEAN-&gt;BIT and TIMESTAMP-&gt;DATETIME2 (T-SQL), or the TIME_SECONDS_FROM_MIDNIGHT
-     * encoding -&gt; INTEGER.
-     */
-    default String renderType(TypeDescriptor type) {
-        return type.getPhysicalTypeName();
-    }
-
-    default String renderFunction(SqlSelectRenderer renderer, Function function, int indent) {
-        return null;
-    }
-
-    /**
-     * A lambda argument: its parameters, already renamed, and its body as SQL. Refused by default,
-     * like {@link #selection}.
-     */
     default String lambda(List<String> parameters, String body) {
         throw new KorykiaiException(getClass().getSimpleName() + " cannot render lambdas yet");
     }
@@ -785,9 +613,6 @@ public interface SqlDialect {
         return selectionScalar(base, baseType, steps);
     }
 
-    /**
-     * {@link #jsonScalar(String)}, told which function reads the scalar; the default ignores it.
-     */
     default String jsonScalar(String json, String reader) {
         return jsonScalar(json);
     }
@@ -839,16 +664,6 @@ public interface SqlDialect {
      * A list made into rows, as a join, from the keyword on: one row for each element, named {@code
      * alias}, with the columns {@link #unnestColumn} reads. Refused by default, like {@link
      * #selection}.
-     *
-     * @param outer whether the row it comes from is kept when the list has no element
-     * @param list the SQL of the list, which may name the sources to the left (the join is lateral)
-     * @param element the type of an element: a struct whose fields are the columns, or the one
-     *     column {@code value}
-     * @param alias the alias of the rows, as it is written in the SQL
-     * @param ordinal whether the position in the list is wanted: it costs on some engines, and is
-     *     asked for only where the query reads it
-     * @param condition a condition on the rows that belongs to the join, which is the one of an
-     *     outer join (it must not drop the parent), or null
      */
     default String unnestJoin(
             boolean outer,
@@ -864,9 +679,6 @@ public interface SqlDialect {
     /**
      * A column of the rows of a list made into rows: a field of the element, {@code value} for an
      * element that is no struct, or {@code ordinal}.
-     *
-     * @param alias the alias of the rows, as it is written in the SQL
-     * @param column the column as the rows spell it
      */
     default String unnestColumn(String alias, TypeDescriptor element, String column) {
         throw new KorykiaiException(
@@ -877,14 +689,6 @@ public interface SqlDialect {
      * A selector chain on a nested value: {@code base@1@name}. Handed over whole, because a dialect
      * may fold it (a JSON path takes every step in one string) and because what a step means
      * depends on the type it meets, which {@link ai.koryki.iql.typing.Selectors#step} follows.
-     *
-     * <p>Positions arrive 1-based and may be negative (from the end); a dialect whose collections
-     * count differently adjusts. A dialect that cannot express a step says so here rather than
-     * rendering something close: the default refuses every selector.
-     *
-     * @param base the SQL of the value selected from
-     * @param baseType its type, an ARRAY, STRUCT, MAP or JSON
-     * @param steps at least one, already checked against the type
      */
     default String selection(
             String base, TypeDescriptor baseType, List<ai.koryki.iql.query.Selector> steps) {
@@ -895,24 +699,6 @@ public interface SqlDialect {
                         + " yet");
     }
 
-    default String renderEncodedArithmetic(
-            SqlSelectRenderer renderer,
-            String operator,
-            Expression left,
-            TypeDescriptor leftType,
-            Expression right,
-            TypeDescriptor rightType,
-            int indent) {
-        return renderEncodedArithmetic(
-                renderer,
-                operator,
-                renderer.toSql(left, indent),
-                leftType,
-                right,
-                rightType,
-                indent);
-    }
-
     /**
      * SQL converting a wall-clock(zone) column from its declared storage zone to the model zone
      * (docs/TEMPORAL.md). Applied at <em>every</em> reference to such a column — bare, in
@@ -920,12 +706,6 @@ public interface SqlDialect {
      * operation. The conversion must precede arithmetic: a stored wall-clock value is naive/local,
      * so add-then-convert would be wrong across a DST transition (a clock unit must not absorb the
      * offset shift).
-     *
-     * <p>It is {@link #shiftWallClock} from the declared zone to the model zone, so the hour that a
-     * DST change repeats is read the same way on every dialect. A dialect without named-zone
-     * conversion rejects, through {@link #zoneShiftTimestamp}; wall-clock columns therefore appear
-     * only in fixtures that {@code ignore} such dialects (SQLite, which has no time-zone database
-     * at all, rejects them earlier, in its validator). See docs/TEMPORAL.md.
      */
     default String wallClockToModelZone(
             String columnSql, WallClockEncoding enc, java.time.ZoneId modelZone) {
@@ -942,15 +722,10 @@ public interface SqlDialect {
         return "CAST(" + dateSql + " AS TIMESTAMP)";
     }
 
-    /** {@code zone} as the SQL literal the zone-conversion functions of this dialect take. */
     default String zoneNameSql(java.time.ZoneId zone) {
         return "'" + zone.getId() + "'";
     }
 
-    /**
-     * A naive TIMESTAMP moved by whole {@code hours} (negative: back), as the dialect writes
-     * timestamp arithmetic. Only {@link #shiftWallClock} uses it.
-     */
     default String timestampPlusHours(String timestampSql, int hours) {
         return "("
                 + timestampSql
@@ -971,7 +746,6 @@ public interface SqlDialect {
                 : timestampPlusPartialHour(timestampSql, minutes);
     }
 
-    /** A timestamp moved by a number of minutes that is not a whole number of hours. */
     default String timestampPlusPartialHour(String timestampSql, int minutes) {
         return "("
                 + timestampSql
@@ -1001,26 +775,11 @@ public interface SqlDialect {
     /**
      * A wall-clock value in zone {@code from} → the wall-clock of the same instant in zone {@code
      * to}, with one rule for the hour a DST change repeats.
-     *
-     * <p>A wall-clock value that occurs twice (01:30 on the night the clocks go back) names two
-     * instants, an hour apart, and engines pick one for themselves: measured, DuckDB, PostgreSQL
-     * and Oracle take the later (standard time), MariaDB the earlier, Trino either, by zone. So the
-     * value is read as its <em>first</em> occurrence, the daylight-saving side, as {@code
-     * java.time} reads it ({@code LocalDateTime.atZone}): the native conversion is made, and when
-     * the instant one repeated stretch before it (an hour, or 30 minutes on Lord Howe Island, from
-     * the zone's own rules) has the same wall-clock in {@code from}, that earlier instant is taken.
-     * A value that occurs once is unaffected. Only zones that go back pay for the check.
-     *
-     * <p>A wall-clock value that does not occur at all (02:30 on the night the clocks go forward)
-     * is not data any zone-aware system writes, and stays the engine's own reading: DuckDB,
-     * PostgreSQL and Trino move it forward by the length of the gap, MariaDB to the instant of the
-     * change, Oracle refuses it ({@code ORA-01878}).
      */
     default String shiftWallClock(String valueSql, java.time.ZoneId from, java.time.ZoneId to) {
         return shiftWallClock(valueSql, from, zoneNameSql(from), zoneNameSql(to), isUtc(to));
     }
 
-    /** {@link #shiftWallClock(String, ZoneId, ZoneId)} for zones that are already SQL literals. */
     default String shiftWallClock(String valueSql, String fromZoneSql, String toZoneSql) {
         java.time.ZoneId to = zoneOfLiteral(toZoneSql);
         return shiftWallClock(
@@ -1055,8 +814,6 @@ public interface SqlDialect {
      * 03:30 daylight time. DuckDB, PostgreSQL, SQL Server, Snowflake and Trino do that natively,
      * which is why the default is the native conversion; MariaDB (the instant of the change) and
      * Oracle (an error) override it.
-     *
-     * @param zone the zone, or {@code null} when only its SQL literal is known
      */
     default String wallClockToUtc(
             String valueSql, java.time.ZoneId zone, String fromSql, String utcSql) {
@@ -1100,7 +857,6 @@ public interface SqlDialect {
         return toUtc ? chosen : zoneShiftTimestamp(chosen, utcSql, toSql);
     }
 
-    /** The zone a quoted literal such as {@code 'Europe/Berlin'} names, or {@code null}. */
     private static java.time.ZoneId zoneOfLiteral(String sql) {
         if (sql.length() < 3 || sql.charAt(0) != '\'' || sql.charAt(sql.length() - 1) != '\'') {
             return null;
@@ -1196,9 +952,6 @@ public interface SqlDialect {
      * now()} and {@code today()} are the current instant read through it, and an {@code INSTANT} or
      * {@code EPOCH} value is brought to the model zone through it before a calendar operation. The
      * result carries no zone, so it reads back identically whatever the JVM or session zone is.
-     *
-     * <p>The default rejects: a dialect without named-zone conversion cannot honour a model zone
-     * other than the one its engine already runs in.
      */
     default String instantToWallClock(String instantSql, java.time.ZoneId zone) {
         throw new ai.koryki.antlr.KorykiaiException(
@@ -1309,7 +1062,7 @@ public interface SqlDialect {
                     case MILLIS -> "(" + expr + " * 1000)";
                     case MICROS -> expr;
                     case NANOS -> "(" + expr + " / 1000)";
-                    default -> "(" + expr + " * 1000000)"; // SECONDS
+                    default -> "(" + expr + " * 1000000)";
                 };
         return "make_timestamp(" + micros + ")";
     }
@@ -1324,7 +1077,7 @@ public interface SqlDialect {
             case MILLIS -> "(" + expr + " / 1000)";
             case MICROS -> "(" + expr + " / 1000000)";
             case NANOS -> "(" + expr + " / 1000000000)";
-            default -> expr; // SECONDS
+            default -> expr;
         };
     }
 
@@ -1371,22 +1124,7 @@ public interface SqlDialect {
         return null;
     }
 
-    /**
-     * Numeric division, where two things need normalising before the engines agree.
-     *
-     * <p><b>Integer division.</b> {@code ReturnTypes.DECIMAL_DIVIDE} says the result is decimal,
-     * and measured, {@code 7 / 2} honoured that on Oracle, MariaDB and DuckDB but truncated to
-     * {@code 3} on PostgreSQL, SQL Server, Trino and SQLite. The dividend is therefore cast when
-     * <em>both</em> operands are integers — an already-decimal operand needs nothing, so the cast
-     * stays out of the SQL in the common case.
-     *
-     * <p><b>Division by zero.</b> Left alone the engines answer three different ways: an error on
-     * PostgreSQL, SQL Server, Oracle and Trino, NULL on MariaDB and SQLite, and {@code Infinity} on
-     * DuckDB. A {@code NULLIF(divisor, 0)} makes it NULL everywhere (measured on all seven
-     * reachable engines, and it composes into SUM). The guard is skipped when the divisor is a
-     * non-zero literal, where it could not fire; a literal {@code / 0} never reaches rendering
-     * because {@code FunctionValidator} rejects it outright.
-     */
+    /** Numeric division, where two things need normalising before the engines agree. */
     default String renderDivision(
             String leftSql,
             TypeDescriptor leftType,
@@ -1398,7 +1136,6 @@ public interface SqlDialect {
         return dividend + " / " + divisor(rightSql, guardZero);
     }
 
-    /** The divisor of a division, guarded against zero unless it is a non-zero literal. */
     default String divisor(String rightSql, boolean guardZero) {
         return guardZero ? "NULLIF(" + rightSql + ", 0)" : rightSql;
     }
@@ -1419,13 +1156,6 @@ public interface SqlDialect {
     /**
      * DATE − DATE as a count of whole days — {@code left - right}, the one reading docs/TEMPORAL.md
      * allows ("differences come out in whole days ... never in months or years").
-     *
-     * <p>Plain subtraction is right on PostgreSQL, Oracle and DuckDB and wrong elsewhere, which is
-     * why this is a hook rather than inline SQL. Measured over the 809 shipped northwind orders,
-     * the bare operator was wrong on 238 rows on MariaDB — {@code DATE - DATE} there is numeric
-     * yyyymmdd subtraction, so it agrees within a month and drifts across one — and on all 809 on
-     * SQLite, where a TEXT date coerces to its leading integer and every difference collapses to 0.
-     * Both failed silently; neither engine raises anything.
      */
     default String dateDiffDays(String leftSql, String rightSql) {
         return leftSql + " - " + rightSql;
@@ -1445,13 +1175,6 @@ public interface SqlDialect {
      * EPOCH:MILLIS is divided by 1000, and an INSTANT / naive TIMESTAMP goes through {@code
      * EXTRACT(EPOCH ...)}. Dialects without {@code EXTRACT(EPOCH ...)} override the timestamp
      * branch via {@link #timestampToEpochSeconds}.
-     *
-     * <p>The seconds are those of the model-zone <em>wall-clock</em> (docs/TEMPORAL.md: the algebra
-     * has no zone, so {@code −} is the difference of two wall-clock values). In a UTC model zone
-     * the wall-clock and the instant coincide and the stored value is used as it is. In any other
-     * zone an {@code INSTANT} or {@code EPOCH} operand is first brought to its model-zone
-     * wall-clock, so that it and a naive operand ({@code now()}, a model-zone column) are measured
-     * on the same clock — mixing the two would otherwise be wrong by the zone's offset.
      */
     default String epochSeconds(String expr, TypeDescriptor type, java.time.ZoneId modelZone) {
         var enc = type != null ? type.getTypeEncoding() : null;
@@ -1464,7 +1187,7 @@ public interface SqlDialect {
                 case MILLIS -> "(" + expr + " / 1000)";
                 case MICROS -> "(" + expr + " / 1000000)";
                 case NANOS -> "(" + expr + " / 1000000000)";
-                default -> expr; // SECONDS: already epoch-seconds
+                default -> expr;
             };
         }
         if (isInstant(enc)) {
@@ -1494,7 +1217,6 @@ public interface SqlDialect {
         return CoreTypeEncoding.INSTANT.equals(enc);
     }
 
-    /** An {@code INSTANT} or an {@code EPOCH} count: a value that names a point in time. */
     private static boolean isPointInTime(TypeDescriptor type) {
         return type != null
                 && (isInstant(type.getTypeEncoding())
@@ -1561,14 +1283,7 @@ public interface SqlDialect {
                 columnSql, enc, CoreTypeEncoding.TIME_SECONDS_FROM_MIDNIGHT);
     }
 
-    /**
-     * A boolean expression standing alone as a predicate — {@code FILTER p.discontinued}.
-     *
-     * <p>Most engines accept a boolean column bare in a WHERE clause; SQL Server does not, because
-     * BIT is a value type rather than a predicate. An <em>encoded</em> boolean is never bare on any
-     * engine: the column physically holds 0/1 or 'Y'/'N', so the predicate is derived from the
-     * encoding and is portable arithmetic or text comparison.
-     */
+    /** A boolean expression standing alone as a predicate — {@code FILTER p.discontinued}. */
     default String booleanPredicate(String sql, TypeDescriptor type) {
         TypeEncoding enc = type != null ? type.getTypeEncoding() : null;
         if (CoreTypeEncoding.BOOLEAN_FROM_INTEGER.equals(enc)) {
@@ -1696,16 +1411,6 @@ public interface SqlDialect {
      * The lossless common encoding for a comparison whose operands are <em>columns stored under
      * different encodings</em> — e.g. an EPOCH:SECONDS column compared with an EPOCH:MILLIS one,
      * which meet on millis because seconds→millis is exact and the reverse is not.
-     *
-     * <p>Deliberately narrow. Literal operands are left alone, because encoding a literal to match
-     * a column is already handled — and handled better, at the literal's own precision — by {@link
-     * #renderComparisonOperand} and its dialect overrides. Applying the lattice there too would
-     * convert twice. So this returns {@code null} (no conversion) unless at least two operands are
-     * non-literal and carry a genuine, non-NATIVE encoding, and those encodings actually differ.
-     *
-     * <p>Note that this is the only path that can convert the <em>left</em> operand: the
-     * per-operand hook only ever sees right-hand operands, so on its own it can only coerce right
-     * into left's encoding, never pick the lossless direction.
      */
     private ConditionalReconciler.Result encodingReconciliation(
             SqlSelectRenderer renderer, Expression left, List<Expression> right) {
@@ -1726,7 +1431,7 @@ public interface SqlDialect {
             }
         }
         if (encoded < 2 || distinct.size() < 2) {
-            return null; // nothing to reconcile, or not our case
+            return null;
         }
         try {
             return ConditionalReconciler.reconcile(types);
@@ -1735,7 +1440,6 @@ public interface SqlDialect {
         }
     }
 
-    /** Operand {@code i}'s SQL, wrapped in its reconciliation conversion when there is one. */
     private static String convert(
             SqlSelectRenderer renderer,
             ConditionalReconciler.Result reconciled,
@@ -1746,10 +1450,6 @@ public interface SqlDialect {
                 : ConditionalReconciler.convert(renderer, reconciled, i, sql);
     }
 
-    /**
-     * A written-out value rather than something the schema types — see {@link
-     * #encodingReconciliation}.
-     */
     private static boolean isLiteral(Expression e) {
         return e.getText() != null
                 || e.getNumber() != null
@@ -1817,11 +1517,6 @@ public interface SqlDialect {
         };
     }
 
-    /**
-     * The operator definition for {@code op} (resolved by surface text, e.g. {@code "="}, {@code
-     * "BETWEEN"}), or {@code null} for an unregistered or custom operator. Only operator-fixity
-     * entries with a template qualify.
-     */
     private FunctionDefinition operatorDefinition(SqlSelectRenderer renderer, String op) {
         for (FunctionDefinition d : renderer.getFunctionRenderer().overloads(op)) {
             if (d.getFixity() != Fixity.PREFIX && d.getTemplate() != null) {
@@ -1916,10 +1611,6 @@ public interface SqlDialect {
         return type != null && isInstant(type.getTypeEncoding());
     }
 
-    /**
-     * A TIMESTAMP that is a model-zone wall-clock: not a point in time stored as an INSTANT or an
-     * EPOCH count, which name an instant themselves.
-     */
     private static boolean isWallClockType(TypeDescriptor type) {
         return type != null
                 && CoreTypeFamily.TIMESTAMP.equals(type.getTypeFamily())

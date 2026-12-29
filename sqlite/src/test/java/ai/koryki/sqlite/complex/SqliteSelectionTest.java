@@ -31,10 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * The SQL of selectors on SQLite, whose one nested value is JSON. No connection is needed; what the
- * SQL returns is the business of {@link ComplexSqliteEngineTest}.
- */
 class SqliteSelectionTest {
 
     private static final LinkResolver RESOLVER =

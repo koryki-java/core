@@ -66,7 +66,6 @@ public class ExistsAliasScopeTest {
                 "p");
     }
 
-    /** The same crash, without an EXISTS: any alias FETCH cannot resolve. */
     @Test
     void anUnknownAliasInFetchIsAViolation() {
         List<Violation> v =

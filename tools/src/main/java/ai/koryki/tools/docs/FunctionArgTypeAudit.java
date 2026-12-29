@@ -33,15 +33,6 @@ import java.util.Map;
  * koryki-tools}, not on this module's classpath), this checks <strong>every overload</strong> in
  * each name's overload set (not just the representative), so a set with one typed and one untyped
  * overload is reported in full.
- *
- * <p>An argument is "untyped" when {@link FunctionArg#family()} is {@code null} — the any-type
- * wildcard ({@code arg("name")} rather than {@code arg("name", FAMILY)}). A definition with no
- * signature ({@link FunctionDefinition#getSignature()} {@code == null}) declares no arguments or
- * arity at all and is reported separately.
- *
- * <p>Run:
- *
- * <pre>./gradlew :tools:argTypeAudit -q</pre>
  */
 public final class FunctionArgTypeAudit {
 
@@ -51,7 +42,7 @@ public final class FunctionArgTypeAudit {
         Map<FunctionCategory, List<FunctionDefinition>> byCategory =
                 new EnumMap<>(FunctionCategory.class);
         for (List<FunctionDefinition> overloadSet : registry.all()) {
-            for (FunctionDefinition d : overloadSet) { // every overload, not just the first
+            for (FunctionDefinition d : overloadSet) {
                 byCategory.computeIfAbsent(d.getCategory(), k -> new ArrayList<>()).add(d);
             }
         }

@@ -30,7 +30,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
@@ -56,11 +55,6 @@ public class PartsDuckDBEngineTest {
     @MethodSource("testFiles")
     void testEachFile(Path kql) throws IOException {
         check(kql);
-    }
-
-    @Test
-    public void testSingleFile() throws IOException {
-        check(Path.of(QUERIES + "/to_date_parts.kql"));
     }
 
     private static void check(Path kql) throws IOException {

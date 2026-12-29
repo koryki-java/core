@@ -25,9 +25,5 @@ import ai.koryki.catalog.types.TypeDescriptor;
  * the parts of it. Found when the query is analysed, from the type of the list a source's call is
  * given, and read by whoever needs a field of the alias: it is not part of the query and not
  * written to IQL.
- *
- * @param element the type of an element of the list: a struct whose fields are the columns of the
- *     alias, or any other type, which is the one column {@code value}
- * @param level the words of the model for the parts of the element, or null where it says nothing
  */
 public record RowType(TypeDescriptor element, MemberNames.Level level) {}

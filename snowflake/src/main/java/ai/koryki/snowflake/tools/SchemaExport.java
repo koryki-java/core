@@ -24,8 +24,6 @@ import ai.koryki.jdbc.Database;
 import ai.koryki.jdbc.ListResult;
 import java.sql.SQLException;
 
-// import ai.koryki.catalog.schema.Type;
-
 public class SchemaExport {
 
     private final Database<ListResult<?>> information;
@@ -40,7 +38,6 @@ public class SchemaExport {
         Schema schema = new Schema();
 
         readTables(schemaname, schema);
-        // readFK(schemaname);
 
         return schema;
     }
@@ -98,45 +95,9 @@ ORDER BY table_name, ordinal_position;
                             concept.setComment(row.get(1) != null ? row.get(1).toString() : null);
                             concept.setTypeFamily(row.get(2).toString());
                             c.setConcept(concept);
-                            // c.setDbType();
-                            // Type t = new Type();
-                            // t.setName(row.get(2).toString());
-                            // c.setType(t);
-                            c.setNullable(Boolean.valueOf(row.get(3).toString()));
+                            // YES or NO, which Boolean.valueOf reads both as false
+                            c.setNullable("YES".equalsIgnoreCase(row.get(3).toString()));
                             table.getColumns().add(c);
                         });
     }
-
-    private void readPK() {
-        String sql =
-"""
-SELECT
-  tc.table_name,
-  kcu.column_name
-FROM information_schema.table_constraints tc
-JOIN information_schema.key_column_usage kcu
-  ON tc.constraint_name = kcu.constraint_name
-WHERE tc.constraint_type = 'PRIMARY KEY'
-  AND tc.table_schema = 'MY_SCHEMA';
-        """;
-    }
-
-    //    private void readFK(String schemaname) {
-    // String sql = """
-    // SELECT
-    //  tc.table_name,
-    //  kcu.column_name,
-    //  ccu.table_name AS referenced_table,
-    //  ccu.column_name AS referenced_column
-    // FROM information_schema.table_constraints tc
-    // JOIN information_schema.key_column_usage kcu
-    //  ON tc.constraint_name = kcu.constraint_name
-    // JOIN information_schema.constraint_column_usage ccu
-    //  ON ccu.constraint_name = tc.constraint_name
-    // WHERE tc.constraint_type = 'FOREIGN KEY'
-    //  AND tc.table_schema = '%s';
-    //        """.formatted(schemaname)        ;
-    //        ListResult r = information.execute(sql, ListResult::new);
-    //
-    //    }
 }

@@ -19,17 +19,14 @@ package ai.koryki.catalog;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.IndexKey;
 
-/** What can be asked of an {@link Index} and its keys. */
 public final class Indexes {
 
     private Indexes() {}
 
-    /** True when the index covers all rows: it has no predicate. */
     public static boolean coversAllRows(Index index) {
         return index.getWhere() == null || index.getWhere().isBlank();
     }
 
-    /** Whether the key is a value inside its column rather than the column itself. */
     public static boolean hasPath(IndexKey key) {
         return key.getPath() != null && !key.getPath().isEmpty();
     }

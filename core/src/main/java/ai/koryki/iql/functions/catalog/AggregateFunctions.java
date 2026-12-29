@@ -31,7 +31,6 @@ import ai.koryki.iql.functions.ReturnTypeInference;
 import ai.koryki.iql.functions.ReturnTypes;
 import ai.koryki.iql.query.Function;
 
-/** Aggregate functions; their kind drives GROUP BY / HAVING inference. */
 public final class AggregateFunctions {
 
     private AggregateFunctions() {}
@@ -39,10 +38,6 @@ public final class AggregateFunctions {
     /**
      * The way out for the three dialects that cannot count distinct combinations at all. Stated
      * once so oracle, mssql and sqlite say the same thing.
-     *
-     * <p>The separator is the author's decision and not koryki's, which is why it is advice and not
-     * a rendering: no character can be guaranteed absent from the data, and choosing one silently
-     * would put the very error back that this rejection exists to prevent.
      */
     public static final String COUNT_DISTINCT_HINT =
             "count distinct combinations with count_distinct(concat(a, <separator>, b)), and pick a "

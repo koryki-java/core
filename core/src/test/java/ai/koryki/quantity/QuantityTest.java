@@ -39,7 +39,6 @@ public class QuantityTest {
 
     @Test
     public void revenueFromPriceTimesQuantity() {
-        // unit_price * quantity * (1 - discount) -> money, keeping the currency
         Quantity revenue = UNIT_PRICE.times(COUNT).times(Quantity.DIMENSIONLESS.plus(RATIO));
         assertTrue(revenue.known());
         assertEquals(DimVector.of(BaseDim.MONEY), revenue.dim());
@@ -49,7 +48,6 @@ public class QuantityTest {
 
     @Test
     public void profitFromRevenueMinusCost() {
-        // revenue - cost = profit: money - money stays money
         Quantity profit = MONEY_USD.plus(MONEY_USD);
         assertEquals(DimVector.of(BaseDim.MONEY), profit.dim());
         assertEquals("$", profit.symbol());
@@ -90,7 +88,6 @@ public class QuantityTest {
         assertEquals(DimVector.of(BaseDim.COUNT), Quantity.COUNT.dim());
     }
 
-    /** One axis takes one unit: 3 euros are not less than 10 yen. */
     @Test
     public void onlyTheSameUnitIsComparable() {
         assertTrue(MONEY_USD.comparableWith(MONEY_USD));
@@ -116,7 +113,6 @@ public class QuantityTest {
         assertFalse(Quantity.UNKNOWN.comparableWith(Quantity.UNKNOWN));
     }
 
-    /** Once mixed, a further euro does not make euros of it. */
     @Test
     public void mixedUnitsStayMixed() {
         Quantity mixed = MONEY_EUR.plus(MONEY_USD);
@@ -135,7 +131,6 @@ public class QuantityTest {
         }
     }
 
-    /** Metres by kilometres is a number without a dimension, and no share either. */
     @Test
     public void aRatioOfTwoUnitsIsMixed() {
         assertTrue(LENGTH_M.dividedBy(LENGTH_KM).mixedUnits());

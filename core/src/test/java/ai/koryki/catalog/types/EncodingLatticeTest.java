@@ -79,7 +79,6 @@ class EncodingLatticeTest {
                 () -> EncodingLattice.convertSql("x", iv(ChronoUnit.DAYS), iv(ChronoUnit.HOURS)));
     }
 
-    /** Coarser to finer only: the reverse would truncate. */
     @Test
     void intervalUnitsDoNotScaleToACoarserUnit() {
         assertFalse(

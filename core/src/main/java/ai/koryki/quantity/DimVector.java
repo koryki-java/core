@@ -27,7 +27,6 @@ import java.util.Map;
  */
 public record DimVector(Map<BaseDim, Integer> exponents) {
 
-    /** The empty vector: dimensionless (ratios, bare literals). */
     public static final DimVector NONE = new DimVector(Map.of());
 
     public DimVector {

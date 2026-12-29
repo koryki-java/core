@@ -36,15 +36,10 @@ import java.util.Locale;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * A query that names no link takes the default of the pair, never a relation with a condition, and
- * says which links to choose from when it cannot decide.
- */
 class LinkDefaultTest {
 
     private static final Range R = new Range(1, 1, 1, 1);
 
-    /** a and b with two key relations, and optionally a third with a condition. */
     private static Schema schema(boolean withCondition) {
         String cols =
                 "[ {\"name\": \"id\", \"concept\": {\"typeFamily\": \"INTEGER\", \"dialectType\": \"INTEGER\"}}, {\"name\": \"x\", \"concept\": {\"typeFamily\": \"INTEGER\", \"dialectType\": \"INTEGER\"}},"
@@ -119,7 +114,6 @@ class LinkDefaultTest {
 
     @Test
     void aRelationWithAConditionIsNeverFoundByTheTablesAlone() {
-        // the plain relation is the one, although a conditioned relation joins the same tables
         Schema s = schema(true);
         s.getRelations().removeIf(r -> r.getName().equals("fk_y"));
         Model m = model(s, link("same_x", "fk_x"), link("same_range", "cond_a_b"));
@@ -137,7 +131,6 @@ class LinkDefaultTest {
                                 + " \"condition\": \"start.x < end.x\" } ] }");
         Model m = model(s, link("same_range", "cond_a_b"));
         assertTrue(resolver(s, m).findLink(R, "a", "b").isEmpty());
-        // and still found when named
         assertTrue(resolver(s, m).findLink(R, "a", "b", "same_range").isPresent());
     }
 
@@ -177,7 +170,6 @@ class LinkDefaultTest {
 
     @Test
     void aSchemaBuiltInCodeIsCheckedByTheResolver() {
-        // not read by the loader: the resolver is the one place both schema and model come together
         Schema s = schema(false);
         s.getRelations().get(0).setCondition("start.x < end.nope");
         s.getRelations().get(0).setStartColumns(List.of());

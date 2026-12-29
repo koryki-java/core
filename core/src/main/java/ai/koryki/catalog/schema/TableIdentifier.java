@@ -21,13 +21,5 @@ import java.util.List;
 /**
  * Which table of a catalog is meant: the names in front of it and its own name. Plain data; the
  * ways to make and compare one are in {@code ai.koryki.catalog.Tables}.
- *
- * <p>The qualifier is the table's <em>own</em>: the parts it is written under, outermost first
- * ({@code [db, schema]}). It is empty, never null, for a table that has none -- one that takes the
- * schema's {@code schemaPrefix} or is written bare. Two identifiers are the same table when both
- * parts are equal; no string is built from them to compare.
- *
- * @param qualifier the parts in front of the name, empty for none
- * @param name the table's own name, unqualified
  */
 public record TableIdentifier(List<String> qualifier, String name) {}

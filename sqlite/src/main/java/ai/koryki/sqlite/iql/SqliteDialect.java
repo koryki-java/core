@@ -94,8 +94,6 @@ public class SqliteDialect implements SqlDialect {
         return "SELECT * FROM (" + SqlRenderer.NL + sql + ")" + SqlRenderer.NL;
     }
 
-    // ---- nested values: selectors -------------------------------------------------------------
-
     /**
      * SQLite has no collection, object or map type: the only nested value is JSON, kept as text and
      * read by the JSON functions. A selector chain is one {@code ->} path, counted from 0, with
@@ -103,7 +101,6 @@ public class SqliteDialect implements SqlDialect {
      * other dialects do: a string keeps its quotes, an object or a list is its text, and NULL is
      * what the path does not find. ({@code json_extract} would answer a string without its quotes.)
      */
-    /** {@code ->>}: the SQL value at the path, a string without its quotes. */
     @Override
     public String selectionScalar(String base, TypeDescriptor baseType, List<Selector> steps) {
         String path =
@@ -173,11 +170,6 @@ public class SqliteDialect implements SqlDialect {
                 + (condition == null ? "" : " AND (" + condition + ")");
     }
 
-    /**
-     * A column of the rows of {@code json_each}: a member of an object element from {@code value},
-     * the element itself for any other, and {@code key + 1} for the position, since {@code key} is
-     * the index from 0.
-     */
     @Override
     public String unnestColumn(String alias, TypeDescriptor element, String column) {
         if (ai.koryki.iql.typing.UnnestRows.ORDINAL.equals(column)) {
@@ -208,7 +200,6 @@ public class SqliteDialect implements SqlDialect {
     private static FunctionRenderer buildFunctionRenderer() {
         FunctionRegistry r = StandardFunctions.registry();
 
-        // a JSON array the catalog declares is made into rows by json_each
         r.register(ai.koryki.iql.functions.catalog.ListFunctions.supported("unnest"));
 
         r.override("quarter", "((CAST(strftime('%m', {0}) AS INTEGER) + 2) / 3)");
@@ -224,7 +215,6 @@ public class SqliteDialect implements SqlDialect {
                 "count_distinct",
                 ai.koryki.iql.functions.catalog.AggregateFunctions.COUNT_DISTINCT_HINT);
 
-        // string functions SQLite spells differently
         r.override("char_length", "length({0})");
         r.override("left", "substr({0}, 1, {1})");
         // right(s, n) as substr(s, -n) is wrong at the edges: for n = 0, -0 = 0, and substr(s, 0)
@@ -234,7 +224,7 @@ public class SqliteDialect implements SqlDialect {
         r.override(
                 "right",
                 "substr({0}, CASE WHEN {1} <= 0 THEN length({0}) + 1 ELSE max(length({0}) - {1} + 1, 1) END)");
-        r.override("position", "instr({1}, {0})"); // position(substring, string)
+        r.override("position", "instr({1}, {0})");
         r.override("ascii", "unicode({0})");
         r.override("chr", "char({0})");
         // random() is documented as 0.0 <= x < 1.0. SQLite has the name but not the contract:
@@ -246,7 +236,6 @@ public class SqliteDialect implements SqlDialect {
         r.override("bit_length", "length(CAST({0} AS BLOB)) * 8");
         r.override("starts_with", "(substr({0}, 1, length({1})) = {1})");
 
-        // date/time extraction via strftime
         r.override("year", "CAST(strftime('%Y', {0}) AS INTEGER)");
         r.override("month", "CAST(strftime('%m', {0}) AS INTEGER)");
         r.override("day", "CAST(strftime('%d', {0}) AS INTEGER)");
@@ -275,7 +264,6 @@ public class SqliteDialect implements SqlDialect {
         r.override("to_bigint", "CAST(ROUND({0}, 0) AS INTEGER)");
         r.override("to_smallint", "CAST(ROUND({0}, 0) AS INTEGER)");
 
-        // date construction / truncation / boundaries via date() modifiers
         r.override("make_date", "date(printf('%04d-%02d-%02d', {0}, {1}, {2}))");
         // date_trunc was `date({1}, 'start of ' || {0})`, and SQLite's 'start of' modifier knows
         // exactly three units: day, month and year (measured). Every other unit made date() return
@@ -371,7 +359,6 @@ public class SqliteDialect implements SqlDialect {
                 "min(date({0}, printf('%+d years', {1})), "
                         + "date({0}, 'start of month', printf('%+d months', {1} * 12 + 1), '-1 day'))");
 
-        // to_char via strftime (format mask translated to strftime tokens)
         r.register(
                 new FunctionDefinition("to_char", ReturnTypes.TEXT) {
                     @Override
@@ -499,10 +486,6 @@ public class SqliteDialect implements SqlDialect {
                 + " END)";
     }
 
-    /**
-     * Translate a canonical KQL format literal to SQLite strftime tokens; non-literals pass
-     * through.
-     */
     private static String sqliteFormat(String rendered) {
         return FormatMask.translate(rendered, FormatMask.STRFTIME);
     }
@@ -531,28 +514,6 @@ public class SqliteDialect implements SqlDialect {
         return Identifier.indent(indent) + "LIMIT " + limit + SqlRenderer.NL;
     }
 
-    // TIME(seconds-from-midnight) output + arithmetic render raw integers (SqlDialect default);
-    // JdbcDatabase#read decodes the integer to a LocalTime.
-
-    @Override
-    public String renderEncodedArithmetic(
-            SqlSelectRenderer renderer,
-            String operator,
-            Expression left,
-            TypeDescriptor leftType,
-            Expression right,
-            TypeDescriptor rightType,
-            int indent) {
-        return renderEncodedArithmetic(
-                renderer,
-                operator,
-                renderer.toSql(left, indent),
-                leftType,
-                right,
-                rightType,
-                indent);
-    }
-
     /**
      * SQLite date/time arithmetic via {@code date()/datetime()} modifiers (SQLite has no INTERVAL).
      *
@@ -565,7 +526,6 @@ public class SqliteDialect implements SqlDialect {
      *       part is present so the result carries a time.
      * </ul>
      */
-    /** SQLite integer division truncates. */
     @Override
     public String castToDecimal(String sql) {
         return "CAST(" + sql + " AS REAL)";
@@ -647,7 +607,7 @@ public class SqliteDialect implements SqlDialect {
             long v = sign * c.value();
             switch (c.unit()) {
                 case YEAR -> months += v * 12;
-                case QUARTAL -> months += v * 3;
+                case QUARTER -> months += v * 3;
                 case MONTH -> months += v;
                 case WEEK -> mods.add(modifier(v * 7, "days"));
                 case DAY -> mods.add(modifier(v, "days"));
@@ -682,7 +642,7 @@ public class SqliteDialect implements SqlDialect {
             String shifted = fn + base + ", " + monthsModifier(months) + ")";
             String lastDay =
                     fn + base + ", 'start of month', " + monthsModifier(months + 1) + ", '-1 day')";
-            afterMonths = "min(" + shifted + ", " + lastDay + ")"; // clamp to month-end
+            afterMonths = "min(" + shifted + ", " + lastDay + ")";
         }
 
         if (mods.isEmpty()) {

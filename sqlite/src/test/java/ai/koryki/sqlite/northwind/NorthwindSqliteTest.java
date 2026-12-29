@@ -32,16 +32,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * That programs which start together no longer take the database file from under each other.
- *
- * <p>The Northwind SQLite database is copied out of the jar before it is opened, and that copy used
- * to go to one path shared by every process on the machine, {@code /tmp/korykiai.sqlite}: each one
- * deleted whatever was there, wrote its own copy and opened what it found. Test JVMs that run side
- * by side -- module tasks in parallel, a local run next to a CI run -- therefore delete, half-write
- * and open the same file. The same fix as for the DuckDB copy: a name of one's own, so that there
- * is nothing to race over.
- */
+/** That programs which start together no longer take the database file from under each other. */
 class NorthwindSqliteTest {
 
     @Test
@@ -92,7 +83,6 @@ class NorthwindSqliteTest {
             answers.add(output.stripTrailing().lines().reduce((first, last) -> last).orElse(""));
         }
 
-        // what a single, undisturbed start gets: the yardstick for "the same database everywhere"
         long expected = categories();
         List<String> files = answers.stream().map(a -> a.substring(a.indexOf(' ') + 1)).toList();
         assertAll(
@@ -105,7 +95,6 @@ class NorthwindSqliteTest {
                                 processes,
                                 files.stream().distinct().count(),
                                 "every process had a file of its own: " + files),
-                // A proper shutdown removes it, so a start does not leave a copy behind.
                 () ->
                         assertTrue(
                                 files.stream().noneMatch(f -> Files.exists(Path.of(f))),

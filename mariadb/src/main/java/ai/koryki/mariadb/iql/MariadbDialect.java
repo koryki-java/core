@@ -62,13 +62,7 @@ public class MariadbDialect implements SqlDialect {
         return statementFixed ? "CURRENT_TIMESTAMP" : "SYSDATE()";
     }
 
-    /**
-     * MariaDB and MySQL reserve these on top of the standard's.
-     *
-     * <p>{@code key} and {@code index} are the ones a schema author trips over; {@code rank},
-     * {@code lead} and {@code lag} became reserved when the window functions arrived and catch
-     * older schemas out. {@code interval} is reserved here and nowhere else among the eight.
-     */
+    /** MariaDB and MySQL reserve these on top of the standard's. */
     private static final java.util.Set<String> RESERVED =
             java.util.Set.of(
                     "accessible",
@@ -211,7 +205,6 @@ public class MariadbDialect implements SqlDialect {
         return false;
     }
 
-    /** One name in front of a table: the schema. */
     @Override
     public int maxQualifierParts() {
         return 1;
@@ -223,13 +216,6 @@ public class MariadbDialect implements SqlDialect {
                 || RESERVED.contains(name.toLowerCase(java.util.Locale.ROOT));
     }
 
-    /**
-     * Backticks.
-     *
-     * <p>MariaDB and MySQL read a double-quoted name as a string literal unless {@code ANSI_QUOTES}
-     * is set in the session, and whether it is set is not ours to know. A backtick means the same
-     * thing in both modes.
-     */
     @Override
     public String quote(String identifier) {
         return '`' + identifier.replace("`", "``") + '`';
@@ -311,23 +297,11 @@ public class MariadbDialect implements SqlDialect {
      * Doubles backslashes. MariaDB reads them as escapes <em>inside</em> string literals, unlike
      * the SQL standard and unlike every other dialect supported here. A written {@code '\d+'}
      * therefore reached the database as {@code d+}.
-     *
-     * <p>Measured on {@code expression/backslash_literal}: {@code regexp_substr(phone, '\d+')}
-     * returned nothing here while duckdb, postgresql, oracle and trino returned {@code 030}. No
-     * error, just an empty field — the nastiest kind, because it looks like a missing match. Every
-     * string is affected; a regex only makes it most visible.
-     *
-     * <p>At this point {@code \'} has already become {@code ''} (SqlSelectRenderer), so the
-     * remaining backslashes are the author's intent. The alternative would be {@code
-     * sql_mode=NO_BACKSLASH_ESCAPES} on the connection, but that changes the behaviour of the whole
-     * session instead of only the literals koryki emits itself.
      */
     @Override
     public String textLiteral(String quoted) {
         return quoted.replace("\\", "\\\\");
     }
-
-    // ---- nested values: selectors -------------------------------------------------------------
 
     /**
      * MariaDB has no collection, object or map type: the only nested value is JSON. A selector
@@ -406,7 +380,6 @@ public class MariadbDialect implements SqlDialect {
         return FUNCTION_RENDERER;
     }
 
-    /** The column type of a scalar read out of JSON by {@code JSON_TABLE}. */
     private static String jsonTableType(TypeDescriptor type) {
         var family = type.getTypeFamily();
         if (CoreTypeFamily.INTEGER.equals(family)) {
@@ -473,7 +446,6 @@ public class MariadbDialect implements SqlDialect {
 
     private static FunctionRenderer buildFunctionRenderer() {
         FunctionRegistry registry = StandardFunctions.registry();
-        // a JSON array the catalog declares is made into rows by JSON_TABLE
         registry.register(ai.koryki.iql.functions.catalog.ListFunctions.supported("unnest"));
         // to_text is the rolled-out, tested function: keep its dialect cast-type override.
         // MariaDB has no IS [NOT] DISTINCT FROM (verified: syntax error); <=> is its null-safe
@@ -495,8 +467,7 @@ public class MariadbDialect implements SqlDialect {
                 "LAST_DAY(MAKEDATE(YEAR({0}), 1) + INTERVAL (QUARTER({0}) * 3 - 1) MONTH)");
         registry.override("year_end", "LAST_DAY(MAKEDATE(YEAR({0}), 1) + INTERVAL 11 MONTH)");
 
-        // string functions (MySQL/MariaDB spellings)
-        registry.override("char_length", "CHAR_LENGTH({0})"); // character count, not bytes
+        registry.override("char_length", "CHAR_LENGTH({0})");
         registry.override("to_hex", "HEX({0})");
         // MariaDB has no character-set trim: TRIM(BOTH x FROM s) removes a substring, not a set
         // of characters, and would give the wrong 'helloba' for trim('abhelloba','ab'). This used
@@ -538,7 +509,6 @@ public class MariadbDialect implements SqlDialect {
         registry.override("to_boolean", "({0} <> 0)");
         registry.override("to_timestamp", "CAST({0} AS DATETIME)");
 
-        // date/time construction & distance
         registry.override("make_time", "MAKETIME({0}, {1}, {2})");
         registry.override("make_date", "STR_TO_DATE(CONCAT({0}, '-', {1}, '-', {2}), '%Y-%m-%d')");
         registry.override(
@@ -562,7 +532,6 @@ public class MariadbDialect implements SqlDialect {
                 "(MAKEDATE(YEAR({0}), 1) + INTERVAL (QUARTER({0}) - 1) * 3 MONTH)");
         registry.override("year_begin", "MAKEDATE(YEAR({0}), 1)");
 
-        // date_trunc itself (invoked directly)
         registry.register(
                 new FunctionDefinition("date_trunc", ReturnTypes.ARG1) {
                     @Override
@@ -600,7 +569,6 @@ public class MariadbDialect implements SqlDialect {
                         FunctionArg.arg("unit", CoreTypeFamily.TEXT),
                         FunctionArg.arg("value", Families.TEMPORAL)));
 
-        // to_char via DATE_FORMAT (format mask translated to MySQL tokens)
         registry.register(
                 new FunctionDefinition("to_char", ReturnTypes.TEXT) {
                     @Override
@@ -638,7 +606,6 @@ public class MariadbDialect implements SqlDialect {
                         MariadbDialect::mysqlFormat,
                         (v, f) -> "STR_TO_DATE(" + v + ", " + f + ")"));
 
-        // MySQL/MariaDB have no translate, format-mask to_number, initcap or regexp_count
         for (String fn : List.of("translate", "to_number", "initcap", "regexp_count")) {
             registry.unsupported(fn);
         }
@@ -649,7 +616,6 @@ public class MariadbDialect implements SqlDialect {
         }
         registry.override("contains", "(LOCATE({1}, {0}) > 0)");
         registry.override("ends_with", "(RIGHT({0}, CHAR_LENGTH({1})) = {1})");
-        // No approximate aggregates.
         registry.unsupported("approx_count_distinct");
         registry.unsupported("approx_percentile");
 
@@ -667,10 +633,6 @@ public class MariadbDialect implements SqlDialect {
         return registry;
     }
 
-    /**
-     * Translate a canonical KQL format literal to MySQL DATE_FORMAT tokens; non-literals pass
-     * through.
-     */
     private static String mysqlFormat(String rendered) {
         return FormatMask.translate(rendered, FormatMask.MYSQL);
     }
@@ -689,25 +651,6 @@ public class MariadbDialect implements SqlDialect {
 
     // TIME(seconds-from-midnight) output + arithmetic render raw integers (SqlDialect default);
     // JdbcDatabase#read decodes the integer to a LocalTime.
-
-    @Override
-    public String renderEncodedArithmetic(
-            SqlSelectRenderer renderer,
-            String operator,
-            Expression left,
-            TypeDescriptor leftType,
-            Expression right,
-            TypeDescriptor rightType,
-            int indent) {
-        return renderEncodedArithmetic(
-                renderer,
-                operator,
-                renderer.toSql(left, indent),
-                leftType,
-                right,
-                rightType,
-                indent);
-    }
 
     /**
      * MariaDB date/time arithmetic. Two MariaDB-specifics force an override of the default:
@@ -758,7 +701,6 @@ public class MariadbDialect implements SqlDialect {
         Duration dur = right.getDuration();
         if (dur != null) {
             StringBuilder sb = new StringBuilder(leftSql);
-            // Calendar units are one step, not one per unit -- see SqlDialect.calendarFolded.
             for (Duration.Component c : SqlDialect.calendarFolded(dur)) {
                 sb.append(' ').append(operator).append(' ').append(intervalComponent(c));
             }
@@ -767,19 +709,11 @@ public class MariadbDialect implements SqlDialect {
         return leftSql + " " + operator + " " + renderer.toSql(right, indent);
     }
 
-    /**
-     * MariaDB has no {@code EXTRACT(EPOCH ...)}; {@code UNIX_TIMESTAMP} reads epoch-seconds (UTC
-     * session).
-     */
     @Override
     public String timestampToEpochSeconds(String expr, boolean instant) {
         return "UNIX_TIMESTAMP(" + expr + ")";
     }
 
-    /**
-     * MariaDB has no {@code make_timestamp}; {@code FROM_UNIXTIME(seconds)} → DATETIME (UTC
-     * session).
-     */
     @Override
     public String epochToTimestamp(String expr, java.time.temporal.ChronoUnit unit) {
         return "FROM_UNIXTIME(" + SqlDialect.secondsFromEpoch(expr, unit) + ")";
@@ -807,10 +741,6 @@ public class MariadbDialect implements SqlDialect {
         return "CONCAT(" + a + ", ';', " + b + ")";
     }
 
-    /**
-     * One duration component as a MariaDB {@code INTERVAL '<value>' <UNIT>} (QUARTAL→QUARTER,
-     * ms→µs).
-     */
     private static String intervalComponent(Duration.Component c) {
         return switch (c.unit()) {
             case MILLISECOND -> "INTERVAL '" + (c.value() * 1000) + "' MICROSECOND";
@@ -820,7 +750,7 @@ public class MariadbDialect implements SqlDialect {
             case DAY -> "INTERVAL '" + c.value() + "' DAY";
             case WEEK -> "INTERVAL '" + c.value() + "' WEEK";
             case MONTH -> "INTERVAL '" + c.value() + "' MONTH";
-            case QUARTAL -> "INTERVAL '" + c.value() + "' QUARTER";
+            case QUARTER -> "INTERVAL '" + c.value() + "' QUARTER";
             case YEAR -> "INTERVAL '" + c.value() + "' YEAR";
         };
     }
@@ -850,7 +780,6 @@ public class MariadbDialect implements SqlDialect {
         return SqlDialect.super.timeColumnAsSeconds(columnSql, timeType);
     }
 
-    /** Negating distinctness gives plain {@code <=>} — no NOT wrapper needed. */
     @Override
     public String negatedOperatorTemplate(String op) {
         return "DISTINCT".equals(op) ? "{0} <=> {1}" : SqlDialect.super.negatedOperatorTemplate(op);
@@ -862,7 +791,6 @@ public class MariadbDialect implements SqlDialect {
         return java.util.List.of(new MariadbValidator(context));
     }
 
-    /** MariaDB knows INTERVAL only inside date arithmetic; there is no interval value type. */
     @Override
     public ai.koryki.iql.SqlDialect.IntervalSupport intervalSupport() {
         return ai.koryki.iql.SqlDialect.IntervalSupport.NONE;

@@ -31,10 +31,6 @@ import ai.koryki.postgresql.northwind.NorthwindPostgresql;
 import java.sql.SQLException;
 import java.util.Locale;
 
-/**
- * A concept that columns share on PostgreSQL: the table {@code check_shared}, created by {@code
- * ./gradlew :postgresql:createShared}. A position is a composite type, and route an array of it.
- */
 @PostgreSQLUnavailable
 public class SharedConceptPostgreSQLTest extends SharedConceptContract {
 

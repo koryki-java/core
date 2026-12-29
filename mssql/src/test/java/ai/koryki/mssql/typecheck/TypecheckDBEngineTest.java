@@ -22,7 +22,6 @@ import ai.koryki.catalog.schema.Schema;
 import ai.koryki.databases.cases.BaseEngineTest;
 import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
-import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
 import ai.koryki.kql.Headers;
@@ -30,12 +29,10 @@ import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.iql.SqlQueryRenderer;
 import ai.koryki.mssql.northwind.NorthwindMssql;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.ZoneId;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 
 @MssqlUnavailable
 public class TypecheckDBEngineTest extends BaseEngineTest<Headers> {
@@ -65,14 +62,5 @@ public class TypecheckDBEngineTest extends BaseEngineTest<Headers> {
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))
                         .build();
-    }
-
-    @Test
-    public void testSingleFile() throws IOException {
-        Path kql = queriesRoot().resolve("to_text/numeric.kql");
-        // Pass the dialect: the shorter overload leaves it null, and TestUtil then never sees an
-        // ignore= marker. This convenience test happens to point at the one fixture that carries
-        // one, so it failed where the parameterised path correctly skipped.
-        TestUtil.test(kql, suffix(), engine, queriesRoot(), expectedCsv(), expectedSql(), db);
     }
 }

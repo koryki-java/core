@@ -43,7 +43,6 @@ public class SelectAliasListener extends KQLParserBaseListener {
         KQLParser.SourceContext t =
                 aliases.put(
                         exists.existslink().source().alias.getText(), exists.existslink().source());
-        // EXISTS
 
         exists.link().forEach(l -> aliases(l, aliases));
         selectToAliases.put(exists, aliases);
@@ -61,11 +60,6 @@ public class SelectAliasListener extends KQLParserBaseListener {
         if (link.source() != null) {
             KQLParser.SourceContext t = aliases.put(link.source().alias.getText(), link.source());
         }
-    }
-
-    public static KQLParser.SourceContext getLeading(KQLParser.SetContext set) {
-
-        return getLeadingSelect(set).source();
     }
 
     public static KQLParser.SelectContext getLeadingSelect(KQLParser.SetContext set) {

@@ -79,12 +79,10 @@ public class IQLVisibilityContext {
         this.rows = rows;
     }
 
-    /** What the rows of a list made into rows are; null for an entity, or a list with no type. */
     public RowType rowsOf(Source source) {
         return rows.get(source);
     }
 
-    /** Records what the rows of a list made into rows are: the result of finding them. */
     public void putRows(Source source, RowType type) {
         rows.put(source, type);
     }
@@ -110,25 +108,11 @@ public class IQLVisibilityContext {
         return aliasToSourceMap.get(alias);
     }
 
-    /**
-     * Every alias bound in this scope, the enclosing ones included.
-     *
-     * <p>{@link #child} layers an inner scope over its parent, so this is exactly the set an alias
-     * written here could legally have named — which makes it the candidate set for a misspelt one.
-     */
     public Set<String> aliases() {
         return Collections.unmodifiableSet(aliasToSourceMap.keySet());
     }
 
     public Block getBlock(String name) {
         return blockIdToBlockMap.get(name);
-    }
-
-    public Source rootTable(Source table) {
-        Source leadingBlockSource = getLeadingSource(table.getName());
-        if (leadingBlockSource != null) {
-            return getLeadingSource(leadingBlockSource.getName());
-        }
-        return table;
     }
 }

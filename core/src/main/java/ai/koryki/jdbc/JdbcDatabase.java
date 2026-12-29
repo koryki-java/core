@@ -33,10 +33,6 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
     private Connection connection;
     private final ZoneId modelZone;
 
-    //    public JdbcDatabase(String name, Connection conn) {
-    //        this(name, conn, null);
-    //    }
-
     public JdbcDatabase(String name, Connection conn, ZoneId modelZone) {
         this.name = name;
         this.connection = conn;
@@ -48,13 +44,11 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
         }
     }
 
-    /** The model time zone (docs/TEMPORAL.md). */
     @Override
     public ZoneId getModelZone() {
         return modelZone;
     }
 
-    /** Dialect subclasses install a decoder that also handles their native interval objects. */
     protected void setDecoder(TypeDecoder decoder) {
         this.decoder = decoder;
     }
@@ -69,10 +63,6 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
         return null;
     }
 
-    /**
-     * Render {@code zone} as an IANA name / offset for dialects whose SET accepts it (default UTC →
-     * "UTC").
-     */
     protected static String zoneLiteral(ZoneId zone) {
         return zone.normalized().equals(ZoneOffset.UTC) ? "UTC" : zone.getId();
     }
@@ -235,10 +225,9 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
                 break;
         }
 
-        // JDBC legacy date/time types → canonical java.time
         if (v instanceof Date d) v = d.toLocalDate();
         else if (v instanceof Time t) v = t.toLocalTime();
-        else if (v instanceof Timestamp ts) v = ts.toLocalDateTime(); // wall-clock, zone-neutral
+        else if (v instanceof Timestamp ts) v = ts.toLocalDateTime();
 
         return decoder.decode(v, info);
     }
@@ -276,20 +265,6 @@ public class JdbcDatabase<C extends ResultProcessor<?>> implements Database<C> {
      * 4.2), which is correct for the zone-aware native types — Postgres {@code timestamptz}, SQL
      * Server {@code datetimeoffset}, Oracle {@code TIMESTAMP WITH TIME ZONE}, DuckDB {@code
      * TIMESTAMPTZ}.
-     *
-     * <p>Dialects whose instant is not zone-carrying override this:
-     *
-     * <ul>
-     *   <li>MariaDB stores it as a naive {@code TIMESTAMP} read under a UTC-pinned session — its
-     *       wall-clock already <em>is</em> the UTC value, and {@code
-     *       getObject(OffsetDateTime.class)} would wrongly stamp it with the JVM offset.
-     *   <li>SQLite stores it as text and does not support {@code getObject(OffsetDateTime.class)}.
-     *   <li>Trino exposes the instant with the type of whatever backend it federates, so it
-     *       branches on {@code jdbcType} — hence that parameter is part of the contract.
-     * </ul>
-     *
-     * @param jdbcType the {@link java.sql.Types} the driver reports for the column
-     * @return the instant, or {@code null} if the column is SQL NULL
      */
     protected Instant readInstant(ResultSet rs, int i, int jdbcType) throws SQLException {
         OffsetDateTime odt = rs.getObject(i, OffsetDateTime.class);

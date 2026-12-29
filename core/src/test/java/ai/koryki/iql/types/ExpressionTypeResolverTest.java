@@ -26,17 +26,6 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import org.junit.jupiter.api.Test;
 
-/**
- * Numeric-literal type inference:
- *
- * <ul>
- *   <li>Phase 2 — a decimal literal carries its own precision/scale (12.34 -&gt; DECIMAL(4,2)).
- *   <li>an integer literal resolves to the INTEGER family.
- * </ul>
- *
- * The number-literal branch of {@code resolve} uses none of the resolver's collaborators, so they
- * can be null here.
- */
 class ExpressionTypeResolverTest {
 
     private static final ExpressionTypeResolver RESOLVER =

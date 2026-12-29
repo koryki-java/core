@@ -31,11 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * The SQL of selectors and lambdas on Trino, from KQL through the whole transpiler on its catalog
- * of the complex bed. No connection is needed; what the SQL returns is the business of {@link
- * ComplexTrinoEngineTest}.
- */
 class TrinoSelectionTest {
 
     private static final LinkResolver RESOLVER =
@@ -63,26 +58,21 @@ class TrinoSelectionTest {
                 "t.tags@1|element_at(t.tags, 1)",
                 "t.tags@-1|element_at(t.tags, -1)",
                 "t.matrix@2@1|element_at(element_at(t.matrix, 2), 1)",
-                // ranges are slice(list, start, length): inclusive bounds, open ends
                 "t.tags@1:2|slice(t.tags, 1, 2)",
                 "t.tags@2:|slice(t.tags, 2, greatest(cardinality(t.tags) - (2) + 1, 0))",
                 "t.tags@:2|slice(t.tags, 1, greatest(2 - (1) + 1, 0))",
                 // a start before the list is the first element, not 0 (an error) or negative (the
                 // end)
                 "t.tags@-5:|slice(t.tags, greatest(cardinality(t.tags) + -4, 1), greatest(cardinality(t.tags) - (greatest(cardinality(t.tags) + -4, 1)) + 1, 0))",
-                // rows: a field by name or by position, in parentheses
                 "t.dims@w|(t.dims).w",
                 "t.dims@1|(t.dims)[1]",
                 "t.dims@-1|(t.dims)[2]",
                 "t.address@geo@lat|((t.address).geo).lat",
                 "t.odd@'ODD NAME'|(t.odd).\"Odd Name\"",
-                // maps: a text key and an integer key, NULL for a key the map does not have
                 "t.attrs@color|element_at(t.attrs, 'color')",
                 "t.lookup@1|element_at(t.lookup, 1)",
-                // chains through every kind
                 "t.deep@1@m@b@1@1|element_at(element_at((element_at(element_at(t.deep, 1), 'm')).b, 1), 1)",
                 "t.items@1@opts@2|element_at((element_at(t.items, 1)).opts, 2)",
-                // JSON: one path, counted from 0
                 "t.doc@x@y@1|json_extract(t.doc, '$.x.y[0]')",
                 "t.doc@'a b'|json_extract(t.doc, '$[\"a b\"]')",
             })
@@ -114,9 +104,7 @@ class TrinoSelectionTest {
                 "list_filter(t.scores, x -> x > 10)|filter(t.scores, _l0_x -> _l0_x > 10)",
                 // the position: the list zipped with 1..n, cut to the length for an empty list
                 "list_transform(t.scores, (x, i) -> x * i)|zip_with(t.scores, slice(sequence(1, greatest(cardinality(t.scores), 1)), 1, cardinality(t.scores)), (_l0_x, _l0_i) -> _l0_x * _l0_i)",
-                // reduce starts with the first element, as in DuckDB
                 "list_reduce(t.scores, (a, b) -> a + b)|reduce(slice(t.scores, 2, cardinality(t.scores)), element_at(t.scores, 1), (_l0_a, _l0_b) -> _l0_a + _l0_b, s -> s)",
-                // a step on the parameter: a row field, in parentheses
                 "list_transform(t.items, it -> it@price)|transform(t.items, _l0_it -> (_l0_it).price)",
                 "list_transform(t.scores, x -> list_transform(t.scores, y -> x + y))|transform(t.scores, _l0_x -> transform(t.scores, _l1_y -> _l0_x + _l1_y))",
             })

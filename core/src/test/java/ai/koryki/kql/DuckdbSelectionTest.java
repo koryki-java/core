@@ -37,7 +37,6 @@ import org.junit.jupiter.params.provider.CsvSource;
  */
 class DuckdbSelectionTest {
 
-    /** The expression of the one FETCH item, as it stands in the SELECT list. */
     private static String sql(String expression) {
         String sql =
                 KQLTranspiler.builder(
@@ -55,27 +54,22 @@ class DuckdbSelectionTest {
     @CsvSource(
             delimiter = '|',
             value = {
-                // lists: brackets, 1-based, negative from the end, ranges inclusive with open ends
                 "t.tags@1|t.tags[1]",
                 "t.tags@-1|t.tags[-1]",
                 "t.tags@1:2|t.tags[1:2]",
                 "t.tags@2:|t.tags[2:]",
                 "t.tags@:2|t.tags[:2]",
                 "t.matrix@2@1|t.matrix[2][1]",
-                // structs: a name in brackets, a position by function
                 "t.dims@w|t.dims['w']",
                 "t.dims@'w'|t.dims['w']",
                 "t.dims@1|struct_extract_at(t.dims, 1)",
                 "t.dims@-1|struct_extract_at(t.dims, 2)",
                 "t.address@geo@lat|t.address['geo']['lat']",
                 "t.address@phones@1|t.address['phones'][1]",
-                // maps: a text key and an integer key look alike, the type tells them apart
                 "t.attrs@color|t.attrs['color']",
                 "t.lookup@1|t.lookup[1]",
-                // chains through every kind
                 "t.deep@1@m@b@1@1|t.deep[1]['m']['b'][1][1]",
                 "t.items@1@opts@2|t.items[1]['opts'][2]",
-                // JSON: one path, counted from 0, the last as #-1
                 "t.doc@x@y@1|(t.doc -> '$.x.y[0]')",
                 "t.doc@1|(t.doc -> '$[0]')",
                 "t.doc@-1|(t.doc -> '$[#-1]')",
@@ -99,11 +93,9 @@ class DuckdbSelectionTest {
 
     @Test
     void aJsonKeyIsQuotedForThePathAndForTheLiteral() {
-        // a name that is no identifier is a quoted member of the path
         String spaced = sql("t.doc@'a b'");
         assertTrue(spaced.contains("'$.\"a b\"'"), spaced);
 
-        // a double quote is escaped in the path, a single quote doubles in the SQL literal
         String quoted = sql("t.doc@'say \"hi\" it\\'s'");
         assertTrue(quoted.contains("$.\"say \\\"hi\\\" it''s\""), quoted);
     }
@@ -137,12 +129,10 @@ class DuckdbSelectionTest {
             value = {
                 "to_integer(t.doc@n)|CAST((t.doc ->> '$.n') AS INTEGER)",
                 "to_text(t.doc@x@y@1)|CAST((t.doc ->> '$.x.y[0]') AS TEXT)",
-                // a member the catalog declares is cast by itself, and once only
                 "t.doc@n + 1|CAST((t.doc ->> '$.n') AS INTEGER) + 1",
                 "t.doc@a@b@1|CAST((t.doc ->> '$.a.b[0]') AS INTEGER)",
                 "to_text(t.doc@a@b@1)|CAST(CAST((t.doc ->> '$.a.b[0]') AS INTEGER) AS TEXT)",
                 "to_integer(t.doc@a@b@1)|CAST((t.doc ->> '$.a.b[0]') AS INTEGER)",
-                // a declared JSON array is a list for the list functions
                 "list_size(t.doc@a@b)|len(CAST((t.doc -> '$.a.b') AS INTEGER[]))",
                 "list_transform(t.doc@a@b, x -> x * 2)|list_transform(CAST((t.doc -> '$.a.b') AS INTEGER[]), _l0_x -> _l0_x * 2)",
                 "to_text(t.doc)|json_extract_string(t.doc, '$')",

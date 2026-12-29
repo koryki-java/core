@@ -37,28 +37,11 @@ import org.antlr.v4.runtime.RuleContext;
 /**
  * A source that is a function call must be {@code unnest} of a list, written after the source it
  * comes from.
- *
- * <p>The grammar takes any function call as a source, {@code o unnest(o.items) i}, because the one
- * form that is meant, a list made into rows, is a call and a keyword would be a reserved word. What
- * the grammar cannot say is said here: which call, with which argument, and where.
- *
- * <ul>
- *   <li>the function is {@code unnest}, with one argument and no window;
- *   <li>the argument is an expression, not a lambda, a condition or the bare name of an alias;
- *   <li>the source is joined to the source it comes from: it does not start the query or an {@code
- *       EXISTS}, and it takes no {@code VIA} and no columns, since what joins it is what the call
- *       is given.
- * </ul>
- *
- * <p>Run before the rules, as the placeholders are: a source that is not a table of the catalog has
- * no name for them to work with, and the refusal here points at the call, not at a symptom.
  */
 public class SourceCallValidator implements Visitor, Collector<List<Violation>> {
 
-    /** Category of these violations: the query is wrong, but not in its names or its functions. */
     public static final String SOURCE = "source";
 
-    /** The one function that makes a list into rows. */
     public static final String UNNEST = "unnest";
 
     private final List<Violation> violations = new ArrayList<>();

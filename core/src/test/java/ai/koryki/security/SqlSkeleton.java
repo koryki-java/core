@@ -21,22 +21,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 /**
  * The rendered SQL with every string literal and every quoted identifier emptied out — what is left
  * is the statement's <em>structure</em>, and that is the thing an injection has to reach.
- *
- * <p><b>Why a scanner and not {@code assertTrue(sql.contains("''"))}.</b> A containment assertion
- * says the escaping fired somewhere; it does not say the payload stayed put. The interesting
- * failure is the opposite one — the escaping fires <em>and</em> a second copy of the text leaks out
- * unquoted, or the literal is closed one character too early and the tail becomes SQL. Both leave
- * the payload visible in the skeleton, so one assertion over the skeleton covers what a dozen
- * {@code contains} calls would approximate.
- *
- * <p>It is also what makes the tests readable as a policy rather than as goldens: <em>no part of an
- * author-supplied string may appear outside a literal</em>. A renderer change that keeps the same
- * meaning does not touch these tests; one that lets a character out does.
- *
- * <p>The lexing rule is the one every engine here shares: a literal runs to its closing delimiter,
- * and a doubled delimiter inside is one escaped character rather than the end. Backslash escapes
- * are deliberately <em>not</em> honoured — no dialect in this project emits them, and reading them
- * would make the scanner agree with a renderer that wrote one instead of catching it.
  */
 final class SqlSkeleton {
 
@@ -75,13 +59,12 @@ final class SqlSkeleton {
         return skeleton.toString();
     }
 
-    /** Index of the delimiter that closes the one at {@code open}, or -1 if there is none. */
     private static int closing(String sql, int open, char delimiter) {
         int i = open + 1;
         while (i < sql.length()) {
             if (sql.charAt(i) == delimiter) {
                 if (i + 1 < sql.length() && sql.charAt(i + 1) == delimiter) {
-                    i += 2; // a doubled delimiter is one escaped character, not the end
+                    i += 2;
                     continue;
                 }
                 return i;
@@ -91,10 +74,6 @@ final class SqlSkeleton {
         return -1;
     }
 
-    /**
-     * Asserts that none of {@code payload} reaches the statement's structure — i.e. every one of
-     * them is still inside the literal or identifier the author wrote it in.
-     */
     static void assertContained(String sql, String... payload) {
         String skeleton = of(sql);
         for (String p : payload) {

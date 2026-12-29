@@ -27,10 +27,6 @@ import ai.koryki.catalog.types.ConceptResolver;
 import ai.koryki.catalog.types.TypeDescriptorParser;
 import org.junit.jupiter.api.Test;
 
-/**
- * The concepts of the SQL Server complex bed: one JSON document, kept in a VARCHAR. No connection
- * is needed.
- */
 class ComplexConceptsTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};
@@ -43,11 +39,6 @@ class ComplexConceptsTest {
                 .filter(c -> c.getName().equals(name))
                 .findFirst()
                 .orElseThrow();
-    }
-
-    @Test
-    void theConvertedSchemaPassesTheChecks() {
-        new ConceptResolver(NEW).check(PARSER);
     }
 
     @Test

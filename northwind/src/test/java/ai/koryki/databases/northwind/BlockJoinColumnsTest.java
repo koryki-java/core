@@ -42,25 +42,15 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Written-out columns of a join to a block name what the block returns.
- *
- * <p>They used to be looked up on the entity the block leads with only. A column of another source
- * of the block, or a renamed one, was unknown; a column both have was added to the block a second
- * time and split its groups, without an error; and a block that leads with another block could not
- * be joined at all. {@code CROSS} with the condition in FILTER always worked, so it says here which
- * rows are right.
- */
+/** Written-out columns of a join to a block name what the block returns. */
 class BlockJoinColumnsTest {
 
-    /** Orders and customers per country: neither leads with an entity that has both columns. */
     private static final String PER_COUNTRY =
             """
             WITH a AS (FIND orders o, o customers c FETCH c.country country, count(o) n),
             b AS (FIND customers k FETCH k.country country, count(k) m)
             """;
 
-    /** A block that leads with a block that leads with orders. */
     private static final String CHAIN =
             """
             WITH base AS (FIND orders o FETCH o.customer_id cust, o.freight freight),
@@ -118,11 +108,9 @@ class BlockJoinColumnsTest {
                 run(block + "FIND customers k, k CROSS a x FILTER k.customer_id = x.cust" + fetch);
 
         assertEquals(right, run(block + "FIND customers k, k a x [customer_id = cust]" + fetch));
-        // and, as before, by the name it has on the entity the block leads with
         assertEquals(right, run(block + "FIND customers k, k a x [customer_id]" + fetch));
     }
 
-    /** employees has a city as well: the block returned it too, and counted per pair of cities. */
     @Test
     void aColumnBothEntitiesHaveDoesNotSplitTheGroups() throws SQLException {
         String block =
@@ -185,30 +173,29 @@ class BlockJoinColumnsTest {
         String block =
                 """
                 WITH big AS (FIND orders o, o customers c FILTER count(o) > 20
-                FETCH c.country land, count(o) n)
+                FETCH c.country nation, count(o) n)
                 """;
         String fetch = "\nFETCH k.company_name name ASC";
         List<List<Object>> right =
                 run(
                         block
-                                + "FIND customers k FILTER k.country IN (FIND big x FETCH x.land)"
+                                + "FIND customers k FILTER k.country IN (FIND big x FETCH x.nation)"
                                 + fetch);
 
         assertFalse(right.isEmpty());
         assertEquals(
                 right,
-                run(block + "FIND customers k FILTER EXISTS (k [country = land] big b)" + fetch));
+                run(block + "FIND customers k FILTER EXISTS (k [country = nation] big b)" + fetch));
     }
 
-    /** In the German catalog every column has another name than in the database. */
     @Test
     void aHeaderIsTheNameInTheSqlWhateverTheModelCallsTheColumn() throws SQLException {
         String right = "FIND customers k, k orders o FETCH k.company_name name ASC, count(o) n";
         for (String fetch :
                 List.of(
-                        "o.kunden_id kunden_id", // the model's name as the header
-                        "o.kunden_id", // none: named as the database names it
-                        "o.versand_land customer_id, o.kunden_id k", // the database's name is taken
+                        "o.kunden_id kunden_id",
+                        "o.kunden_id",
+                        "o.versand_land customer_id, o.kunden_id k",
                         "o.kunden_id customer_id")) {
             String kql =
                     "WITH a AS (FIND bestellungen o FETCH "
@@ -218,7 +205,6 @@ class BlockJoinColumnsTest {
                             + "FETCH k.firma name ASC, sum(x.n) n";
             assertEquals(text(run(right)), text(rows(generator(Locale.GERMAN).toSql(kql))), kql);
         }
-        // written out: the name the block returns, the model's or, as before, the database's
         for (String join : List.of("[kunden_id]", "[kunden_id = customer_id]")) {
             String kql =
                     "WITH a AS (FIND bestellungen o FETCH o.kunden_id, count(o) n)\n"

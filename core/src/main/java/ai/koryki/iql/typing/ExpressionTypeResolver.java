@@ -24,8 +24,6 @@ import ai.koryki.catalog.schema.Table;
 import ai.koryki.catalog.schema.TableIdentifier;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.TypeFamily;
-import ai.koryki.catalog.types.TypeFamilyRegistry;
 import ai.koryki.catalog.types.TypeNames;
 import ai.koryki.iql.IQLVisibilityContext;
 import ai.koryki.iql.LinkResolver;
@@ -48,7 +46,6 @@ public class ExpressionTypeResolver {
     private final java.util.Map<Expression, TypeDescriptor> cache =
             new java.util.IdentityHashMap<>();
 
-    /** The lambda parameters in scope and what they are, innermost last; empty outside a lambda. */
     private final java.util.Map<String, TypeDescriptor> parameters;
 
     public ExpressionTypeResolver(
@@ -307,10 +304,6 @@ public class ExpressionTypeResolver {
      * declares from the types of its other arguments, and types its body with them. Nothing is
      * written to the query model: the renderer, which meets the body later and must know what
      * {@code x@price} selects from, keeps what is returned here.
-     *
-     * @return the typing of each lambda, by argument position; a lambda that cannot be typed (an
-     *     argument of the wrong type, a parameter count the function does not take) is left out,
-     *     and whoever checks the call reports why
      */
     public java.util.Map<Integer, LambdaTyping> bindLambdas(Function function) {
         java.util.Map<Integer, LambdaTyping> bodies = new java.util.HashMap<>();
@@ -358,9 +351,5 @@ public class ExpressionTypeResolver {
 
     private ExpressionTypeResolver child(Select select) {
         return new ExpressionTypeResolver(linkResolver, visibility.child(select), catalog);
-    }
-
-    public static TypeFamily toGenericType(String genericType) {
-        return TypeFamilyRegistry.of(genericType);
     }
 }

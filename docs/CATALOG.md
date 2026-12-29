@@ -68,7 +68,7 @@ Schema
 |---|---|
 | [`Schema`](#schema) | Aggregate root. Owns all `Table` and `Relation` objects for one database schema. |
 | [`Table`](#table) | A single database table with its list of columns. |
-| [`Column`](#column) | A single column: name, type information, nullability, and PK position. |
+| [`Column`](#column) | A single column: name, type information and nullability. |
 | [`Relation`](#relation) | A directional foreign-key relationship between two tables (referenced by name). |
 
 
@@ -105,13 +105,35 @@ objects and provides name-based column lookup.
 | `comment` | `String` | Short inline comment, typically sourced from `COMMENT ON TABLE` DDL metadata. |
 | `description` | `String` | Longer free-text description of the table's purpose. |
 | `columns` | `List<Column>` | Ordered list of columns in this table. Never `null`. |
+| `primaryKey` | `List<String>` | The columns of the primary key, in key order. Absent when the catalog does not say, empty when the table has none. |
+| `uniqueKeys` | `List<List<String>>` | The other keys, each a list of columns. Absent when the catalog says nothing about them. |
+| `indexes` | `List<Index>` | The access paths, see [`Index`](#index). |
+
+#### Keys
+
+```json
+"primaryKey" : [ "nr" ],
+"uniqueKeys" : [ [ "email" ], [ "country", "tax_id" ] ]
+```
+
+A key is a statement about the rows, whether the database enforces it or not, so a view can have one.
+Columns are named as the database names them. When the catalog loads, a key that names an unknown column or
+one column twice is refused, and so is a primary key with a column declared `nullable`.
+
+**A key that does not hold gives wrong numbers**: a join over a key counts as one that meets at most one
+row, and measures are calculated on that proof.
+
+Both kinds serve that proof. To tell rows apart (`count(x)`, `count_distinct(x)`) the primary key is used,
+and without one the smallest unique key whose columns are all declared `"nullable" : false`. What differs is the role: the
+primary key is the handle of a row, which a reader is not offered to group by, and a unique key is often a name.
+
+In code, ask `Tables.primaryKey`, `Tables.uniqueKeys`, `Tables.identifying` and `Tables.isKey`.
 
 
 ### `Column`
 
 Represents a single column within a table. Carries the column's type information in two
-forms (generic and dialect-specific), its nullability, and its primary-key ordinal
-position.
+forms (generic and dialect-specific), and its nullability.
 
 #### Fields
 
@@ -124,7 +146,6 @@ position.
 | `genericType` | `String` | Database-agnostic type name (e.g. `INTEGER`, `VARCHAR`). Used for portability. |
 | `dialectType` | `String` | Raw DDL type from the target database (e.g. `nvarchar(15)`, `timestamp(6)`). |
 | `nullable` | `Boolean` | Tri-state nullability flag: `true` = nullable, `false` = NOT NULL, `null` = unknown. |
-| `pkPos` | `int` | Primary-key ordinal position. `0` means the column is not part of the primary key; a positive value indicates its 1-based position in a (potentially composite) PK. |
 
 
 ### `Index`
@@ -136,14 +157,15 @@ is one the catalog says nothing about, and it is written and rendered exactly as
 The catalog states facts, and no more: the method, the operator class, the keys. What a method can
 answer (`=`, a range, containment) differs by database and belongs to its dialect. Nothing may depend
 on an index being there for a result to be right: an index only decides between two spellings of the
-same question, so a catalog that is out of date makes a query slower and never wrong.
+same question, so a catalog that is out of date makes a query slower and never wrong. That an
+index is unique is therefore not said here: it is a key of the table and belongs in `uniqueKeys`. A partial
+unique index and one over an expression are no key of the table and are left out there.
 
 | Field | Type | Description |
 |---|---|---|
 | `name` | `String` | The index's name in the database. |
 | `method` | `String` | As the database names it: `btree`, `gin`, `hash`, ... |
 | `opclass` | `String` | The operator class of the key where it matters (`jsonb_path_ops`); absent for the default. |
-| `unique` | `Boolean` | Present and `true` for a unique index. |
 | `keys` | `List<IndexKey>` | In index order. |
 | `where` | `String` | The predicate of a partial index. Nothing is rewritten for a partial index. |
 
@@ -382,23 +404,22 @@ Inside schema definition we will write:
         "label" : "Username",
         "genericType" : "TEXT",
         "dialectType" : "character varying",
-        "nullable" : false,
-        "pkPos" : 0
+        "nullable" : false
       }, {
         "name" : "serial#",
         "label" : "Serial",
         "genericType" : "TEXT",
         "dialectType" : "character varying",
-        "nullable" : false,
-        "pkPos" : 0
+        "nullable" : false
       }, {
         "name" : "SID",
         "label" : "SID",
         "genericType" : "TEXT",
         "dialectType" : "character varying",
-        "nullable" : false,
-        "pkPos" : 1
-      }
+        "nullable" : false
+      } ],
+      "primaryKey" : [ "SID" ]
+    }
 
 Depending on database dialect we also need to care about upper/lower case or quoting.
 

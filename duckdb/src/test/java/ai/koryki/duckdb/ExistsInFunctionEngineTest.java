@@ -42,8 +42,6 @@ import org.junit.jupiter.api.Test;
 /**
  * An EXISTS inside a function, as in {@code sum(case(EXISTS (c orders o), 1, 0))}, starts from the
  * sources of the query around it.
- *
- * <p>Compared by rows with the same EXISTS in FILTER.
  */
 class ExistsInFunctionEngineTest {
 
@@ -71,7 +69,6 @@ class ExistsInFunctionEngineTest {
 
     private static final String HAS = "EXISTS (c orders o FILTER o.ship_via = 1)";
 
-    /** The number of customers with an order shipped by the first shipper: some, but not all. */
     private static long having() throws IOException {
         long having = count("FIND customers c FILTER " + HAS + " FETCH count(c)");
         assertTrue(having > 0 && having < all(), "the checks would pass on two equal numbers");
@@ -82,7 +79,6 @@ class ExistsInFunctionEngineTest {
         return count("FIND customers c FETCH count(c)");
     }
 
-    /** The part of a share: refused with "unknown alias 'c'", although FIND names it. */
     @Test
     void addsUpTheRowsThatHaveOne() throws IOException {
         assertEquals(having(), count("FIND customers c FETCH sum(case(" + HAS + ", 1, 0))"));
@@ -90,7 +86,6 @@ class ExistsInFunctionEngineTest {
                 all() - having(), count("FIND customers c FETCH sum(case(NOT " + HAS + ", 1, 0))"));
     }
 
-    /** Refused by four databases; MariaDB gave one group with every customer, without an error. */
     @Test
     void aFigureIsNotGroupedByIt() {
         String grouped = "FIND customers c FETCH case(" + HAS + ", 'yes', 'no') kind, count(c) n";
@@ -121,7 +116,6 @@ class ExistsInFunctionEngineTest {
         assertEquals(Map.of("yes", having(), "no", all() - having()), found);
     }
 
-    /** Without a figure there is nothing to group: one row for each customer. */
     @Test
     void standsNextToTheColumnsOfItsRow() throws IOException {
         assertEquals(
@@ -152,7 +146,6 @@ class ExistsInFunctionEngineTest {
                 count("FIND customers c FILTER case(" + HAS + ", 1, 0) = 1 FETCH count(c)"));
     }
 
-    /** From a linked source, and with a condition that starts from its own source. */
     @Test
     void startsFromTheSourceItNames() throws IOException {
         assertEquals(
@@ -165,7 +158,6 @@ class ExistsInFunctionEngineTest {
                                 + " d.quantity, 0) > 50), 1, 0))"));
     }
 
-    /** The names of an EXISTS end with it, and those of one query are unknown to the next. */
     @Test
     void namesEndWithTheQuery() {
         assertUnknown(

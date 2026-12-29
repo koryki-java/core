@@ -51,10 +51,8 @@ public class IQLTranspiler extends AbstractTranspiler<IQLReader, IQLParser.Query
     private final Lazy<Mapped> mapped = Lazy.of(this::map);
     private final Lazy<Analysis> analysis = Lazy.of(this::analyze);
 
-    /** Output of the mapping stage: the query tree and its source-context index. */
     private record Mapped(Query query, Map<Object, RuleContext> iqlToContext) {}
 
-    /** Everything derived from the mapped tree: visibility maps and validation results. */
     private record Analysis(IQLVisibilityContext visibility, List<Violation> violations) {}
 
     public IQLTranspiler(InputStream iql, LinkResolver resolver) throws IOException {
@@ -81,12 +79,10 @@ public class IQLTranspiler extends AbstractTranspiler<IQLReader, IQLParser.Query
         this.functions = functions;
     }
 
-    /** Fluent assembly; see {@link IQLTranspilerBuilder}. */
     public static IQLTranspilerBuilder builder(String iql, LinkResolver resolver) {
         return new IQLTranspilerBuilder(iql, resolver);
     }
 
-    /** Fluent assembly from a stream; the source is read eagerly. */
     public static IQLTranspilerBuilder builder(InputStream iql, LinkResolver resolver)
             throws IOException {
         return new IQLTranspilerBuilder(AbstractReader.readStream(iql), resolver);
@@ -125,14 +121,11 @@ public class IQLTranspiler extends AbstractTranspiler<IQLReader, IQLParser.Query
             return new Analysis(visibility, List.copyOf(placeholders));
         }
 
-        // See KQLTranspiler.analyze: a source that is a call must be unnest of a list.
         List<Violation> sourceCalls = Walker.apply(q, new SourceCallValidator(m.iqlToContext()));
         if (!sourceCalls.isEmpty()) {
             return new Analysis(visibility, List.copyOf(sourceCalls));
         }
 
-        // See KQLTranspiler.analyze: the rows of a list made into rows, and the alias of one named
-        // as an entity
         List<Violation> rows =
                 new UnnestElements(resolver, functions, visibility, m.iqlToContext()).apply(q);
         if (!rows.isEmpty()) {
@@ -172,17 +165,14 @@ public class IQLTranspiler extends AbstractTranspiler<IQLReader, IQLParser.Query
         }
     }
 
-    /** Every validation result, errors and warnings alike, as a value. */
     public List<Violation> violations() {
         return analysis.get().violations();
     }
 
-    /** Only the violations that make the query invalid. */
     public List<Violation> errors() {
         return violations().stream().filter(Violation::isError).toList();
     }
 
-    /** Only the advisory violations: the query still transpiles and runs. */
     public List<Violation> warnings() {
         return violations().stream().filter(v -> !v.isError()).toList();
     }
@@ -200,10 +190,6 @@ public class IQLTranspiler extends AbstractTranspiler<IQLReader, IQLParser.Query
         return mapped.get().query();
     }
 
-    /**
-     * The place in the IQL each node of {@link #getQuery()} was made from, by node identity; see
-     * {@link ai.koryki.antlr.Range#of(Map, Object)}. The map is read-only.
-     */
     public Map<Object, RuleContext> iqlToContext() {
         return java.util.Collections.unmodifiableMap(mapped.get().iqlToContext());
     }

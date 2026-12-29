@@ -102,7 +102,6 @@ public class Link {
         return name;
     }
 
-    /** The JSON property {@code default}. */
     public Boolean getDefault() {
         return defaultLink;
     }
@@ -111,7 +110,6 @@ public class Link {
         this.defaultLink = defaultLink;
     }
 
-    /** Whether this link is flagged as the default of its table pair. */
     public boolean defaulted() {
         return Boolean.TRUE.equals(defaultLink);
     }

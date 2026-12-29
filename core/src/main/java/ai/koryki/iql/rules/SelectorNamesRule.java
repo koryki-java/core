@@ -41,11 +41,6 @@ import java.util.Map;
  * keys of the column's concept: {@code t.address@breitengrad} becomes {@code t.address@latitude}
  * when the German model calls that entry so. Everything after the rules, the validators and the
  * renderers, speaks physical keys only.
- *
- * <p>The base is a field of a table, of a block (followed to the column it projects) or of a source
- * inside an EXISTS. A name the model does not know stays as written, and so does any other base (a
- * function result, a computed output): a name the language does not translate is a physical key,
- * which is what a query wrote before models had member names.
  */
 public class SelectorNamesRule {
 
@@ -55,14 +50,10 @@ public class SelectorNamesRule {
 
     private final java.util.function.Function<Source, RowType> rows;
 
-    /** The rule for a query without lists made into rows. */
     public SelectorNamesRule(LinkResolver resolver) {
         this(resolver, source -> null);
     }
 
-    /**
-     * @param rows what the rows of a list made into rows are, for the fields of its alias
-     */
     public SelectorNamesRule(
             LinkResolver resolver, java.util.function.Function<Source, RowType> rows) {
         this.resolver = resolver;
@@ -77,7 +68,6 @@ public class SelectorNamesRule {
 
     private class NamesVisitor implements Visitor {
 
-        /** The scopes around the part of the tree this visitor was started on, innermost first. */
         private final List<Object> outer;
 
         NamesVisitor(List<Object> outer) {

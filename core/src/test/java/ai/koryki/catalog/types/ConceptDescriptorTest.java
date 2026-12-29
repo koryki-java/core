@@ -287,7 +287,6 @@ class ConceptDescriptorTest {
         Concept list = array("INTEGER", 3);
         list.setDialectType("JSONB");
         list.setTypeEncoding("JSON");
-        // a JSON list has no fixed size
         TypeDescriptor type = viaConcept(schema(list));
         assertEquals("JSON(ARRAY(INTEGER))", type.portable());
         assertEquals("JSONB", type.getPhysicalTypeName());

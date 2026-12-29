@@ -36,7 +36,6 @@ public final class NestedSupportMatrix {
             "<!-- nested-support:begin (generated: ./gradlew :tools:nestedMatrix) -->";
     public static final String END = "<!-- nested-support:end -->";
 
-    /** The table: one row per documented dialect, in the order of the docs. */
     public static String table() {
         StringBuilder b = new StringBuilder();
         b.append(
@@ -79,7 +78,6 @@ public final class NestedSupportMatrix {
         return value ? "yes" : "no";
     }
 
-    /** {@code document} with the text between the markers replaced by the table. */
     public static String apply(String document) {
         int begin = document.indexOf(BEGIN);
         int end = document.indexOf(END);
@@ -93,7 +91,6 @@ public final class NestedSupportMatrix {
                 + document.substring(end);
     }
 
-    /** {@code NestedSupportMatrix path/to/NESTED.md}: rewrites the table in the document. */
     public static void main(String[] args) throws IOException {
         Path file = Path.of(args.length > 0 ? args[0] : "docs/NESTED.md");
         String text = Files.readString(file);

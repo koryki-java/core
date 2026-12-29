@@ -46,23 +46,6 @@ import org.junit.jupiter.api.TestInstance;
  * "The current time"). The same rows and the same answers on every engine, so a dialect that gets a
  * zone wrong shows here. A dialect test extends this and says how to reach its database, over the
  * bed {@code check_temporal}.
- *
- * <p>The zone pair is the one that needs no pinned clock: Pacific/Kiritimati (UTC+14) and
- * Pacific/Pago_Pago (UTC-11) are 25 hours apart, so at any moment they are on different dates. An
- * engine that ignores the model zone therefore fails for one of them whatever time of day the test
- * runs and whatever zone the machine is in. A run that crosses midnight in a zone is accepted on
- * either side of it. The current time is checked against the database's own clock, never this JVM's
- * (see {@link #databaseNow}).
- *
- * <p>The rules the cases pin: a DATE or TIME is never converted between zones; an INSTANT or EPOCH
- * column is a point in time, shown, compared and bucketed in the model zone; a column declared
- * {@code TIMESTAMP_WALLCLOCK:zone} is converted from that zone; a literal and now() are wall-clocks
- * of the model zone; today() is the date there.
- *
- * <p>One instance for all cases of a class: the engines, one per zone and each holding a database
- * connection, are kept in a field. With an instance for every case each of the 29 cases opened
- * connections of its own and never closed them, and the Oracle container (200 processes) ran out of
- * them in a full run of the module (ORA-00020, ORA-17800 in the next class to connect).
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class ModelZoneContract {
@@ -73,12 +56,8 @@ public abstract class ModelZoneContract {
     protected static final ZoneId WEST = ZoneId.of("Pacific/Pago_Pago");
     protected static final List<ZoneId> ZONES = List.of(UTC, NEW_YORK, EAST, WEST);
 
-    /** check_temporal nr 1, {@code timestamp_zoned}, an INSTANT. */
     protected static final Instant NR1 = Instant.parse("2024-04-12T12:14:40Z");
 
-    /**
-     * check_temporal nr 2, a winter instant ({@code timestamp_zoned}, and the same in epoch form).
-     */
     protected static final Instant NR2 = Instant.parse("2025-12-31T23:59:59Z");
 
     /**
@@ -88,7 +67,6 @@ public abstract class ModelZoneContract {
      */
     protected static final LocalDateTime REPEATED_HOUR = LocalDateTime.of(2024, 11, 3, 1, 30, 0);
 
-    /** check_temporal nr 1, {@code ts_new_york}, stored as a New York wall-clock. */
     protected static final LocalDateTime NR1_NEW_YORK_WALLCLOCK =
             LocalDateTime.of(2024, 3, 15, 14, 30, 50);
 
@@ -135,8 +113,6 @@ public abstract class ModelZoneContract {
         return rows(zone, kql).get(0).get(0);
     }
 
-    // ------------------------------------------------------------------ reading values
-
     /**
      * The wall-clock a value shows, whatever type the driver hands it in. A value that wrongly
      * arrives as an offset timestamp is reduced to its UTC wall-clock, so a wrong instant shows up
@@ -164,7 +140,6 @@ public abstract class ModelZoneContract {
         return LocalDateTime.parse(text);
     }
 
-    /** The calendar day a value shows. */
     protected static LocalDate day(Object value) {
         if (value instanceof LocalDate d) {
             return d;
@@ -185,7 +160,6 @@ public abstract class ModelZoneContract {
         return new BigDecimal(String.valueOf(value)).intValue();
     }
 
-    /** The seconds a duration shows, whether it arrives as a Duration, a number or ISO text. */
     protected static long seconds(Object value) {
         if (value instanceof Duration d) {
             return d.getSeconds();
@@ -196,9 +170,6 @@ public abstract class ModelZoneContract {
         return Duration.parse(String.valueOf(value).trim()).getSeconds();
     }
 
-    // ------------------------------------------------------------------ today
-
-    /** today() is the date in the model zone. */
     @Test
     public void todayIsTheDateInTheModelZone() throws IOException {
         LocalDate east = today(EAST);
@@ -216,7 +187,6 @@ public abstract class ModelZoneContract {
         return got;
     }
 
-    /** now() is a TIMESTAMP, a wall-clock in the model zone. */
     @Test
     public void nowIsAWallClockInTheModelZone() throws IOException {
         for (ZoneId zone : List.of(EAST, WEST)) {
@@ -247,9 +217,6 @@ public abstract class ModelZoneContract {
         return utc.atZone(UTC).withZoneSameInstant(zone).toLocalDateTime();
     }
 
-    // ------------------------------------------------------------------ instants
-
-    /** The day and the hour an instant falls in are those of the model zone. */
     @Test
     public void anInstantIsBucketedInTheModelZone() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
@@ -263,7 +230,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** A literal is a model-zone wall-clock, so it names a different instant per zone. */
     @Test
     public void aTimestampLiteralIsReadInTheModelZone() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
@@ -281,7 +247,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** An instant plus a duration is a wall-clock in the model zone, not an instant again. */
     @Test
     public void anInstantPlusADurationIsAWallClockInTheModelZone() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
@@ -293,7 +258,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** The first of the month an instant falls in is read in the model zone. */
     @Test
     public void aCalendarFunctionOfAnInstantIsAWallClockInTheModelZone() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
@@ -306,7 +270,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** An EPOCH column is a point in time like an INSTANT, so its day and hour are the zone's. */
     @Test
     public void anEpochColumnIsBucketedInTheModelZone() throws IOException {
         for (ZoneId zone : List.of(EAST, WEST)) {
@@ -323,9 +286,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    // ------------------------------------------------------------------ declared zones
-
-    /** A wall-clock(zone) column is converted from its declared zone into the model zone. */
     @Test
     public void aDeclaredZoneWallClockIsConvertedIntoTheModelZone() throws IOException {
         assumeNaiveColumnsAreWallClocks();
@@ -353,13 +313,10 @@ public abstract class ModelZoneContract {
         }
     }
 
-    // ------------------------------------------------------------------ explicit crossings
-
-    /** at_zone / to_utc on a naive column, which the model-zone wall-clock rule covers. */
     @Test
     public void explicitZoneCrossingOfANaiveColumnHonoursTheModelZone() throws IOException {
         assumeNaiveColumnsAreWallClocks();
-        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0); // ts_diff_base, nr 1
+        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0);
         for (ZoneId zone : ZONES) {
             // base is a wall-clock in the model zone; at_zone gives the same instant's UTC
             // wall-clock
@@ -367,8 +324,6 @@ public abstract class ModelZoneContract {
                     base.atZone(zone).withZoneSameInstant(UTC).toLocalDateTime(),
                     wallClock(cell(zone, NR1_ONLY + "at_zone(c.ts_diff_base, 'UTC')")),
                     "at_zone in " + zone);
-            // to_utc: base is a UTC wall-clock, the result is that instant's wall-clock in the
-            // model zone
             assertEquals(
                     base.atZone(UTC).withZoneSameInstant(zone).toLocalDateTime(),
                     wallClock(cell(zone, NR1_ONLY + "to_utc(c.ts_diff_base, 'UTC')")),
@@ -376,7 +331,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** at_zone() of an INSTANT column: the instant is a wall-clock of the model zone first. */
     @Test
     public void atZoneOfAnInstantColumn() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
@@ -388,7 +342,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** The day an instant falls on in another zone, the documented use of at_zone(). */
     @Test
     public void theDayInAnotherZoneOfAnInstant() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
@@ -411,9 +364,6 @@ public abstract class ModelZoneContract {
                 LocalDateTime.of(2024, 6, 1, 19, 0, 0),
                 wallClock(cell(UTC, NR1_ONLY + "at_zone(c.ts_diff_base + 10h, 'UTC')")));
     }
-
-    // ------------------------------------------------------------------ winter, and a repeated
-    // hour
 
     /**
      * A winter instant is read with the winter offset: New York is on standard time in December,
@@ -506,7 +456,7 @@ public abstract class ModelZoneContract {
             {"Europe/Dublin", "2024-10-27T01:30:00"},
             {"Australia/Sydney", "2024-04-07T02:30:00"},
             {"Australia/Lord_Howe", "2024-04-07T01:45:00"},
-            {"Australia/Lord_Howe", "2024-04-07T01:15:00"}, // once only: before the repeat
+            {"Australia/Lord_Howe", "2024-04-07T01:15:00"},
             {"Asia/Kolkata", "2024-07-01T12:00:00"}, // no daylight saving time at all
         };
         for (String[] c : cases) {
@@ -543,8 +493,8 @@ public abstract class ModelZoneContract {
             {"Europe/Berlin", "2024-03-31T02:30:00"},
             {"Australia/Sydney", "2024-10-06T02:30:00"},
             {"Australia/Lord_Howe", "2024-10-06T02:15:00"}, // a 30 minute skip
-            {"America/New_York", "2024-03-10T01:59:00"}, // just before the skip: unchanged
-            {"America/New_York", "2024-03-10T03:00:00"}, // just after it: unchanged
+            {"America/New_York", "2024-03-10T01:59:00"},
+            {"America/New_York", "2024-03-10T03:00:00"},
         };
         for (String[] c : cases) {
             LocalDateTime wall = LocalDateTime.parse(c[1]);
@@ -572,7 +522,7 @@ public abstract class ModelZoneContract {
      */
     @Test
     public void aDateGivenToAZoneFunctionIsItsMidnight() throws IOException {
-        LocalDateTime midnight = LocalDateTime.of(2024, 4, 12, 0, 0, 0); // date_date, nr 1
+        LocalDateTime midnight = LocalDateTime.of(2024, 4, 12, 0, 0, 0);
         ZoneId newYork = NEW_YORK;
         for (ZoneId zone : ZONES) {
             assertEquals(
@@ -602,7 +552,7 @@ public abstract class ModelZoneContract {
      */
     @Test
     public void aZoneWithoutDaylightSavingTimeUsesTheShortConversion() throws IOException {
-        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0); // ts_diff_base, nr 1
+        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0);
         for (String named : new String[] {"Asia/Kolkata", "Asia/Tokyo"}) {
             ZoneId zone = ZoneId.of(named);
             for (ZoneId model : ZONES) {
@@ -623,8 +573,6 @@ public abstract class ModelZoneContract {
                         base.atZone(model).withZoneSameInstant(zone).toLocalDateTime(),
                         wallClock(r.getRows().get(0).get(0)),
                         "at_zone to " + named + ", model zone " + model);
-                // the value is read in the model zone: only a zone with daylight saving time
-                // needs the repeated and the skipped stretch looked at
                 assertEquals(
                         NEW_YORK.equals(model),
                         r.getSql().toUpperCase().contains("CASE"),
@@ -632,8 +580,6 @@ public abstract class ModelZoneContract {
             }
         }
     }
-
-    // ------------------------------------------------------------------ differences
 
     /**
      * Two points in time differ by the time that elapsed between them, in every model zone, across
@@ -667,7 +613,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** The same for an EPOCH column, and for an instant against an epoch of the same moment. */
     @Test
     public void aDifferenceOfTwoEpochValuesIsTheTimeThatElapsed() throws IOException {
         for (ZoneId zone : ZONES) {
@@ -692,7 +637,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    /** An instant and the epoch count of the same moment are the same point in time. */
     @Test
     public void anInstantAndItsEpochAreZeroApart() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
@@ -712,7 +656,7 @@ public abstract class ModelZoneContract {
     public void aDifferenceOfAnInstantAndAWallClockIsAWallClockDifference() throws IOException {
         assumeInstantColumnsKeepTheirInstant();
         assumeNaiveColumnsAreWallClocks();
-        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0); // ts_diff_base, nr 1
+        LocalDateTime base = LocalDateTime.of(2024, 6, 1, 9, 0, 0);
         for (ZoneId zone : ZONES) {
             assertEquals(
                     Duration.between(base, NR1.atZone(zone).toLocalDateTime()).getSeconds(),
@@ -720,9 +664,6 @@ public abstract class ModelZoneContract {
                     "in " + zone);
         }
     }
-
-    // ------------------------------------------------------------------ points in time in
-    // expressions
 
     /**
      * A point in time is read in the model zone wherever a function wants a date or a timestamp,
@@ -769,8 +710,6 @@ public abstract class ModelZoneContract {
                     "hour(max(epoch)) in " + zone);
         }
     }
-
-    // ------------------------------------------------------------------ comparisons
 
     /**
      * An EPOCH column against a timestamp literal: the literal is a model-zone wall-clock, so it
@@ -870,9 +809,6 @@ public abstract class ModelZoneContract {
         }
     }
 
-    // ------------------------------------------------------------------ nothing
-
-    /** A row without a value gives no value, not an error: the all-null row nr 5. */
     @Test
     public void aMissingPointInTimeStaysMissing() throws IOException {
         assumeInstantColumnsKeepTheirInstant();

@@ -28,17 +28,7 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@code count_distinct(x)} — the function form of SQL's {@code COUNT(DISTINCT x)}.
- *
- * <p>A function rather than a grammar change: the grammar's call rule has no DISTINCT slot, and the
- * function spelling is what BI tools use anyway (Tableau COUNTD, Power BI DISTINCTCOUNT).
- *
- * <p>The windowed form is covered where it belongs: the four engines that accept it run {@code
- * docs/aggregate/count_distinct_window.kql} for real, and the four that must refuse are pinned by
- * {@code CountDistinctWindowTest} in the postgresql module — core cannot see the dialect modules,
- * and the engine harness cannot assert a failure.
- */
+/** {@code count_distinct(x)} — the function form of SQL's {@code COUNT(DISTINCT x)}. */
 public class CountDistinctTest {
 
     private static LinkResolver resolver;
@@ -57,9 +47,6 @@ public class CountDistinctTest {
                         .contains("COUNT(DISTINCT c.customer_id)"));
     }
 
-    /**
-     * It is an aggregate, so the non-aggregated column must be grouped exactly as plain count does.
-     */
     @Test
     void drivesGroupByInference() {
         assertTrue(
