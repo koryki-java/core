@@ -83,7 +83,6 @@ public final class SchemaCopy {
         copy.setName(index.getName());
         copy.setMethod(index.getMethod());
         copy.setOpclass(index.getOpclass());
-        copy.setUnique(index.getUnique());
         copy.setWhere(index.getWhere());
         copy.setKeys(
                 index.getKeys().stream()

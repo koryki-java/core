@@ -27,7 +27,7 @@ import ai.koryki.catalog.schema.Table;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** When columns pin down at most one row: the primary key, or a unique index over all rows. */
+/** When columns pin down at most one row: the primary key, or a unique key. */
 class TablesTest {
 
     private static Table table(String... pk) {
@@ -39,13 +39,6 @@ class TablesTest {
         }
         t.setPrimaryKey(pk.length == 0 ? null : List.of(pk));
         return t;
-    }
-
-    private static Index unique(String... columns) {
-        Index i = new Index();
-        i.setUnique(true);
-        i.setKeys(java.util.Arrays.stream(columns).map(c -> new IndexKey(c, null, null)).toList());
-        return i;
     }
 
     @Test
@@ -64,36 +57,19 @@ class TablesTest {
     }
 
     @Test
-    void aUniqueIndexIsAKey() {
+    void aUniqueKeyIsAKey() {
         Table t = table("id");
-        t.setIndexes(List.of(unique("a", "b")));
+        t.setUniqueKeys(List.of(List.of("a", "b")));
         assertTrue(Tables.isKey(t, List.of("a", "b")));
         assertFalse(Tables.isKey(t, List.of("a")), "part of a composite unique key");
     }
 
     @Test
-    void anIndexThatIsNotUniqueOrNotWholeIsNoKey() {
-        Table t = table("id");
-        Index plain = unique("a");
-        plain.setUnique(false);
-        Index unknown = unique("b");
-        unknown.setUnique(null);
-        Index partial = unique("doc");
-        partial.setWhere("deleted = false");
-        t.setIndexes(List.of(plain, unknown, partial));
+    void anIndexIsNoKey() {
+        Table t = table();
+        t.setIndexes(List.of(new Index("i", "btree", List.of(new IndexKey("a", null, null)))));
         assertFalse(Tables.isKey(t, List.of("a")));
-        assertFalse(Tables.isKey(t, List.of("b")));
-        assertFalse(Tables.isKey(t, List.of("doc")), "a partial index holds only some rows");
-    }
-
-    @Test
-    void aKeyInsideAColumnIsNoKeyOfTheColumn() {
-        Table t = table("id");
-        Index byPath = new Index();
-        byPath.setUnique(true);
-        byPath.setKeys(List.of(new IndexKey("doc", List.of("color"), "TEXT")));
-        t.setIndexes(List.of(byPath));
-        assertFalse(Tables.isKey(t, List.of("doc")));
+        assertFalse(Tables.hasKeyInformation(t), "an access path says nothing about keys");
     }
 
     @Test
@@ -103,7 +79,7 @@ class TablesTest {
         assertFalse(Tables.hasKeyInformation(none));
 
         Table knownToHaveNone = table();
-        knownToHaveNone.setIndexes(List.of());
+        knownToHaveNone.setPrimaryKey(List.of());
         assertFalse(Tables.isKey(knownToHaveNone, List.of("id")));
         assertTrue(Tables.hasKeyInformation(knownToHaveNone));
 
@@ -122,7 +98,7 @@ class TablesTest {
     @Test
     void theIdentityIsThePrimaryKeyThenTheUniqueKeysOfColumnsThatAreNotNull() {
         Table t = notNull(table("id"), "a", "b");
-        t.setIndexes(List.of(unique("a", "b"), unique("b")));
+        t.setUniqueKeys(List.of(List.of("a", "b"), List.of("b")));
         assertEquals(
                 List.of(List.of("id"), List.of("b"), List.of("a", "b")), Tables.identifying(t));
     }
@@ -130,7 +106,7 @@ class TablesTest {
     @Test
     void aUniqueKeyOverANullableColumnIsNoIdentity() {
         Table t = table();
-        t.setIndexes(List.of(unique("a")));
+        t.setUniqueKeys(List.of(List.of("a")));
         assertEquals(List.of(), Tables.identifying(t), "NULLs are equal in a DISTINCT");
         notNull(t, "a");
         assertEquals(List.of(List.of("a")), Tables.identifying(t));
@@ -139,20 +115,13 @@ class TablesTest {
     @Test
     void aKeyThatRepeatsAnEarlierOneIsLeftOut() {
         Table t = notNull(table("id"), "id");
-        t.setIndexes(List.of(unique("id")));
+        t.setUniqueKeys(List.of(List.of("id")));
         assertEquals(List.of(List.of("id")), Tables.identifying(t));
     }
 
     @Test
     void aTableThatStatesNoKeyHasNoIdentity() {
         Table t = notNull(table(), "a");
-        assertEquals(List.of(), Tables.identifying(t));
-        Index partial = unique("a");
-        partial.setWhere("deleted = false");
-        Index inside = new Index();
-        inside.setUnique(true);
-        inside.setKeys(List.of(new IndexKey("a", List.of("x"), "TEXT")));
-        t.setIndexes(List.of(partial, inside));
         assertEquals(List.of(), Tables.identifying(t));
     }
 
@@ -167,14 +136,6 @@ class TablesTest {
         assertTrue(Tables.isKey(t, List.of("doc", "a")));
         assertFalse(Tables.isKey(t, List.of("a")), "part of a composite unique key");
         assertEquals(List.of(List.of("id"), List.of("b")), Tables.identifying(t));
-    }
-
-    @Test
-    void statedKeysAndUniqueIndexesAreBothRead() {
-        Table t = table("id");
-        t.setUniqueKeys(List.of(List.of("a", "b")));
-        t.setIndexes(List.of(unique("doc")));
-        assertEquals(List.of(List.of("doc"), List.of("a", "b")), Tables.uniqueKeys(t));
     }
 
     @Test

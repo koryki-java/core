@@ -19,7 +19,6 @@ package ai.koryki.catalog;
 import ai.koryki.catalog.domain.Entity;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Index;
-import ai.koryki.catalog.schema.IndexKey;
 import ai.koryki.catalog.schema.Relation;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.catalog.schema.Table;
@@ -117,27 +116,18 @@ public final class Tables {
     }
 
     /**
-     * The keys of the table besides the primary key, each the list of its columns, smallest first:
-     * those the table states ({@link Table#getUniqueKeys}) and its unique indexes that cover every
-     * row and index plain columns. Their columns may be null, see {@link #identifying}.
+     * The keys of the table besides the primary key ({@link Table#getUniqueKeys}), each the list of
+     * its columns, smallest first. Their columns may be null, see {@link #identifying}.
      */
     public static List<List<String>> uniqueKeys(Table table) {
-        List<List<String>> keys = new ArrayList<>();
-        if (table.getUniqueKeys() != null) {
-            table.getUniqueKeys().forEach(k -> keys.add(List.copyOf(k)));
+        if (table.getUniqueKeys() == null) {
+            return List.of();
         }
-        if (table.getIndexes() != null) {
-            table.getIndexes().stream()
-                    .filter(i -> Boolean.TRUE.equals(i.getUnique()))
-                    .filter(i -> !i.getKeys().isEmpty() && Indexes.coversAllRows(i))
-                    .filter(i -> i.getKeys().stream().noneMatch(Indexes::hasPath))
-                    .sorted(Comparator.comparing((Index i) -> String.valueOf(i.getName())))
-                    .map(i -> i.getKeys().stream().map(IndexKey::getColumn).toList())
-                    .forEach(keys::add);
-        }
-        // stable: among keys of one size, the stated ones and then the indexes by name
-        keys.sort(Comparator.comparingInt(List::size));
-        return keys;
+        // stable: keys of one size stay in the order of the catalog
+        return table.getUniqueKeys().stream()
+                .map(List::copyOf)
+                .sorted(Comparator.comparingInt(List::size))
+                .toList();
     }
 
     /**
@@ -159,11 +149,9 @@ public final class Tables {
                 || uniqueKeys(table).stream().anyMatch(k -> given.containsAll(lower(k)));
     }
 
-    /** Whether the catalog says anything about the keys of the table: its keys or its indexes. */
+    /** Whether the catalog says anything about the keys of the table. */
     public static boolean hasKeyInformation(Table table) {
-        return table.getPrimaryKey() != null
-                || table.getUniqueKeys() != null
-                || table.getIndexes() != null;
+        return table.getPrimaryKey() != null || table.getUniqueKeys() != null;
     }
 
     /**

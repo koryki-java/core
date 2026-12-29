@@ -39,13 +39,16 @@ import java.util.regex.Pattern;
  * with or without a cast ({@code (((doc ->> 'n'))::integer)}). Any other expression leaves the
  * whole index out. That is the safe direction: an index the catalog does not know is one nothing is
  * rewritten for, and the query is as slow, or as fast, as it was.
+ *
+ * <p>That an index is unique is not taken over: the keys of a table are its {@code primaryKey} and
+ * {@code uniqueKeys}.
  */
 public final class PostgresqlIndexes {
 
     private PostgresqlIndexes() {}
 
     private static final String QUERY =
-            "SELECT i.relname, am.amname, ix.indisunique, pg_get_expr(ix.indpred, ix.indrelid),"
+            "SELECT i.relname, am.amname, pg_get_expr(ix.indpred, ix.indrelid),"
                     + " pg_get_indexdef(ix.indexrelid)"
                     + " FROM pg_index ix"
                     + " JOIN pg_class i ON i.oid = ix.indexrelid"
@@ -64,9 +67,8 @@ public final class PostgresqlIndexes {
                     parse(
                                     rows.getString(1),
                                     rows.getString(2),
-                                    rows.getBoolean(3),
-                                    rows.getString(4),
-                                    rows.getString(5))
+                                    rows.getString(3),
+                                    rows.getString(4))
                             .ifPresent(indexes::add);
                 }
             }
@@ -88,8 +90,7 @@ public final class PostgresqlIndexes {
     }
 
     /** One row of `pg_index` as an index; empty when a key of it is not understood. */
-    static Optional<Index> parse(
-            String name, String method, boolean unique, String predicate, String definition) {
+    static Optional<Index> parse(String name, String method, String predicate, String definition) {
         List<String> items = keyItems(definition);
         if (items == null || items.isEmpty()) {
             return Optional.empty();
@@ -97,9 +98,6 @@ public final class PostgresqlIndexes {
         Index index = new Index();
         index.setName(name);
         index.setMethod(method);
-        if (unique) {
-            index.setUnique(true);
-        }
         if (predicate != null) {
             index.setWhere(predicate);
         }

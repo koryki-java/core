@@ -159,16 +159,15 @@ is one the catalog says nothing about, and it is written and rendered exactly as
 The catalog states facts, and no more: the method, the operator class, the keys. What a method can
 answer (`=`, a range, containment) differs by database and belongs to its dialect. Nothing may depend
 on an index being there for a result to be right: an index only decides between two spellings of the
-same question, so a catalog that is out of date makes a query slower and never wrong. The one exception
-is a `unique` index over all rows and plain columns: it counts as a key of the table, like one of
-`uniqueKeys`, and has to hold like one.
+same question, so a catalog that is out of date makes a query slower and never wrong. That an
+index is unique is therefore not said here: it is a key of the table and belongs in `uniqueKeys`. A partial
+unique index and one over an expression are no key of the table and are left out there.
 
 | Field | Type | Description |
 |---|---|---|
 | `name` | `String` | The index's name in the database. |
 | `method` | `String` | As the database names it: `btree`, `gin`, `hash`, ... |
 | `opclass` | `String` | The operator class of the key where it matters (`jsonb_path_ops`); absent for the default. |
-| `unique` | `Boolean` | Present and `true` for a unique index. |
 | `keys` | `List<IndexKey>` | In index order. |
 | `where` | `String` | The predicate of a partial index. Nothing is rewritten for a partial index. |
 

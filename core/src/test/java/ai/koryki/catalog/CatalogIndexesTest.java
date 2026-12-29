@@ -67,7 +67,6 @@ class CatalogIndexesTest {
                   "method" : "gin",
                   "name" : "idx_attrs_gin",
                   "opclass" : "jsonb_path_ops",
-                  "unique" : false,
                   "where" : "attrs IS NOT NULL"
                 } ],
                 "name" : "t"

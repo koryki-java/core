@@ -29,12 +29,8 @@ import java.util.List;
  * right: an index only decides between spellings of the same question, so a catalog that is out of
  * date makes a query slower and never wrong.
  *
- * <p>One exception, which is why it is stated: a <em>unique</em> index over all rows counts as a
- * key of the table (see {@link ai.koryki.catalog.Tables#uniqueKeys}). It is relied on to prove that
- * a join meets at most one row, and the measures rewriter writes a plainer query on that proof. A
- * unique index that the database has since dropped makes such a query count a row twice. Only
- * enforced uniqueness belongs here; a key that nothing in the database enforces is one of {@link
- * Table#getUniqueKeys}.
+ * <p>An index is no key: that the database lets a value occur once is said by {@link
+ * Table#getUniqueKeys}, whether an index enforces it or nothing does.
  *
  * <p>A table without {@code indexes} behaves exactly as before.
  */
@@ -43,7 +39,6 @@ public class Index {
     private String name;
     private String method;
     private String opclass;
-    private Boolean unique;
     private List<IndexKey> keys = new ArrayList<>();
     private String where;
 
@@ -82,14 +77,6 @@ public class Index {
 
     public void setOpclass(String opclass) {
         this.opclass = opclass;
-    }
-
-    public Boolean getUnique() {
-        return unique;
-    }
-
-    public void setUnique(Boolean unique) {
-        this.unique = unique;
     }
 
     public List<IndexKey> getKeys() {

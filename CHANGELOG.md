@@ -9,7 +9,7 @@ All notable changes to this project are documented here.
 - **A table states its keys**: `Table.primaryKey`, a list of columns, and `Table.uniqueKeys`, a list of such lists. A
   unique key needs no index any more, so a view or a table of a warehouse can have one. The catalog is refused if a key
   names an unknown column or one twice, or if a primary key has a nullable column.
-- `Tables.primaryKey` and `Tables.uniqueKeys` read the keys, those by a unique index too. `isKey`, `identifying` and `hasKeyInformation` use them.
+- `Tables.primaryKey` and `Tables.uniqueKeys` read the keys. `isKey`, `identifying` and `hasKeyInformation` use them.
 
 ### Changed
 
@@ -20,6 +20,8 @@ All notable changes to this project are documented here.
 
 - **Breaking: `Column.pkPos` is gone.** `Table.primaryKey` says the key. A `db.json` that still has only `pkPos` loads
   without a message and without a key: turn it into `primaryKey` first. The Northwind catalog is one that did.
+- **Breaking: `Index.unique` is gone.** An index is an access path and no key; `Table.uniqueKeys` says what is unique. A
+  `"unique" : true` in a `db.json` is ignored without a message: move its columns to `uniqueKeys` first.
 
 ## [0.5.2] - 2026-12-26
 
