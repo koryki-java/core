@@ -17,7 +17,6 @@
 package ai.koryki.antlr;
 
 import java.util.Objects;
-import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 
 /**
@@ -136,10 +135,5 @@ public class Position implements Comparable<Position> {
     public static Position start(Token token) {
 
         return new Position(token.getLine(), column(token.getCharPositionInLine()));
-    }
-
-    public static Position start(ParserRuleContext pCtx) {
-
-        return start(pCtx.getStart());
     }
 }

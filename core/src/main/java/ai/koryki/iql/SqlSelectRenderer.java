@@ -486,10 +486,6 @@ public class SqlSelectRenderer {
         return b.toString();
     }
 
-    protected String toSql(Source left, Join join, int indent) {
-        return toSql(left, join, indent, false);
-    }
-
     private String toSql(Source left, Join join, int indent, boolean underOptional) {
         StringBuilder b = new StringBuilder();
 
@@ -908,21 +904,6 @@ public class SqlSelectRenderer {
     }
 
     private String joinColumns(
-            int indent, Source start, Source end, String crit, String msg, Source right) {
-        return joinColumns(
-                Range.of(iqlToContext, start),
-                indent,
-                start.getName(),
-                start.getAlias(),
-                end.getName(),
-                end.getAlias(),
-                crit,
-                msg,
-                right,
-                null);
-    }
-
-    private String joinColumns(
             Range range,
             int indent,
             String startName,
@@ -1119,15 +1100,6 @@ public class SqlSelectRenderer {
      */
     private final java.util.Map<Expression, String> jsonScalarReaders =
             new java.util.IdentityHashMap<>();
-
-    /**
-     * Renders with the JSON arguments of a call as scalars: a cast of {@code t.doc@n} is the number
-     * in it, not its JSON text. Only the arguments themselves, not what is inside them.
-     */
-    public String withJsonScalarArguments(
-            java.util.List<Expression> arguments, java.util.function.Supplier<String> body) {
-        return withJsonScalarArguments(arguments, null, body);
-    }
 
     /** As above, naming the function that reads the arguments. */
     public String withJsonScalarArguments(

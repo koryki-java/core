@@ -63,11 +63,6 @@ public class SelectAliasListener extends KQLParserBaseListener {
         }
     }
 
-    public static KQLParser.SourceContext getLeading(KQLParser.SetContext set) {
-
-        return getLeadingSelect(set).source();
-    }
-
     public static KQLParser.SelectContext getLeadingSelect(KQLParser.SetContext set) {
         if (!set.set().isEmpty()) {
             return getLeadingSelect(set.set(0));

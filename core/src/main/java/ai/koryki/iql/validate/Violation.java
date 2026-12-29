@@ -37,7 +37,7 @@ public class Violation {
      * one need not: a shared corpus runs against eight schemas that deliberately differ, and an
      * interval column exists only where the engine has an interval type at all. A test harness can
      * therefore skip the fixture on the dialects whose schema lacks the column, the same way it
-     * skips an unsupported function — see {@link ValidateException#isOnlyUnknownColumn()}.
+     * skips an unsupported function — see {@link ValidateException#isOnlyDialectLimitation()}.
      *
      * <p>Its own category rather than a pattern match on the message: the message is prose meant
      * for the query's author and will be reworded, the category is the claim.
@@ -95,11 +95,6 @@ public class Violation {
 
     public static Violation warning(String category, Object iql, Range range, Message text) {
         return new Violation(category, Severity.WARNING, iql, range, text, null);
-    }
-
-    /** An advisory violation: reported, but the query still transpiles. */
-    public static Violation warning(String category, Object iql, Range range, String message) {
-        return new Violation(category, Severity.WARNING, iql, range, message, null);
     }
 
     public Violation(

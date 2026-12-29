@@ -46,10 +46,6 @@ public class IQLReader extends AbstractReader<IQLLexer, IQLParser, IQLParser.Que
     private IQLParser.QueryContext script;
     private boolean abort;
 
-    public static String iqlDefinition() {
-        return readResource("/ai/koryki/iql/IQL.g4");
-    }
-
     public IQLReader(String sql) throws IOException {
 
         this(sql, false);

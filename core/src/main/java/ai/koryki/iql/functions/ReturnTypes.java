@@ -166,8 +166,7 @@ public class ReturnTypes {
         return 0;
     }
 
-    // --- DECIMAL precision/scale propagation (T-SQL-style formulas; clamped per dialect in
-    // renderType) ---
+    // --- DECIMAL precision/scale propagation (T-SQL-style formulas) ---
     // Each folds left across operands and falls back to LEAST_RESTRICTIVE unless every operand is a
     // DECIMAL
     // carrying precision and scale, so integer/float arithmetic is unaffected.
@@ -207,10 +206,7 @@ public class ReturnTypes {
                         return new int[] {precision, scale};
                     });
 
-    /**
-     * DECIMAL division (approximate; guarantees >= 6 fractional digits). Clamped per dialect in
-     * renderType.
-     */
+    /** DECIMAL division (approximate; guarantees >= 6 fractional digits). */
     public static final ReturnTypeInference DECIMAL_DIVIDE =
             decimalFold(
                     (a, b) -> {

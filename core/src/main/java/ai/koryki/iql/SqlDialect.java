@@ -26,7 +26,6 @@ import ai.koryki.iql.functions.SqlTemplate;
 import ai.koryki.iql.functions.StandardFunctions;
 import ai.koryki.iql.query.Duration;
 import ai.koryki.iql.query.Expression;
-import ai.koryki.iql.query.Function;
 import ai.koryki.iql.typing.BooleanEncodings;
 import ai.koryki.iql.typing.EpochEncodings;
 import ai.koryki.iql.typing.InstantEncodings;
@@ -262,7 +261,7 @@ public interface SqlDialect {
      * fails before execution with a located violation. They must use category {@code UNSUPPORTED}:
      * that is what marks a failure as "this dialect cannot express this query" rather than "this
      * query is wrong", and it is what lets a shared test fixture be skipped for this dialect
-     * instead of failing (see {@code ValidateException#isOnlyUnsupported}).
+     * instead of failing (see {@code ValidateException#isOnlyDialectLimitation}).
      *
      * @param context schema, alias scopes, catalog and source positions — see {@link
      *     ai.koryki.iql.validate.ValidationContext}
@@ -726,24 +725,6 @@ public interface SqlDialect {
     }
 
     /**
-     * Renders a column type for DDL (CREATE TABLE) — the write-side dual of {@link
-     * TypeDescriptorParser}.
-     *
-     * <p>The default echoes the parsed physical type verbatim (a faithful round-trip for the same
-     * dialect). Dialects override to map a canonical {@link TypeDescriptor} (family +
-     * precision/scale + encoding) onto their own physical type — e.g. TEXT-&gt;VARCHAR2 (Oracle),
-     * BOOLEAN-&gt;BIT and TIMESTAMP-&gt;DATETIME2 (T-SQL), or the TIME_SECONDS_FROM_MIDNIGHT
-     * encoding -&gt; INTEGER.
-     */
-    default String renderType(TypeDescriptor type) {
-        return type.getPhysicalTypeName();
-    }
-
-    default String renderFunction(SqlSelectRenderer renderer, Function function, int indent) {
-        return null;
-    }
-
-    /**
      * A lambda argument: its parameters, already renamed, and its body as SQL. Refused by default,
      * like {@link #selection}.
      */
@@ -893,24 +874,6 @@ public interface SqlDialect {
                         + " cannot render selectors on "
                         + baseType.portable()
                         + " yet");
-    }
-
-    default String renderEncodedArithmetic(
-            SqlSelectRenderer renderer,
-            String operator,
-            Expression left,
-            TypeDescriptor leftType,
-            Expression right,
-            TypeDescriptor rightType,
-            int indent) {
-        return renderEncodedArithmetic(
-                renderer,
-                operator,
-                renderer.toSql(left, indent),
-                leftType,
-                right,
-                rightType,
-                indent);
     }
 
     /**

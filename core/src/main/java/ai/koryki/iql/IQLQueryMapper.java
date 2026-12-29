@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.antlr.v4.runtime.RuleContext;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
 public class IQLQueryMapper {
@@ -669,10 +668,6 @@ public class IQLQueryMapper {
                     ? LogicalExpression.and(left, right)
                     : LogicalExpression.or(left, right);
         }
-    }
-
-    public static boolean isAnd(ParseTree tree) {
-        return tree instanceof TerminalNode && tree.getText().equalsIgnoreCase("AND");
     }
 
     public UnaryLogicalExpression toUnaryLogicalExpression(

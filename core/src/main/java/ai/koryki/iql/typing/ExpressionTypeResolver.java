@@ -24,8 +24,6 @@ import ai.koryki.catalog.schema.Table;
 import ai.koryki.catalog.schema.TableIdentifier;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
-import ai.koryki.catalog.types.TypeFamily;
-import ai.koryki.catalog.types.TypeFamilyRegistry;
 import ai.koryki.catalog.types.TypeNames;
 import ai.koryki.iql.IQLVisibilityContext;
 import ai.koryki.iql.LinkResolver;
@@ -358,9 +356,5 @@ public class ExpressionTypeResolver {
 
     private ExpressionTypeResolver child(Select select) {
         return new ExpressionTypeResolver(linkResolver, visibility.child(select), catalog);
-    }
-
-    public static TypeFamily toGenericType(String genericType) {
-        return TypeFamilyRegistry.of(genericType);
     }
 }

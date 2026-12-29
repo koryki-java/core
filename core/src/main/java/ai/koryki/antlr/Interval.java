@@ -86,24 +86,6 @@ public class Interval {
         return start <= i && i <= stop;
     }
 
-    @Deprecated
-    public boolean start(int i) {
-        return isStart(i);
-    }
-
-    public boolean isStart(int i) {
-        return start == i;
-    }
-
-    @Deprecated
-    public boolean stop(int i) {
-        return isStop(i);
-    }
-
-    public boolean isStop(int i) {
-        return stop == i;
-    }
-
     public int getStart() {
         return start;
     }

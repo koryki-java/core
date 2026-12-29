@@ -266,9 +266,9 @@ public class FunctionValidationTest {
      * that a function has no OVER form — MySQL's GROUP_CONCAT, LISTAGG on Oracle and Snowflake, and
      * T-SQL's STRING_AGG — but only {@code FunctionDefinition.render} acted on that, throwing a
      * bare {@code UnsupportedOperationException} with no position. It never reached {@code
-     * ValidateException.isOnlyUnsupported}, so a shared fixture could not be skipped automatically
-     * and carried a hand-written {@code ignore=} marker instead — which then suppressed the SQL
-     * check along with it.
+     * ValidateException.isOnlyDialectLimitation}, so a shared fixture could not be skipped
+     * automatically and carried a hand-written {@code ignore=} marker instead — which then
+     * suppressed the SQL check along with it.
      */
     @Test
     void windowUseOfAWindowUnsupportedFunctionIsReportedAsViolation() {

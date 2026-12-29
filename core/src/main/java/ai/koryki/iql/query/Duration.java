@@ -78,10 +78,6 @@ public class Duration {
         return components.getFirst().unit();
     }
 
-    public boolean isCompound() {
-        return components.size() > 1;
-    }
-
     /**
      * The spelling KQL and IQL can read back.
      *

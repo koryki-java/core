@@ -26,7 +26,6 @@ public final class TypeNames {
 
     private TypeNames() {}
 
-    public static final String TYPE_BLOB = "BLOB";
     public static final String TYPE_BOOLEAN = "BOOLEAN";
     public static final String TYPE_FLOAT = "FLOAT";
     public static final String TYPE_REAL = "REAL";
@@ -53,15 +52,11 @@ public final class TypeNames {
     public static final String TYPE_UBIGINT = "UBIGINT";
 
     public static final String TYPE_DECIMAL = "DECIMAL";
-    public static final String TYPE_NUMBER = "NUMBER";
     public static final String TYPE_NUMERIC = "NUMERIC";
 
     public static final String TYPE_DATE = "DATE";
 
     public static final String TYPE_TIME = "TIME";
-    public static final String TYPE_TIME_SECONDS_FROM_MIDNIGHT = "TIME_SECONDS_FROM_MIDNIGHT";
-    public static final String TYPE_TIME_FROM_DATE = "TIME_FROM_DATE";
-    public static final String TYPE_TIME_FROM_TIMESTAMP = "TIME_FROM_TIMESTAMP";
 
     public static final String TYPE_TIMESTAMP = "TIMESTAMP";
     public static final String TYPE_TIMESTAMP_S = "TIMESTAMP_S";
@@ -86,23 +81,8 @@ public final class TypeNames {
     public static final String TYPE_TIMESTAMP_WITH_LOCAL_TIME_ZONE =
             "TIMESTAMP WITH LOCAL TIME ZONE";
     public static final String TYPE_INTERVAL = "INTERVAL";
-    public static final String TYPE_INTERVAL_SECONDS = "INTERVAL_SECONDS";
-    public static final String TYPE_INTERVAL_YEAR_MONTH = "INTERVAL_YEAR_MONTH";
-    public static final String TYPE_INTERVAL_DAY_SECOND = "INTERVAL_DAY_SECOND";
     public static final String TYPE_TEXT = "TEXT";
     public static final String TYPE_VARCHAR = "VARCHAR";
 
-    public static final String TYPE_UUID = "UUID";
-    public static final String TYPE_JSON = "JSON";
     public static final String TYPE_NULL = "NULL";
-
-    /** The complex constructors, as they open a nested spelling: {@code STRUCT(...)}, ... */
-    public static final String TYPE_STRUCT = "STRUCT";
-
-    public static final String TYPE_MAP = "MAP";
-
-    /** DuckDB's name for a variable-length array; {@code T[]} is the usual spelling. */
-    public static final String TYPE_LIST = "LIST";
-
-    public static final String TYPE_ARRAY = "ARRAY";
 }

@@ -538,7 +538,8 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
             // a function has no OVER form (MySQL's GROUP_CONCAT, LISTAGG on Oracle and Snowflake),
             // but only {@code FunctionDefinition.render} acted on it — with a bare
             // UnsupportedOperationException carrying no position and no violation. That never
-            // reached {@code ValidateException.isOnlyUnsupported}, so the shared fixture could not
+            // reached {@code ValidateException.isOnlyDialectLimitation}, so the shared fixture
+            // could not
             // be skipped automatically and needed a hand-written ignore= marker instead, which then
             // suppressed the SQL check as well. Same category, so both declarations behave alike.
             violations.add(

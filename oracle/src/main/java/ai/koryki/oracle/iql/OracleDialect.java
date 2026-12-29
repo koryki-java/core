@@ -1637,25 +1637,6 @@ public class OracleDialect implements SqlDialect {
                 .collect(Collectors.joining(" + "));
     }
 
-    @Override
-    public String renderEncodedArithmetic(
-            SqlSelectRenderer renderer,
-            String operator,
-            Expression left,
-            TypeDescriptor leftType,
-            Expression right,
-            TypeDescriptor rightType,
-            int indent) {
-        return renderEncodedArithmetic(
-                renderer,
-                operator,
-                renderer.toSql(left, indent),
-                leftType,
-                right,
-                rightType,
-                indent);
-    }
-
     /** An Oracle DATE carries a time component, so the raw difference can be fractional days. */
     @Override
     public String dateDiffDays(String leftSql, String rightSql) {

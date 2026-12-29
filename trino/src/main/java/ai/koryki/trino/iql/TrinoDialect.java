@@ -596,25 +596,6 @@ public class TrinoDialect implements SqlDialect {
     // TIME(seconds-from-midnight) output + arithmetic render raw integers (SqlDialect default);
     // JdbcDatabase#read decodes the integer to a LocalTime.
 
-    @Override
-    public String renderEncodedArithmetic(
-            SqlSelectRenderer renderer,
-            String operator,
-            Expression left,
-            TypeDescriptor leftType,
-            Expression right,
-            TypeDescriptor rightType,
-            int indent) {
-        return renderEncodedArithmetic(
-                renderer,
-                operator,
-                renderer.toSql(left, indent),
-                leftType,
-                right,
-                rightType,
-                indent);
-    }
-
     /**
      * Trino date/time arithmetic. Overrides the default because:
      *

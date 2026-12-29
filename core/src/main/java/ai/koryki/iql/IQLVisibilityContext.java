@@ -123,12 +123,4 @@ public class IQLVisibilityContext {
     public Block getBlock(String name) {
         return blockIdToBlockMap.get(name);
     }
-
-    public Source rootTable(Source table) {
-        Source leadingBlockSource = getLeadingSource(table.getName());
-        if (leadingBlockSource != null) {
-            return getLeadingSource(leadingBlockSource.getName());
-        }
-        return table;
-    }
 }

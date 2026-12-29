@@ -110,8 +110,6 @@ public interface Visitor {
 
     default void leave(Function function) {}
 
-    default void leave(Field column) {}
-
     default void leave(Exists column) {}
 
     /**

@@ -34,9 +34,8 @@ import ai.koryki.quantity.Quantity;
  * {@code ListResult}, {@code CSVFileResult} and {@code XMLFileResult} read the columns of their
  * {@link ResultInfo} through it — which is why it belongs here. It once moved to {@code
  * ai.koryki.derivation} on the theory that a column description is a result description; the
- * measurement disagreed. It depends on nothing in that package, and of its three implementations
- * only {@code Finding} lives there — the other two are {@code kql.HeaderInfo} and the test
- * harness's {@code StableFormatInfo}.
+ * measurement disagreed. It depends on nothing in that package, and of its two implementations only
+ * {@code Finding} lives there — the other is {@code kql.HeaderInfo}.
  */
 public interface ColumnInfo {
 

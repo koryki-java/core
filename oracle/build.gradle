@@ -16,7 +16,6 @@ dependencies {
     // paid artifact. Compiling against it is fine (development/internal use is unconditionally
     // covered); a consumer of koryki-oracle supplies ojdbc11 themselves.
     compileOnly(libs.oracle)
-    implementation libs.jackson.databind
 
     // api, not implementation: this module's public types ARE core's -- OracleDialect is a
     // SqlDialect, OracleDatabase a JdbcDatabase -- so nothing here can be compiled against

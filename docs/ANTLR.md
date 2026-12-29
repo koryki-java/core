@@ -24,10 +24,9 @@ Lexer errors always throw `GrammarException` regardless of mode.
 
 | Class | Purpose |
 |---|---|
-| `Position` | A `(line, col)` point in source. Comparable. Factory methods `Position.start(Token)`, `Position.stop(Token)`, `Position.start(ParserRuleContext)`. |
-| `Range` | A source span from one `Position` to another. Comparable. Supports `overlaps(Range)`. Factory methods `Range.range(ParseTree)`, `Range.range(Token)`. |
+| `Position` | A `(line, col)` point in source. Comparable. Factory methods `Position.start(Token)`, `Position.stop(Token)`. |
+| `Range` | A source span from one `Position` to another. Comparable. Factory method `Range.range(ParseTree)`. |
 | `Interval` | A token-index range `[start, stop]` with an associated error message, used to record panic-mode parse errors. |
-| `PositionedTreeWalker` | Extends ANTLR's `ParseTreeWalker`. Automatically attaches the source position of the current rule node to any `RuntimeException` thrown during a walk, wrapping it in `PositionException`. |
 
 ## Exception hierarchy
 

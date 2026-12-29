@@ -88,13 +88,6 @@ public final class TimeEncodings {
         return Optional.empty();
     }
 
-    /** Column stores TIME as integer seconds from midnight. */
-    public static boolean isSecondsFromMidnight(TypeDescriptor type) {
-        return type != null
-                && CoreTypeFamily.TIME.equals(type.getTypeFamily())
-                && CoreTypeEncoding.TIME_SECONDS_FROM_MIDNIGHT.equals(type.getTypeEncoding());
-    }
-
     /**
      * A TIME column whose encoding can be rendered as integer seconds-of-day for arithmetic:
      * seconds-from-midnight (already seconds), HHMMSS integer, or 'HH:MM:SS' text. A
@@ -117,17 +110,6 @@ public final class TimeEncodings {
         return right.getDuration() != null
                 || (right.getFunction() != null
                         && "to_interval".equals(right.getFunction().getFunc()));
-    }
-
-    /**
-     * Wraps a seconds-of-day arithmetic result back into [0, 86400) so that crossing midnight in
-     * either direction stays a valid time-of-day (23:30 + 2h → 01:30, 00:30 - 1h → 23:30). MOD
-     * keeps the dividend's sign in every supported dialect, so the second MOD after adding 86400
-     * folds a negative (pre-midnight) result back into range. Requires a MOD(a, b) function
-     * (Oracle, PostgreSQL, DuckDB, Snowflake).
-     */
-    public static String wrapSecondsOfDay(String secondsExpr) {
-        return "MOD(MOD(" + secondsExpr + ", 86400) + 86400, 86400)";
     }
 
     /**
