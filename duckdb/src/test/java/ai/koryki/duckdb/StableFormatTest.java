@@ -44,7 +44,7 @@ class StableFormatTest {
     @Test
     void integersAndNonNumericTextAreUntouched() {
         assertEquals("123", f.format("123", null));
-        assertEquals("Hallo VARCHAR", f.format("Hallo VARCHAR", null));
+        assertEquals("Hello VARCHAR", f.format("Hello VARCHAR", null));
         assertEquals(
                 "550e8400-e29b-41d4-a716-446655440000",
                 f.format("550e8400-e29b-41d4-a716-446655440000", null));

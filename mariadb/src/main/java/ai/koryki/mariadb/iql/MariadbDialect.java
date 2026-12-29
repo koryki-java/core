@@ -750,7 +750,7 @@ public class MariadbDialect implements SqlDialect {
             case DAY -> "INTERVAL '" + c.value() + "' DAY";
             case WEEK -> "INTERVAL '" + c.value() + "' WEEK";
             case MONTH -> "INTERVAL '" + c.value() + "' MONTH";
-            case QUARTAL -> "INTERVAL '" + c.value() + "' QUARTER";
+            case QUARTER -> "INTERVAL '" + c.value() + "' QUARTER";
             case YEAR -> "INTERVAL '" + c.value() + "' YEAR";
         };
     }

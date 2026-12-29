@@ -204,7 +204,7 @@ class BarePredicateAfterOperatorTest {
             String viaIql = IQLTranspiler.builder(iql, resolver).build().getSql(renderer());
 
             assertEquals(
-                    viaKql, viaIql, () -> "Roundtrip weicht ab fuer: " + kql + "\nIQL:\n" + iql);
+                    viaKql, viaIql, () -> "The round trip differs for: " + kql + "\nIQL:\n" + iql);
         }
     }
 

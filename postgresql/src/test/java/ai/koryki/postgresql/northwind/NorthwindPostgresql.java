@@ -38,9 +38,9 @@ public class NorthwindPostgresql<P extends ResultProcessor<?>> extends Postgresq
         this(name, connection());
     }
 
-    public NorthwindPostgresql(String name, String user, String passwort, String url)
+    public NorthwindPostgresql(String name, String user, String password, String url)
             throws SQLException {
-        this(name, connection(user, passwort, url));
+        this(name, connection(user, password, url));
     }
 
     public NorthwindPostgresql(String name, Connection conn) {

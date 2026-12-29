@@ -38,9 +38,9 @@ public class NorthwindTrino<P extends ResultProcessor<?>> extends TrinoDatabase<
         this(name, connection());
     }
 
-    public NorthwindTrino(String name, String user, String passwort, String url)
+    public NorthwindTrino(String name, String user, String password, String url)
             throws SQLException {
-        this(name, connection(user, passwort, url));
+        this(name, connection(user, password, url));
     }
 
     public NorthwindTrino(String name, Connection conn) {

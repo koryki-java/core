@@ -51,7 +51,7 @@ public interface SqlDialect {
             return quote(Identifier.bare(mode, name));
         }
         // Judged on the name as the catalog holds it, NOT on the folded form: folding to lower case
-        // first would hide the very difference that makes "Betrag" need quotes. The string that
+        // first would hide the very difference that makes "Amount" need quotes. The string that
         // decides is the string that is emitted -- the two used to be derived separately, which
         // left them free to disagree the moment a dialect changed one of them.
         String bare = Identifier.bare(Identifier.quoted, name);
@@ -372,7 +372,7 @@ public interface SqlDialect {
         for (Duration.Component c : duration.getComponents()) {
             switch (c.unit()) {
                 case YEAR -> months += c.value() * 12;
-                case QUARTAL -> months += c.value() * 3;
+                case QUARTER -> months += c.value() * 3;
                 case MONTH -> months += c.value();
                 default -> rest.add(c);
             }
@@ -396,7 +396,7 @@ public interface SqlDialect {
                                         case DAY -> "DAY";
                                         case WEEK -> "WEEK";
                                         case MONTH -> "MONTH";
-                                        case QUARTAL -> "QUARTER";
+                                        case QUARTER -> "QUARTER";
                                         case YEAR -> "YEAR";
                                     };
                             return "INTERVAL '" + c.value() + "' " + unit;
@@ -453,7 +453,7 @@ public interface SqlDialect {
                                 c ->
                                         switch (c.unit()) {
                                             case YEAR -> c.value() + " year";
-                                            case QUARTAL -> (c.value() * 3) + " month";
+                                            case QUARTER -> (c.value() * 3) + " month";
                                             case MONTH -> c.value() + " month";
                                             case WEEK -> (c.value() * 7) + " day";
                                             case DAY -> c.value() + " day";

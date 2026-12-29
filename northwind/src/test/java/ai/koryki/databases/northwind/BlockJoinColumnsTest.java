@@ -173,19 +173,19 @@ class BlockJoinColumnsTest {
         String block =
                 """
                 WITH big AS (FIND orders o, o customers c FILTER count(o) > 20
-                FETCH c.country land, count(o) n)
+                FETCH c.country nation, count(o) n)
                 """;
         String fetch = "\nFETCH k.company_name name ASC";
         List<List<Object>> right =
                 run(
                         block
-                                + "FIND customers k FILTER k.country IN (FIND big x FETCH x.land)"
+                                + "FIND customers k FILTER k.country IN (FIND big x FETCH x.nation)"
                                 + fetch);
 
         assertFalse(right.isEmpty());
         assertEquals(
                 right,
-                run(block + "FIND customers k FILTER EXISTS (k [country = land] big b)" + fetch));
+                run(block + "FIND customers k FILTER EXISTS (k [country = nation] big b)" + fetch));
     }
 
     @Test

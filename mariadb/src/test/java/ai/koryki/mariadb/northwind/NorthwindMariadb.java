@@ -38,9 +38,9 @@ public class NorthwindMariadb<P extends ResultProcessor<?>> extends MariadbDatab
         this(name, connection());
     }
 
-    public NorthwindMariadb(String name, String user, String passwort, String url)
+    public NorthwindMariadb(String name, String user, String password, String url)
             throws SQLException {
-        this(name, connection(user, passwort, url));
+        this(name, connection(user, password, url));
     }
 
     public NorthwindMariadb(String name, Connection conn) {

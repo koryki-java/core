@@ -73,7 +73,7 @@ public final class IntervalEncodings {
         for (Duration.Component c : dur.getComponents()) {
             switch (c.unit()) {
                 case YEAR -> months += c.value() * 12;
-                case QUARTAL -> months += c.value() * 3;
+                case QUARTER -> months += c.value() * 3;
                 case MONTH -> months += c.value();
                 case WEEK -> days += c.value() * 7;
                 case DAY -> days += c.value();

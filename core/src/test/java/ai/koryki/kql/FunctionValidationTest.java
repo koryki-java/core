@@ -151,10 +151,9 @@ public class FunctionValidationTest {
                 "the valid column must still pass");
 
         List<Violation> v =
-                transpiler("FIND customers c, c orders o, o customers c FETCH o.tippfehler")
-                        .violations();
+                transpiler("FIND customers c, c orders o, o customers c FETCH o.typo").violations();
         assertEquals(1, v.size());
-        assertEquals("unknown column 'tippfehler' on orders", v.getFirst().getMessage());
+        assertEquals("unknown column 'typo' on orders", v.getFirst().getMessage());
     }
 
     @Test
@@ -611,7 +610,7 @@ public class FunctionValidationTest {
                 List.of(
                         "FIND orders o FILTER o.freight > #x FETCH o.order_id",
                         "FIND orders o FILTER o.freight #x FETCH o.order_id",
-                        "FIND customers c FILTER c.country IN #laender FETCH c.company_name",
+                        "FIND customers c FILTER c.country IN #countries FETCH c.company_name",
                         "WITH ord #p FIND ord o FETCH o.order_id")) {
             List<Violation> v = transpiler(kql).violations();
             assertEquals(1, v.size(), kql + " -> " + v);

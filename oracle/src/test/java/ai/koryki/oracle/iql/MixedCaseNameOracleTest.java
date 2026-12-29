@@ -53,13 +53,13 @@ import org.junit.jupiter.api.TestInstance;
 class MixedCaseNameOracleTest {
 
     /** Created WITHOUT quotes. Oracle folds it, so this is not the name it ends up under. */
-    private static final String WRITTEN_BARE = "koryki_test_Betrag";
+    private static final String WRITTEN_BARE = "koryki_test_Amount";
 
     /** The name the one above is actually stored as. */
-    private static final String STORED_BARE = "KORYKI_TEST_BETRAG";
+    private static final String STORED_BARE = "KORYKI_TEST_AMOUNT";
 
     /** Created WITH quotes, and therefore stored as typed. */
-    private static final String WRITTEN_QUOTED = "koryki_test_Umsatz";
+    private static final String WRITTEN_QUOTED = "koryki_test_Revenue";
 
     private static Connection connection;
 
@@ -68,9 +68,9 @@ class MixedCaseNameOracleTest {
         connection = NorthwindOracle.connection();
         drop();
         try (Statement s = connection.createStatement()) {
-            s.execute("CREATE TABLE " + WRITTEN_BARE + " (menge NUMBER(10,2))");
+            s.execute("CREATE TABLE " + WRITTEN_BARE + " (quantity NUMBER(10,2))");
             s.execute("INSERT INTO " + WRITTEN_BARE + " VALUES (19.99)");
-            s.execute("CREATE TABLE \"" + WRITTEN_QUOTED + "\" (\"Menge\" NUMBER(10,2))");
+            s.execute("CREATE TABLE \"" + WRITTEN_QUOTED + "\" (\"Quantity\" NUMBER(10,2))");
             s.execute("INSERT INTO \"" + WRITTEN_QUOTED + "\" VALUES (5.50)");
         }
     }
@@ -106,7 +106,7 @@ class MixedCaseNameOracleTest {
     void theStoredSpellingIsWhatResolves() throws Exception {
         assertEquals(
                 1,
-                rows(catalog(STORED_BARE, "menge", "MENGE")),
+                rows(catalog(STORED_BARE, "quantity", "QUANTITY")),
                 "the catalog carrying the stored spelling should reach the table");
     }
 
@@ -114,13 +114,13 @@ class MixedCaseNameOracleTest {
     @Test
     void theSpellingFromTheCreateStatementDoesNot() {
         assertTrue(
-                fails(catalog(WRITTEN_BARE, "menge", "menge")),
+                fails(catalog(WRITTEN_BARE, "quantity", "quantity")),
                 "a catalog holding the unfolded spelling should not reach the folded table");
     }
 
     @Test
     void aQuotedCreatedNameAnswersToItsLiteralSpelling() throws Exception {
-        assertEquals(1, rows(catalog(WRITTEN_QUOTED, "menge", "Menge")));
+        assertEquals(1, rows(catalog(WRITTEN_QUOTED, "quantity", "Quantity")));
     }
 
     private boolean exists(String table) throws SQLException {
@@ -136,14 +136,14 @@ class MixedCaseNameOracleTest {
 
     private int rows(LinkResolver resolver) throws Exception {
         return engine(resolver)
-                .executeKQL("FIND t x FETCH x.menge", ListResult::new)
+                .executeKQL("FIND t x FETCH x.quantity", ListResult::new)
                 .getRows()
                 .size();
     }
 
     private boolean fails(LinkResolver resolver) {
         try {
-            engine(resolver).executeKQL("FIND t x FETCH x.menge", ListResult::new);
+            engine(resolver).executeKQL("FIND t x FETCH x.quantity", ListResult::new);
             return false;
         } catch (Exception expected) {
             return true;

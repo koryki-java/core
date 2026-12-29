@@ -456,7 +456,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
 
     private static boolean isCalendarUnit(Duration.Unit unit) {
         return switch (unit) {
-            case DAY, WEEK, MONTH, QUARTAL, YEAR -> true;
+            case DAY, WEEK, MONTH, QUARTER, YEAR -> true;
             case MILLISECOND, SECOND, MINUTE, HOUR -> false;
         };
     }
@@ -686,9 +686,9 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
     @Override
     public boolean visit(Deque<Object> deque, UnaryLogicalExpression logicalExpression) {
 
-        boolean aggregat = isAggregate(logicalExpression);
+        boolean aggregate = isAggregate(logicalExpression);
         boolean scalar = isScalar(logicalExpression);
-        if (aggregat && scalar) {
+        if (aggregate && scalar) {
             violations.add(
                     new Violation(
                             "function",
@@ -847,7 +847,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                     switch (c.unit()) {
                         case MILLISECOND, SECOND, MINUTE, HOUR -> IntervalUnitClass.CLOCK;
                         case DAY, WEEK -> IntervalUnitClass.DAY;
-                        case MONTH, QUARTAL, YEAR -> IntervalUnitClass.MONTH;
+                        case MONTH, QUARTER, YEAR -> IntervalUnitClass.MONTH;
                     });
         }
         return s;
@@ -1058,8 +1058,8 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
 
     private boolean isAggregate(UnaryLogicalExpression logicalExpression) {
         if (logicalExpression.getLeft() != null) {
-            boolean leftAggregat = containsAggregate(logicalExpression.getLeft());
-            if (leftAggregat) {
+            boolean leftAggregate = containsAggregate(logicalExpression.getLeft());
+            if (leftAggregate) {
                 return true;
             }
         }
@@ -1069,15 +1069,15 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
             return false;
         }
 
-        boolean rightAggregat =
+        boolean rightAggregate =
                 logicalExpression.getRight().stream().anyMatch(r -> containsAggregate(r));
-        if (rightAggregat) {
+        if (rightAggregate) {
             return true;
         }
 
         if (logicalExpression.getNode() != null) {
-            boolean nodeAggregat = isAggregate(logicalExpression.getNode());
-            if (nodeAggregat) {
+            boolean nodeAggregate = isAggregate(logicalExpression.getNode());
+            if (nodeAggregate) {
                 return true;
             }
         }

@@ -28,16 +28,16 @@ class IdentifierTest {
     @Test
     void aPlainLowercaseNameNeedsNothing() {
         assertFalse(Identifier.needsQuoting("order_date"));
-        assertFalse(Identifier.needsQuoting("betrag"));
+        assertFalse(Identifier.needsQuoting("amount"));
         assertFalse(Identifier.needsQuoting("_private"));
         assertFalse(Identifier.needsQuoting("x1"));
     }
 
     @Test
     void anythingOutsideTheBarePatternNeedsQuoting() {
-        assertTrue(Identifier.needsQuoting("Umsatz 2026"), "space");
+        assertTrue(Identifier.needsQuoting("Revenue 2026"), "space");
         assertTrue(Identifier.needsQuoting("order-date"), "hyphen");
-        assertTrue(Identifier.needsQuoting("betrag €"), "non-ascii");
+        assertTrue(Identifier.needsQuoting("amount €"), "non-ascii");
         assertTrue(Identifier.needsQuoting("2026"), "leading digit");
         assertTrue(Identifier.needsQuoting(""), "empty");
         assertTrue(Identifier.needsQuoting(null), "null");
@@ -45,11 +45,11 @@ class IdentifierTest {
 
     /**
      * Mixed case needs quoting because bare it would be folded, and the two engines fold opposite
-     * ways: {@code Betrag} reaches {@code BETRAG} on Oracle and {@code betrag} on PostgreSQL.
+     * ways: {@code Amount} reaches {@code AMOUNT} on Oracle and {@code amount} on PostgreSQL.
      */
     @Test
     void aNameThatIsNotAllLowerCaseNeedsQuoting() {
-        assertTrue(Identifier.needsQuoting("Betrag"));
+        assertTrue(Identifier.needsQuoting("Amount"));
         assertTrue(Identifier.needsQuoting("SID"));
         assertFalse(Identifier.needsQuoting("sid"));
     }
@@ -60,7 +60,7 @@ class IdentifierTest {
         assertFalse(Identifier.needsQuoting("order"), "a keyword is still syntactically plain");
         assertTrue(SqlDialect.isStandardReserved("order"));
         assertTrue(SqlDialect.isStandardReserved("ORDER"), "asked case-insensitively");
-        assertFalse(SqlDialect.isStandardReserved("betrag"));
+        assertFalse(SqlDialect.isStandardReserved("amount"));
         assertFalse(SqlDialect.isStandardReserved("date"), "Oracle's, not the standard's");
     }
 

@@ -1029,7 +1029,7 @@ public class MssqlDialect implements SqlDialect {
     private static String dateaddUnit(Duration.Component c) {
         return switch (c.unit()) {
             case YEAR -> "YEAR";
-            case QUARTAL -> "QUARTER";
+            case QUARTER -> "QUARTER";
             case MONTH -> "MONTH";
             case WEEK -> "WEEK";
             case DAY -> "DAY";

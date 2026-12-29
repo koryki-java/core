@@ -41,7 +41,7 @@ public class Time {
                         case "d" -> Duration.Unit.DAY;
                         case "w" -> Duration.Unit.WEEK;
                         case "mo" -> Duration.Unit.MONTH;
-                        case "q" -> Duration.Unit.QUARTAL;
+                        case "q" -> Duration.Unit.QUARTER;
                         case "y" -> Duration.Unit.YEAR;
                         default ->
                                 throw new KorykiaiException("Invalid duration unit: " + m.group(2));

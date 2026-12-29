@@ -683,7 +683,7 @@ public class TrinoDialect implements SqlDialect {
     private static String intervalComponent(Duration.Component c) {
         return switch (c.unit()) {
             case YEAR -> "INTERVAL '" + c.value() + "' YEAR";
-            case QUARTAL -> "INTERVAL '" + (c.value() * 3) + "' MONTH";
+            case QUARTER -> "INTERVAL '" + (c.value() * 3) + "' MONTH";
             case MONTH -> "INTERVAL '" + c.value() + "' MONTH";
             case WEEK -> "INTERVAL '" + (c.value() * 7) + "' DAY";
             case DAY -> "INTERVAL '" + c.value() + "' DAY";

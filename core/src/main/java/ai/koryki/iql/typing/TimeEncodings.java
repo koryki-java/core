@@ -126,7 +126,7 @@ public final class TimeEncodings {
 
     /**
      * Renders a duration / to_interval operand as a total-seconds expression, for adding to or
-     * subtracting from a seconds-from-midnight TIME. Calendar units (YEAR/MONTH/QUARTAL) and
+     * subtracting from a seconds-from-midnight TIME. Calendar units (YEAR/MONTH/QUARTER) and
      * sub-second precision are rejected — neither survives an integer seconds-of-day encoding.
      */
     public static String durationSeconds(SqlSelectRenderer renderer, Expression right, int indent) {
@@ -172,7 +172,7 @@ public final class TimeEncodings {
             // DAY and WEEK are calendar (variable-length) units — not 86_400s — so they are
             // rejected on a time-of-day too (FunctionValidator rejects this earlier with a
             // position).
-            case DAY, WEEK, YEAR, MONTH, QUARTAL ->
+            case DAY, WEEK, YEAR, MONTH, QUARTER ->
                     throw new UnsupportedOperationException(
                             "cannot add "
                                     + c.unit()
@@ -201,8 +201,8 @@ public final class TimeEncodings {
                     "YEARS",
                     "MONTH",
                     "MONTHS",
-                    "QUARTAL",
-                    "QUARTALS" ->
+                    "QUARTER",
+                    "QUARTERS" ->
                     throw new UnsupportedOperationException(
                             "cannot add "
                                     + bare

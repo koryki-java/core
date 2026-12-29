@@ -29,7 +29,7 @@ public class Duration {
         DAY("d"),
         WEEK("w"),
         MONTH("mo"),
-        QUARTAL("q"),
+        QUARTER("q"),
         YEAR("y");
 
         private final String u;

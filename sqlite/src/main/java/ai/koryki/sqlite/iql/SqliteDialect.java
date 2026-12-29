@@ -607,7 +607,7 @@ public class SqliteDialect implements SqlDialect {
             long v = sign * c.value();
             switch (c.unit()) {
                 case YEAR -> months += v * 12;
-                case QUARTAL -> months += v * 3;
+                case QUARTER -> months += v * 3;
                 case MONTH -> months += v;
                 case WEEK -> mods.add(modifier(v * 7, "days"));
                 case DAY -> mods.add(modifier(v, "days"));

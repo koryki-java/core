@@ -177,10 +177,10 @@ public class DurationValueValidator implements Visitor, Collector<List<Violation
         return calendar && clock;
     }
 
-    /** YEAR/QUARTAL/MONTH are the year-month family; everything from WEEK down is day-to-second. */
+    /** YEAR/QUARTER/MONTH are the year-month family; everything from WEEK down is day-to-second. */
     private static boolean isCalendar(Duration.Unit unit) {
         return unit == Duration.Unit.YEAR
-                || unit == Duration.Unit.QUARTAL
+                || unit == Duration.Unit.QUARTER
                 || unit == Duration.Unit.MONTH;
     }
 

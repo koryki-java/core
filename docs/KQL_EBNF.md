@@ -270,7 +270,7 @@ Three further alternatives exist:
 
 ### Placeholders
 
-A placeholder — `#x`, `#laender`, `#p` — marks a position the caller fills before the query runs.
+A placeholder — `#x`, `#countries`, `#p` — marks a position the caller fills before the query runs.
 There are three of them in the grammar: a value inside a comparison (`FILTER o.freight > #x`), the
 whole of a `BETWEEN` range (`FILTER o.freight BETWEEN #x`), and a whole sub-query bound to a block
 (`WITH ord #p`).
@@ -279,7 +279,7 @@ A query that still carries one **is rejected**, with a violation positioned on t
 template is not a query, and there is nothing to render: filling the hole is the caller's job, and
 until it is filled every later stage would be working on a gap. The rule exists because rendering it
 anyway had four different outcomes, two of them silent — `FILTER o.freight #x` produced
-`WHERE o.freight null`, and `FILTER c.country IN #laender` produced `WHERE c.country IN ()`, which
+`WHERE o.freight null`, and `FILTER c.country IN #countries` produced `WHERE c.country IN ()`, which
 some engines accept and answer with zero rows. The fixtures recording each form are
 `queries/kql/northwind/validation/invalid_placeholder_*.kql`.
 
@@ -505,9 +505,9 @@ month 13 cannot be part of a `DATE_STRING` and the token falls through to `STRIN
 runs the other way in the label position, which is the surprising half:
 
 ```kql
-FIND customers c FETCH c.country land "2023-13-01"
-  →  c.country AS land
-FIND customers c FETCH c.country land "2023-01-31"
+FIND customers c FETCH c.country nation "2023-13-01"
+  →  c.country AS nation
+FIND customers c FETCH c.country nation "2023-01-31"
   →  unexpected '"2023-01-31"'
 ```
 

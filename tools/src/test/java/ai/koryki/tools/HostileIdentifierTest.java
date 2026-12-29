@@ -69,23 +69,23 @@ class HostileIdentifierTest {
 
         Column orderDate = column("Order Date", "DATE", "DATE");
         Column order = column("order", "TEXT", "VARCHAR");
-        Column betrag = column("Betrag €", "DECIMAL", "DECIMAL(10,2)");
+        Column amount = column("Amount €", "DECIMAL", "DECIMAL(10,2)");
 
-        Table table = new Table("Umsatz 2026");
-        table.setColumns(new ArrayList<>(List.of(orderDate, order, betrag)));
+        Table table = new Table("Revenue 2026");
+        table.setColumns(new ArrayList<>(List.of(orderDate, order, amount)));
 
         Schema schema = new Schema("hostile");
         schema.setTables(new ArrayList<>(List.of(table)));
         schema.setRelations(new ArrayList<>());
 
-        Entity entity = new Entity("umsatz_2026");
-        entity.setTable("Umsatz 2026");
+        Entity entity = new Entity("revenue_2026");
+        entity.setTable("Revenue 2026");
         entity.setAttributes(
                 new ArrayList<>(
                         List.of(
                                 attribute("order_date", "Order Date"),
-                                attribute("bestellnummer", "order"),
-                                attribute("betrag", "Betrag €"))));
+                                attribute("order_number", "order"),
+                                attribute("amount", "Amount €"))));
 
         Model model = new Model("hostile");
         model.setEntities(new ArrayList<>(List.of(entity)));
@@ -171,7 +171,7 @@ class HostileIdentifierTest {
 
     @Test
     void aNameWithASpaceIsQuotedOnEveryDialect() {
-        String kql = "FIND umsatz_2026 u FETCH u.order_date, u.betrag";
+        String kql = "FIND revenue_2026 u FETCH u.order_date, u.amount";
 
         DIALECTS.forEach(
                 (name, dialect) -> {
@@ -194,7 +194,7 @@ class HostileIdentifierTest {
                     // HostileNameSnowflakeTest: folding applies to names written WITHOUT quotes,
                     // and a
                     // name that needs quotes was never written without them.
-                    String table = "Umsatz 2026";
+                    String table = "Revenue 2026";
 
                     assertTrue(
                             sql.contains(open + table + close),
@@ -209,14 +209,14 @@ class HostileIdentifierTest {
                     // and the
                     // message the database returns names the second word, not the column.
                     assertFalse(
-                            sql.matches("(?s).*\\bFROM Umsatz 2026\\b.*"),
+                            sql.matches("(?s).*\\bFROM Revenue 2026\\b.*"),
                             name + " left the table bare:\n" + sql);
                 });
     }
 
     @Test
     void aKeywordIsQuotedAlthoughItLooksLikeAnOrdinaryName() {
-        String kql = "FIND umsatz_2026 u FETCH u.bestellnummer";
+        String kql = "FIND revenue_2026 u FETCH u.order_number";
 
         DIALECTS.forEach(
                 (name, dialect) -> {
@@ -238,7 +238,7 @@ class HostileIdentifierTest {
         // u."order date": the alias needs no quotes and gets none, the column does and gets them.
         // What must never appear is "u.order date" - one identifier containing a dot, which
         // resolves to nothing and produces a column-not-found rather than a syntax error.
-        String sql = sql(PostgreSqlDialect.INSTANCE, "FIND umsatz_2026 u FETCH u.order_date");
+        String sql = sql(PostgreSqlDialect.INSTANCE, "FIND revenue_2026 u FETCH u.order_date");
 
         assertTrue(sql.contains("u.\"Order Date\""), sql);
         assertFalse(sql.contains("\"u.Order Date\""), sql);
@@ -251,16 +251,16 @@ class HostileIdentifierTest {
     void anOrdinaryNameIsLeftAlone() throws java.io.IOException {
         // The other half of the promise, and the reason 2725 of 2726 goldens did not move: quoting
         // happens where it is needed and nowhere else.
-        Column plain = column("betrag", "DECIMAL", "DECIMAL(10,2)");
-        Table table = new Table("umsatz");
+        Column plain = column("amount", "DECIMAL", "DECIMAL(10,2)");
+        Table table = new Table("revenue");
         table.setColumns(new ArrayList<>(List.of(plain)));
         Schema schema = new Schema("plain");
         schema.setTables(new ArrayList<>(List.of(table)));
         schema.setRelations(new ArrayList<>());
 
-        Entity entity = new Entity("umsatz");
-        entity.setTable("umsatz");
-        entity.setAttributes(new ArrayList<>(List.of(attribute("betrag", "betrag"))));
+        Entity entity = new Entity("revenue");
+        entity.setTable("revenue");
+        entity.setAttributes(new ArrayList<>(List.of(attribute("amount", "amount"))));
         Model model = new Model("plain");
         model.setEntities(new ArrayList<>(List.of(entity)));
         model.setLinks(new ArrayList<>());
@@ -268,7 +268,7 @@ class HostileIdentifierTest {
         KQLTranspiler transpiler =
                 KQLTranspiler.builder(
                                 new ByteArrayInputStream(
-                                        "FIND umsatz u FETCH u.betrag"
+                                        "FIND revenue u FETCH u.amount"
                                                 .getBytes(StandardCharsets.UTF_8)),
                                 new LinkResolver(Locale.ENGLISH, schema, model, true))
                         .build();
@@ -288,9 +288,9 @@ class HostileIdentifierTest {
         String kql =
                 """
                 WITH b AS (
-                 FIND umsatz_2026 u FETCH u.bestellnummer
+                 FIND revenue_2026 u FETCH u.order_number
                 )
-                FIND b x FETCH x.bestellnummer""";
+                FIND b x FETCH x.order_number""";
 
         DIALECTS.forEach(
                 (name, dialect) -> {
@@ -317,11 +317,11 @@ class HostileIdentifierTest {
     /** An output alias is quoted when it is a keyword. */
     @Test
     void anOutputAliasThatIsAKeywordIsQuoted() {
-        LinkResolver r = catalog("umsatz", columns("betrag", "betrag"));
+        LinkResolver r = catalog("revenue", columns("amount", "amount"));
 
         DIALECTS.forEach(
                 (name, dialect) -> {
-                    String sql = sql(dialect, r, "FIND t x FETCH x.betrag full");
+                    String sql = sql(dialect, r, "FIND t x FETCH x.amount full");
                     String quoted =
                             switch (name) {
                                 case "mariadb" -> "`full`";
@@ -340,7 +340,7 @@ class HostileIdentifierTest {
                 sql(
                         PostgreSqlDialect.INSTANCE,
                         hostileCatalog(),
-                        "FIND umsatz_2026 u FETCH u.order_date ASC, count(u.betrag) n");
+                        "FIND revenue_2026 u FETCH u.order_date ASC, count(u.amount) n");
 
         assertTrue(sql.contains("GROUP BY"), sql);
         assertFalse(
@@ -353,11 +353,11 @@ class HostileIdentifierTest {
     @Test
     void aNameContainingAQuoteIsEscapedNotTruncated() {
         String hostile = "He said \"hi\"";
-        LinkResolver r = catalog("umsatz", columns("zitat", hostile));
+        LinkResolver r = catalog("revenue", columns("quote", hostile));
 
         DIALECTS.forEach(
                 (name, dialect) -> {
-                    String sql = sql(dialect, r, "FIND t x FETCH x.zitat");
+                    String sql = sql(dialect, r, "FIND t x FETCH x.quote");
                     String expected =
                             switch (name) {
                                 case "mariadb" -> "`" + hostile + "`";
@@ -373,17 +373,17 @@ class HostileIdentifierTest {
     /** A word is reserved on the engines that reserve it, and nowhere else. */
     @Test
     void aReservedWordIsJudgedByTheEngineThatReservesIt() {
-        LinkResolver r = catalog("umsatz", columns("tag", "date"));
+        LinkResolver r = catalog("revenue", columns("day", "date"));
 
         assertTrue(
-                sql(OracleDialect.INSTANCE, r, "FIND t x FETCH x.tag").contains("\"date\""),
+                sql(OracleDialect.INSTANCE, r, "FIND t x FETCH x.day").contains("\"date\""),
                 "Oracle reserves date and must quote it");
         assertFalse(
-                sql(PostgreSqlDialect.INSTANCE, r, "FIND t x FETCH x.tag").contains("\"date\""),
+                sql(PostgreSqlDialect.INSTANCE, r, "FIND t x FETCH x.day").contains("\"date\""),
                 "PostgreSQL does not reserve date and must leave it bare");
         assertTrue(
-                sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.tag").contains("[key]")
-                        || !sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.tag")
+                sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.day").contains("[key]")
+                        || !sql(MssqlDialect.INSTANCE, r, "FIND t x FETCH x.day")
                                 .contains("[date]"),
                 "SQL Server does not reserve date");
     }

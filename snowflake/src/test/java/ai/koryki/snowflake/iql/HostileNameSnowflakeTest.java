@@ -51,7 +51,7 @@ import org.junit.jupiter.api.TestInstance;
 @SnowflakeUnavailable
 class HostileNameSnowflakeTest {
 
-    private static final String TABLE = "koryki test Umsatz 2026";
+    private static final String TABLE = "koryki test Revenue 2026";
 
     private static Connection connection;
 
@@ -63,7 +63,7 @@ class HostileNameSnowflakeTest {
                     "CREATE OR REPLACE TABLE \""
                             + TABLE
                             + "\" "
-                            + "(\"Order Date\" DATE, \"order\" VARCHAR, \"Betrag\" NUMBER(10,2))");
+                            + "(\"Order Date\" DATE, \"order\" VARCHAR, \"Amount\" NUMBER(10,2))");
             s.execute(
                     "INSERT INTO \""
                             + TABLE
@@ -112,7 +112,7 @@ class HostileNameSnowflakeTest {
 
         ListResult<Headers> result =
                 engine.executeKQL(
-                        "FIND umsatz u FETCH u.order_date, u.bestellnummer, u.betrag",
+                        "FIND revenue u FETCH u.order_date, u.order_number, u.amount",
                         ListResult::new);
 
         assertEquals(
@@ -120,7 +120,7 @@ class HostileNameSnowflakeTest {
                 result.getRows().size(),
                 "the rendered SQL did not reach the table:\n"
                         + engine.toSql(
-                                "FIND umsatz u FETCH u.order_date, u.bestellnummer, u.betrag"));
+                                "FIND revenue u FETCH u.order_date, u.order_number, u.amount"));
     }
 
     private static LinkResolver catalog() {
@@ -131,20 +131,20 @@ class HostileNameSnowflakeTest {
                         List.of(
                                 column("Order Date", "DATE", "DATE"),
                                 column("order", "TEXT", "VARCHAR"),
-                                column("Betrag", "DECIMAL", "DECIMAL(10,2)"))));
+                                column("Amount", "DECIMAL", "DECIMAL(10,2)"))));
 
         Schema schema = new Schema("hostile");
         schema.setTables(new ArrayList<>(List.of(table)));
         schema.setRelations(new ArrayList<>());
 
-        Entity entity = new Entity("umsatz");
+        Entity entity = new Entity("revenue");
         entity.setTable(TABLE);
         entity.setAttributes(
                 new ArrayList<>(
                         List.of(
                                 attribute("order_date", "Order Date"),
-                                attribute("bestellnummer", "order"),
-                                attribute("betrag", "Betrag"))));
+                                attribute("order_number", "order"),
+                                attribute("amount", "Amount"))));
 
         Model model = new Model("hostile");
         model.setEntities(new ArrayList<>(List.of(entity)));

@@ -161,7 +161,7 @@ class ResultInfoTest {
     void aMetricWithoutALabelShowsItsName() {
         assertEquals("orders.revenue", new Metric("orders.revenue", null, true).label());
         assertEquals("orders.revenue", new Metric("orders.revenue", " ", true).label());
-        assertEquals("Umsatz", new Metric("orders.revenue", "Umsatz", true).label());
+        assertEquals("Revenue", new Metric("orders.revenue", "Revenue", true).label());
     }
 
     @Test

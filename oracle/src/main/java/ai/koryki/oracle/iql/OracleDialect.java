@@ -258,7 +258,7 @@ public class OracleDialect implements SqlDialect {
         return switch (c.unit()) {
             case YEAR -> "NUMTOYMINTERVAL(" + c.value() + ", 'YEAR')";
             case MONTH -> "NUMTOYMINTERVAL(" + c.value() + ", 'MONTH')";
-            case QUARTAL -> "NUMTOYMINTERVAL(" + (c.value() * 3) + ", 'MONTH')";
+            case QUARTER -> "NUMTOYMINTERVAL(" + (c.value() * 3) + ", 'MONTH')";
             case WEEK -> "NUMTODSINTERVAL(" + (c.value() * 7) + ", 'DAY')";
             case DAY -> "NUMTODSINTERVAL(" + c.value() + ", 'DAY')";
             case HOUR -> "NUMTODSINTERVAL(" + c.value() + ", 'HOUR')";
@@ -271,7 +271,7 @@ public class OracleDialect implements SqlDialect {
     private static boolean isYMUnit(Duration.Unit unit) {
         return unit == Duration.Unit.YEAR
                 || unit == Duration.Unit.MONTH
-                || unit == Duration.Unit.QUARTAL;
+                || unit == Duration.Unit.QUARTER;
     }
 
     private static boolean isMixedInterval(Duration duration) {
@@ -353,7 +353,7 @@ public class OracleDialect implements SqlDialect {
                 switch (c.unit()) {
                     case YEAR -> ymMonths += c.value() * 12;
                     case MONTH -> ymMonths += c.value();
-                    case QUARTAL -> ymMonths += c.value() * 3;
+                    case QUARTER -> ymMonths += c.value() * 3;
                     default -> {}
                 }
             }
@@ -373,7 +373,7 @@ public class OracleDialect implements SqlDialect {
             }
             for (Duration.Component c : dur.getComponents()) {
                 switch (c.unit()) {
-                    case YEAR, MONTH, QUARTAL -> {} // already applied via ADD_MONTHS
+                    case YEAR, MONTH, QUARTER -> {} // already applied via ADD_MONTHS
                     default -> result = result + " " + operator + " " + oracleIntervalComponent(c);
                 }
             }
@@ -1387,7 +1387,7 @@ public class OracleDialect implements SqlDialect {
         }
         registry.override("repeat", "RPAD({0}, {1} * LENGTH({0}), {0})");
         // random() is documented as 0.0 <= x < 1.0 and went to every engine verbatim; measured,
-        // Oracle answered ORA-00904 ("RANDOM": ungueltige ID). DBMS_RANDOM.VALUE is its form.
+        // Oracle answered ORA-00904 ("RANDOM": invalid identifier). DBMS_RANDOM.VALUE is its form.
         registry.override("random", "DBMS_RANDOM.VALUE");
         registry.override("to_hex", "TO_CHAR({0}, 'FMXXXXXXXXXXXXXXXX')");
 
