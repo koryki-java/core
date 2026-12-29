@@ -18,22 +18,22 @@ package ai.koryki.databases.cases;
 
 import ai.koryki.catalog.Util;
 import ai.koryki.databases.FileAsserter;
-import ai.koryki.jdbc.ColumnInfo;
+import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.kql.Engine;
 import java.io.File;
 import java.util.function.Supplier;
 
-public class CSVAssert<I extends ColumnInfo> implements TestCase {
+public class CSVAssert<D extends ResultInfo> implements TestCase {
 
     private String kql;
     private String sql;
     private String expected;
-    private Engine<I, ListWithSqlResult<I>> engine;
+    private Engine<D, ListWithSqlResult<D>> engine;
     private String name;
-    private ListWithSqlResult<I> result;
+    private ListWithSqlResult<D> result;
 
     public CSVAssert(
-            Engine<I, ListWithSqlResult<I>> engine, String kql, String expected, String name) {
+            Engine<D, ListWithSqlResult<D>> engine, String kql, String expected, String name) {
         this.engine = engine;
         this.kql = kql;
         this.expected = expected;
@@ -41,7 +41,7 @@ public class CSVAssert<I extends ColumnInfo> implements TestCase {
         run();
     }
 
-    public CSVAssert(Engine<I, ListWithSqlResult<I>> engine, String kql, String name) {
+    public CSVAssert(Engine<D, ListWithSqlResult<D>> engine, String kql, String name) {
         this.engine = engine;
         this.kql = kql;
         this.name = name;
@@ -138,7 +138,7 @@ public class CSVAssert<I extends ColumnInfo> implements TestCase {
     }
 
     public String getCsv() {
-        Supplier<ListWithSqlResult<I>> processor = ListWithSqlResult::new;
+        Supplier<ListWithSqlResult<D>> processor = ListWithSqlResult::new;
 
         sql = engine.toSql(kql);
         // formatting comes from the engine's configured Format (engine.setFormat),
@@ -174,7 +174,7 @@ public class CSVAssert<I extends ColumnInfo> implements TestCase {
         return sql;
     }
 
-    public ListWithSqlResult<I> getResult() {
+    public ListWithSqlResult<D> getResult() {
         return result;
     }
 }

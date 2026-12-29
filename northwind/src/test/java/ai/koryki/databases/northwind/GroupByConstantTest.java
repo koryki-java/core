@@ -25,7 +25,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.kql.Generator;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -54,7 +54,7 @@ class GroupByConstantTest {
     private static final Pattern GROUP_BY =
             Pattern.compile("(?s)\\bGROUP BY\\b(.*?)(?:\\bHAVING\\b|\\bORDER BY\\b|\\bLIMIT\\b|$)");
 
-    private static Generator<HeaderInfo> generator;
+    private static Generator<Headers> generator;
     private static Connection connection;
 
     @BeforeAll
@@ -63,7 +63,7 @@ class GroupByConstantTest {
                 new Generator<>(
                         NorthwindService.resolver(Locale.ENGLISH),
                         () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                        HeaderInfo::new);
+                        Headers::of);
         connection = NorthwindDuckdb.fromResource(NorthwindDuckdb.DUCKDB);
     }
 

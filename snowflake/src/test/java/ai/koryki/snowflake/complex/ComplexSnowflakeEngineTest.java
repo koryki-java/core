@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
@@ -39,7 +39,7 @@ import org.junit.jupiter.api.BeforeAll;
  * the SQL goldens are written by the first run against the account ({@code -Dfixtures.write=true}).
  */
 @SnowflakeUnavailable
-public class ComplexSnowflakeEngineTest extends BaseEngineTest<HeaderInfo> {
+public class ComplexSnowflakeEngineTest extends BaseEngineTest<Headers> {
 
     private static final String RESOURCES = "src/test/resources/ai/koryki/snowflake/";
 
@@ -80,7 +80,7 @@ public class ComplexSnowflakeEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindSnowflake<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindSnowflake<ListWithSqlResult<Headers>>(),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

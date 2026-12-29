@@ -24,7 +24,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.databases.temporal.duckdb.TemporalService;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.time.ZoneId;
 import java.util.Locale;
@@ -42,9 +42,9 @@ public class ModelZoneTest {
             "FIND check_temporal c FILTER c.nr = 1 FETCH c.timestamp_zoned";
 
     private static String readInstant(ZoneId modelZone) throws IOException {
-        Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine =
+        Engine<Headers, ListWithSqlResult<Headers>> engine =
                 EngineBuilder.headers(
-                                NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(modelZone),
+                                NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(modelZone),
                                 TemporalService.resolver(),
                                 () -> new SqlQueryRenderer(modelZone))
                         .valueFormat(new StableFormat(Locale.ROOT))

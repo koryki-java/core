@@ -22,7 +22,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.BeforeAll;
  * AggRewriter} returns for the agg() queries of the northwind project), their rows, and their SQL.
  */
 @SnowflakeUnavailable
-public class MeasuresDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class MeasuresDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -59,7 +59,7 @@ public class MeasuresDBEngineTest extends BaseEngineTest<HeaderInfo> {
     public void readNorthwindDB() throws Exception {
         engine =
                 EngineBuilder.headers(
-                                new NorthwindSnowflake<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindSnowflake<ListWithSqlResult<Headers>>(),
                                 NorthwindService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

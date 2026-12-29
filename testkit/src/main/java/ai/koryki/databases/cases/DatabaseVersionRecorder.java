@@ -18,7 +18,7 @@
 package ai.koryki.databases.cases;
 
 import ai.koryki.jdbc.JdbcDatabase;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -67,8 +67,7 @@ public abstract class DatabaseVersionRecorder {
     }
 
     /** The first column of the first row of a query. */
-    protected static String first(
-            JdbcDatabase<ListWithSqlResult<HeaderInfo>> database, String sql) {
+    protected static String first(JdbcDatabase<ListWithSqlResult<Headers>> database, String sql) {
         Object value = database.execute(sql, ListWithSqlResult::new).getRows().get(0).get(0);
         return String.valueOf(value);
     }

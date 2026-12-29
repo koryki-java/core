@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.sqlite.iql.SqlQueryRenderer;
 import ai.koryki.sqlite.northwind.NorthwindSqlite;
 import java.io.IOException;
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
  * The complex-types test bed on SQLite, which has one nested value, JSON. The queries live in this
  * module: the answers are those of json_extract.
  */
-public class ComplexSqliteEngineTest extends BaseEngineTest<HeaderInfo> {
+public class ComplexSqliteEngineTest extends BaseEngineTest<Headers> {
 
     private static final String RESOURCES = "src/test/resources/ai/koryki/sqlite/";
 
@@ -78,7 +78,7 @@ public class ComplexSqliteEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, model, true);
         engine =
                 EngineBuilder.headers(
-                                NorthwindSqlite.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindSqlite.<ListWithSqlResult<Headers>>northwind(),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

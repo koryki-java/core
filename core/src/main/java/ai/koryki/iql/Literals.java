@@ -21,9 +21,10 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 
 /**
- * Literal formatting shared by the SQL renderers and the IQL serializer, so the two never drift.
+ * Literal formatting shared by the SQL renderers and everything that writes IQL or KQL, so that
+ * they never drift.
  */
-final class Literals {
+public final class Literals {
 
     private Literals() {}
 
@@ -75,9 +76,10 @@ final class Literals {
     /**
      * Canonical text form of a numeric literal: integers verbatim, decimals with trailing zeros
      * dropped (0.0 → 0) but full precision kept. Used by both {@code SqlSelectRenderer} (→ SQL) and
-     * {@code IQLSerializer} (→ IQL); the surrounding quoting/typing differs, this core does not.
+     * {@code IQLSerializer} (→ IQL) and by whoever writes KQL; the surrounding quoting/typing
+     * differs, this core does not.
      */
-    static String number(Number n) {
+    public static String number(Number n) {
         if (n instanceof BigInteger bigInteger) {
             return bigInteger.toString();
         } else if (n instanceof BigDecimal bigDecimal) {

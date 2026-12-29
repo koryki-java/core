@@ -105,8 +105,9 @@ public class MedianQuantileTest {
         return new Generator<>(
                         resolver,
                         () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                        HeaderInfo::new)
-                .analyze(kql);
+                        Headers::of)
+                .analyze(kql)
+                .columns();
     }
 
     private static String sql(String kql) {

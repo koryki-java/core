@@ -60,6 +60,10 @@ What a column, or a part of a container, is: its wording and its type.
 | `arraySize` | `Integer` | The fixed size of an ARRAY |
 | `entries` | `Map<String, Entry>` | The parts of a container: the fields of a STRUCT, `element` of an ARRAY, `key` and `value` of a MAP |
 
+The codes for `unit` and `quantity` are those of `ai.koryki.quantity.UnitRegistry`, such as `EUR` and
+`money`. An unknown one does not stop the schema from loading, but the column then has no unit.
+`UnitAudit.audit(schema)` lists them, for the test of a catalog.
+
 ### `Entry`
 One part of a container: the name of a concept of the schema or a type spelling (`"VARCHAR"`), or a
 `Concept` of its own that belongs to this entry alone. In `db.json` it is a string or an object.

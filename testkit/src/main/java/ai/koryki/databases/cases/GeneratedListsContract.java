@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import ai.koryki.databases.cases.GeneratedLists.Item;
 import ai.koryki.databases.cases.GeneratedLists.Row;
 import ai.koryki.kql.Engine;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -53,7 +53,7 @@ public abstract class GeneratedListsContract {
     protected final List<Row> data = GeneratedLists.rows(SEED, COUNT);
 
     /** The engine of this dialect over the catalog of the tables. */
-    protected abstract Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine();
+    protected abstract Engine<Headers, ListWithSqlResult<Headers>> engine();
 
     /** The tables that hold the rows, one for each shape. */
     protected abstract List<String> tables();
@@ -64,7 +64,7 @@ public abstract class GeneratedListsContract {
     }
 
     private List<List<String>> rows(String kql) {
-        ListWithSqlResult<HeaderInfo> result = engine().executeKQL(kql, ListWithSqlResult::new);
+        ListWithSqlResult<Headers> result = engine().executeKQL(kql, ListWithSqlResult::new);
         return sorted(
                 result.getRows().stream()
                         .map(

@@ -150,7 +150,7 @@ zone)` is a few assignments — and `Generator`, `Engine` and `EngineBuilder` do
 are given the means to make one instead of a renderer:
 
 ```java
-Engine<HeaderInfo, ListResult<HeaderInfo>> engine =
+Engine<Headers, ListResult<Headers>> engine =
         EngineBuilder.headers(database, resolver, () -> new SqlQueryRenderer(dialect, zone)).build();
 ```
 

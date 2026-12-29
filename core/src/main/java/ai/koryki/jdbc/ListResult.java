@@ -20,9 +20,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class ListResult<C extends ColumnInfo> implements ResultProcessor<C> {
+public class ListResult<D extends ResultInfo> implements ResultProcessor<D> {
 
-    private List<C> infos;
+    private D info;
     private ValueFormat format;
     private final List<List<Object>> rows = new ArrayList<>();
 
@@ -43,13 +43,13 @@ public class ListResult<C extends ColumnInfo> implements ResultProcessor<C> {
     public String toCSV() {
         StringBuilder b = new StringBuilder();
 
-        if (getInfos() != null) {
-            b.append(CSVFileResult.toCSV(formatHeader(getInfos(), getInfos())));
+        if (!getColumns().isEmpty()) {
+            b.append(CSVFileResult.toCSV(formatHeader(getColumns(), getColumns())));
         }
 
         rows.forEach(
                 l -> {
-                    b.append(CSVFileResult.toCSV(formatRow(l, getInfos())));
+                    b.append(CSVFileResult.toCSV(formatRow(l, getColumns())));
                 });
 
         return b.toString();
@@ -58,14 +58,14 @@ public class ListResult<C extends ColumnInfo> implements ResultProcessor<C> {
     public String toSortedCSV() {
         StringBuilder b = new StringBuilder();
 
-        if (getInfos() != null) {
-            b.append(CSVFileResult.toCSV(formatHeader(getInfos(), getInfos())));
+        if (!getColumns().isEmpty()) {
+            b.append(CSVFileResult.toCSV(formatHeader(getColumns(), getColumns())));
         }
 
         List<String> rl =
                 new ArrayList<>(
                         rows.stream()
-                                .map(r -> CSVFileResult.toCSV(formatRow(r, getInfos())))
+                                .map(r -> CSVFileResult.toCSV(formatRow(r, getColumns())))
                                 .toList());
         Collections.sort(rl);
 
@@ -75,13 +75,13 @@ public class ListResult<C extends ColumnInfo> implements ResultProcessor<C> {
     }
 
     @Override
-    public List<C> getInfos() {
-        return infos;
+    public D getInfo() {
+        return info;
     }
 
     @Override
-    public void setInfos(List<C> infos) {
-        this.infos = infos;
+    public void setInfo(D info) {
+        this.info = info;
     }
 
     @Override

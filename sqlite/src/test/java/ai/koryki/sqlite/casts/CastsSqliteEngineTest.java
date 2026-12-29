@@ -21,7 +21,7 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.northwind.duckdb.NorthwindService;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.sqlite.iql.SqlQueryRenderer;
 import ai.koryki.sqlite.northwind.NorthwindSqlite;
 import java.io.IOException;
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.BeforeAll;
  * single dialect checking the rounding was the one getting it wrong. The fixtures query northwind
  * tables, so this is the northwind engine pointed at the casts fixture directory.
  */
-public class CastsSqliteEngineTest extends BaseEngineTest<HeaderInfo> {
+public class CastsSqliteEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -50,7 +50,7 @@ public class CastsSqliteEngineTest extends BaseEngineTest<HeaderInfo> {
     public void setup() throws IOException, SQLException {
         engine =
                 EngineBuilder.headers(
-                                NorthwindSqlite.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindSqlite.<ListWithSqlResult<Headers>>northwind(),
                                 NorthwindService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

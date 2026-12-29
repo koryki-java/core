@@ -27,7 +27,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.oracle.OracleUnavailable;
 import ai.koryki.oracle.iql.SqlQueryRenderer;
 import ai.koryki.oracle.northwind.NorthwindOracle;
@@ -81,8 +81,8 @@ class GeneratedListsOracleEngineTest extends GeneratedListsContract {
                     "gen_int_list",
                     "gen_str_list");
 
-    private Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine;
-    private NorthwindOracle<ListWithSqlResult<HeaderInfo>> database;
+    private Engine<Headers, ListWithSqlResult<Headers>> engine;
+    private NorthwindOracle<ListWithSqlResult<Headers>> database;
 
     private static String text(String value) {
         return value == null ? "NULL" : "'" + value.replace("'", "''") + "'";
@@ -192,7 +192,7 @@ class GeneratedListsOracleEngineTest extends GeneratedListsContract {
     }
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine() {
+    protected Engine<Headers, ListWithSqlResult<Headers>> engine() {
         return engine;
     }
 

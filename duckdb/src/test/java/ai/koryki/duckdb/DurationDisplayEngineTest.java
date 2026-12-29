@@ -22,7 +22,7 @@ import ai.koryki.databases.northwind.duckdb.NorthwindDuckdb;
 import ai.koryki.databases.temporal.duckdb.TemporalService;
 import ai.koryki.jdbc.WordedLocaleFormat;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -33,7 +33,7 @@ import org.junit.jupiter.api.BeforeAll;
  * formatted with {@link WordedLocaleFormat} (WIDE) under {@code Locale.ENGLISH} instead of the
  * canonical {@code StableFormat}. The golden therefore shows the worded / HH:MM:SS form.
  */
-public class DurationDisplayEngineTest extends BaseEngineTest<HeaderInfo> {
+public class DurationDisplayEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -65,7 +65,7 @@ public class DurationDisplayEngineTest extends BaseEngineTest<HeaderInfo> {
     public void setup() throws IOException {
         engine =
                 EngineBuilder.headers(
-                                NorthwindDuckdb.<ListWithSqlResult<HeaderInfo>>northwind(),
+                                NorthwindDuckdb.<ListWithSqlResult<Headers>>northwind(),
                                 TemporalService.resolver(),
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(WordedLocaleFormat.wide(Locale.ENGLISH))

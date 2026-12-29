@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.kql.Engine;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -94,16 +94,16 @@ public abstract class ModelZoneContract {
 
     protected static final String NR1_ONLY = "FIND check_temporal c FILTER c.nr = 1 FETCH ";
 
-    private final Map<ZoneId, Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>>> engines =
+    private final Map<ZoneId, Engine<Headers, ListWithSqlResult<Headers>>> engines =
             new HashMap<>();
 
     /**
      * The engine of this dialect over the catalog of {@code check_temporal}, with {@code zone} both
      * as the zone of the database session and as the zone of the renderer.
      */
-    protected abstract Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> newEngine(ZoneId zone);
+    protected abstract Engine<Headers, ListWithSqlResult<Headers>> newEngine(ZoneId zone);
 
-    private synchronized Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(ZoneId zone) {
+    private synchronized Engine<Headers, ListWithSqlResult<Headers>> engine(ZoneId zone) {
         return engines.computeIfAbsent(zone, this::newEngine);
     }
 
@@ -127,8 +127,7 @@ public abstract class ModelZoneContract {
         return engine(zone).executeKQL(kql, ListWithSqlResult::new).getRows();
     }
 
-    protected final ListWithSqlResult<HeaderInfo> result(ZoneId zone, String kql)
-            throws IOException {
+    protected final ListWithSqlResult<Headers> result(ZoneId zone, String kql) throws IOException {
         return engine(zone).executeKQL(kql, ListWithSqlResult::new);
     }
 
@@ -607,7 +606,7 @@ public abstract class ModelZoneContract {
         for (String named : new String[] {"Asia/Kolkata", "Asia/Tokyo"}) {
             ZoneId zone = ZoneId.of(named);
             for (ZoneId model : ZONES) {
-                ListWithSqlResult<HeaderInfo> r =
+                ListWithSqlResult<Headers> r =
                         result(model, NR1_ONLY + "to_utc(c.ts_diff_base, '" + named + "') x");
                 assertEquals(
                         base.atZone(zone).withZoneSameInstant(model).toLocalDateTime(),
@@ -618,7 +617,7 @@ public abstract class ModelZoneContract {
                         "to_utc from " + named + " needs no CASE:\n" + r.getSql());
             }
             for (ZoneId model : ZONES) {
-                ListWithSqlResult<HeaderInfo> r =
+                ListWithSqlResult<Headers> r =
                         result(model, NR1_ONLY + "at_zone(c.ts_diff_base, '" + named + "') x");
                 assertEquals(
                         base.atZone(model).withZoneSameInstant(zone).toLocalDateTime(),

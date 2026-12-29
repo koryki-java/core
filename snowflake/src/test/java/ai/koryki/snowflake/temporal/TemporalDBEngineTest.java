@@ -25,7 +25,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
@@ -36,7 +36,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @SnowflakeUnavailable
-public class TemporalDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class TemporalDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -58,7 +58,7 @@ public class TemporalDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, schema, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindSnowflake<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindSnowflake<ListWithSqlResult<Headers>>(),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

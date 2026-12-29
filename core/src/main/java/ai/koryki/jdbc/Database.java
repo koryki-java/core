@@ -46,8 +46,8 @@ import java.util.function.Supplier;
  * {@code Long}, {@code Double}, {@code String}, {@code Boolean}), because that is what {@link
  * ColumnInfo#getTypeDescriptor} and the formatting downstream expect -- {@link JdbcDatabase} shows
  * how a JDBC value becomes one. {@code ResultProcessor.metadata} takes a {@link
- * java.sql.ResultSetMetaData} and is never called: the columns come from {@code getInfos()}, which
- * the engine fills from the query itself. Such a database therefore declares {@code C extends
+ * java.sql.ResultSetMetaData} and is never called: the columns come from {@code getColumns()},
+ * which the engine fills from the query itself. Such a database therefore declares {@code C extends
  * ResultProcessor<?>}, as {@link JdbcDatabase} does; this interface is bound wider because a
  * consumer that only wants column metadata needs no rows.
  *

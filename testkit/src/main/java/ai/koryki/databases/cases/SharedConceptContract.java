@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import ai.koryki.catalog.WordingAudit;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test;
 public abstract class SharedConceptContract {
 
     /** The engine of this dialect over the catalog of the bed, in the language asked for. */
-    protected abstract Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(Locale locale);
+    protected abstract Engine<Headers, ListWithSqlResult<Headers>> engine(Locale locale);
 
     /** The resolver of the bed in the language asked for, for the wording check. */
     protected abstract LinkResolver resolver(Locale locale);

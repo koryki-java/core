@@ -56,7 +56,7 @@ class UnnestSourceTest {
             "FIND orders o, o unnest(o.items) i FETCH o.order_id, i.sku";
 
     private static LinkResolver resolver;
-    private static Generator<HeaderInfo> generator;
+    private static Generator<Headers> generator;
 
     @BeforeAll
     static void readNorthwind() {
@@ -65,7 +65,7 @@ class UnnestSourceTest {
                 new Generator<>(
                         resolver,
                         new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                        HeaderInfo::new);
+                        Headers::of);
     }
 
     private static Query bean(String kql) throws IOException {

@@ -19,7 +19,7 @@ package ai.koryki.postgresql.record;
 
 import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.postgresql.PostgreSQLUnavailable;
 import ai.koryki.postgresql.northwind.NorthwindPostgresql;
 
@@ -34,6 +34,6 @@ public class PostgreSQLVersionTest extends DatabaseVersionRecorder {
 
     @Override
     protected String version() throws Exception {
-        return first(new NorthwindPostgresql<ListWithSqlResult<HeaderInfo>>(), "SELECT version()");
+        return first(new NorthwindPostgresql<ListWithSqlResult<Headers>>(), "SELECT version()");
     }
 }

@@ -16,10 +16,10 @@
  */
 package ai.koryki.databases.cases;
 
-import ai.koryki.jdbc.ColumnInfo;
 import ai.koryki.jdbc.ListResult;
+import ai.koryki.jdbc.ResultInfo;
 
-public class ListWithSqlResult<C extends ColumnInfo> extends ListResult<C> {
+public class ListWithSqlResult<D extends ResultInfo> extends ListResult<D> {
 
     private String sql;
 

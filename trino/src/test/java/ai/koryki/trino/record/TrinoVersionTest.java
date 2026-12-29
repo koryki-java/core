@@ -19,7 +19,7 @@ package ai.koryki.trino.record;
 
 import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.northwind.TrinoMemory;
 
@@ -36,7 +36,7 @@ public class TrinoVersionTest extends DatabaseVersionRecorder {
     protected String version() throws Exception {
         return "Trino "
                 + first(
-                        TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("version"),
+                        TrinoMemory.<ListWithSqlResult<Headers>>database("version"),
                         "SELECT node_version FROM system.runtime.nodes LIMIT 1");
     }
 }

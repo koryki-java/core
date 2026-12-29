@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.oracle.OracleUnavailable;
 import ai.koryki.oracle.iql.SqlQueryRenderer;
 import ai.koryki.oracle.northwind.NorthwindOracle;
@@ -48,10 +48,10 @@ public class SharedConceptOracleTest extends SharedConceptContract {
     }
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(Locale locale) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> engine(Locale locale) {
         try {
             return EngineBuilder.headers(
-                            new NorthwindOracle<ListWithSqlResult<HeaderInfo>>(),
+                            new NorthwindOracle<ListWithSqlResult<Headers>>(),
                             resolver(locale),
                             () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                     .valueFormat(new StableFormat(Locale.ROOT))

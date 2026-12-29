@@ -25,7 +25,7 @@ import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.iql.validate.Violation;
 import ai.koryki.kql.Generator;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
@@ -60,11 +60,11 @@ class ExamplesQueriesTest {
     private static final Pattern BLOCK =
             Pattern.compile("```(kql|kql-invalid)\\n(.*?)```", Pattern.DOTALL);
 
-    private static Generator<HeaderInfo> generator() {
+    private static Generator<Headers> generator() {
         return new Generator<>(
                 NorthwindService.resolver(Locale.ENGLISH),
                 () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                HeaderInfo::new);
+                Headers::of);
     }
 
     /** From the classpath, as in {@link PromptQueriesTest}: what ships is what is read. */
@@ -121,7 +121,7 @@ class ExamplesQueriesTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("validExamples")
     void everyExampleIsValid(String query) {
-        Generator<HeaderInfo> generator = generator();
+        Generator<Headers> generator = generator();
         List<Violation> errors = generator.validateKQL(query);
         assertTrue(errors.isEmpty(), () -> query + "\n-- " + errors);
         assertDoesNotThrow(() -> generator.formatKQL(query), query);

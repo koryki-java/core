@@ -28,16 +28,18 @@ import ai.koryki.databases.typecheck.duckdb.TypecheckService;
 import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.iql.SqlRenderer;
-import ai.koryki.jdbc.ColumnInfo;
 import ai.koryki.jdbc.Database;
 import ai.koryki.jdbc.ListResult;
+import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.kql.Engine;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
+import ai.koryki.kql.KQLTranspiler;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
@@ -53,7 +55,7 @@ import org.junit.jupiter.api.Test;
 @SuppressWarnings("deprecation")
 class ServiceRendererTest {
 
-    private static final Database<ListResult<ColumnInfo>> NO_DATABASE = () -> {};
+    private static final Database<ListResult<ResultInfo>> NO_DATABASE = () -> {};
 
     private static SqlRenderer duckdb() {
         return new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC"));
@@ -61,7 +63,7 @@ class ServiceRendererTest {
 
     /** Every entry point of every service that takes a supplier, as the engine it produces. */
     private static List<Named> viaSupplier(Supplier<SqlRenderer> renderers) {
-        Supplier<ColumnInfo> info = HeaderInfo::new;
+        Function<KQLTranspiler, ResultInfo> info = Headers::of;
         Locale en = Locale.ENGLISH;
         List<Named> engines = new ArrayList<>();
         engines.add(
@@ -160,7 +162,7 @@ class ServiceRendererTest {
 
     /** The same twenty, with a renderer instance. */
     private static List<Named> viaInstance(SqlRenderer renderer) {
-        Supplier<ColumnInfo> info = HeaderInfo::new;
+        Function<KQLTranspiler, ResultInfo> info = Headers::of;
         Locale en = Locale.ENGLISH;
         List<Named> engines = new ArrayList<>();
         engines.add(

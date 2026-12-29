@@ -25,7 +25,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.databases.cases.TestUtil;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.postgresql.PostgreSQLUnavailable;
 import ai.koryki.postgresql.iql.SqlQueryRenderer;
 import ai.koryki.postgresql.northwind.NorthwindPostgresql;
@@ -37,7 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 @PostgreSQLUnavailable
-public class TypecheckDBEngineTest extends BaseEngineTest<HeaderInfo> {
+public class TypecheckDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override
     protected String schema() {
@@ -59,7 +59,7 @@ public class TypecheckDBEngineTest extends BaseEngineTest<HeaderInfo> {
         LinkResolver resolver = new LinkResolver(locale, db, schema, true);
         engine =
                 EngineBuilder.headers(
-                                new NorthwindPostgresql<ListWithSqlResult<HeaderInfo>>(),
+                                new NorthwindPostgresql<ListWithSqlResult<Headers>>(),
                                 resolver,
                                 () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                         .valueFormat(new StableFormat(Locale.ROOT))

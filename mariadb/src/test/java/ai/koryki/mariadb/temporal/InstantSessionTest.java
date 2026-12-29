@@ -28,7 +28,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.mariadb.MariadbUnavailable;
 import ai.koryki.mariadb.iql.SqlQueryRenderer;
 import ai.koryki.mariadb.northwind.NorthwindMariadb;
@@ -56,13 +56,13 @@ public class InstantSessionTest {
             "FIND check_temporal c FILTER c.nr = 1 FETCH c.timestamp_zoned";
 
     /** Fresh engine (and connection) under the current JVM default zone. */
-    private static Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine() throws Exception {
+    private static Engine<Headers, ListWithSqlResult<Headers>> engine() throws Exception {
         Locale locale = Locale.ENGLISH;
         Schema db = CatalogLoader.db(DB);
         Model schema = CatalogLoader.model(MODEL, locale);
         LinkResolver resolver = new LinkResolver(locale, db, schema, true);
         return EngineBuilder.headers(
-                        new NorthwindMariadb<ListWithSqlResult<HeaderInfo>>(),
+                        new NorthwindMariadb<ListWithSqlResult<Headers>>(),
                         resolver,
                         () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                 .valueFormat(new StableFormat(Locale.ROOT))

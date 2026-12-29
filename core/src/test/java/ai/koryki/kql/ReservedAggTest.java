@@ -35,7 +35,7 @@ import org.junit.jupiter.api.Test;
  */
 class ReservedAggTest {
 
-    private static Generator<HeaderInfo> generator;
+    private static Generator<Headers> generator;
 
     @BeforeAll
     static void generator() {
@@ -43,7 +43,7 @@ class ReservedAggTest {
                 new Generator<>(
                         NorthwindService.resolver(),
                         new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
-                        HeaderInfo::new);
+                        Headers::of);
     }
 
     @Test

@@ -19,7 +19,7 @@ package ai.koryki.oracle.record;
 
 import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.oracle.OracleUnavailable;
 import ai.koryki.oracle.northwind.NorthwindOracle;
 
@@ -34,7 +34,7 @@ public class OracleVersionTest extends DatabaseVersionRecorder {
 
     @Override
     protected String version() throws Exception {
-        var database = new NorthwindOracle<ListWithSqlResult<HeaderInfo>>();
+        var database = new NorthwindOracle<ListWithSqlResult<Headers>>();
         try {
             return "Oracle Database "
                     + first(

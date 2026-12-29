@@ -30,7 +30,7 @@ import ai.koryki.iql.LinkResolver;
 import ai.koryki.jdbc.ListResult;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.oracle.OracleDatabase;
 import ai.koryki.oracle.OracleUnavailable;
 import ai.koryki.oracle.northwind.NorthwindOracle;
@@ -189,9 +189,8 @@ class MixedCaseNameOracleTest {
         }
     }
 
-    private Engine<HeaderInfo, ListResult<HeaderInfo>> engine(LinkResolver resolver)
-            throws Exception {
-        OracleDatabase<ListResult<HeaderInfo>> database =
+    private Engine<Headers, ListResult<Headers>> engine(LinkResolver resolver) throws Exception {
+        OracleDatabase<ListResult<Headers>> database =
                 new OracleDatabase<>("mixedcase", NorthwindOracle.connection());
         return EngineBuilder.headers(
                         database, resolver, () -> new SqlQueryRenderer(ZoneId.of("UTC")))

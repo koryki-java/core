@@ -24,7 +24,7 @@ import ai.koryki.databases.cases.StableFormat;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.trino.TrinoUnavailable;
 import ai.koryki.trino.iql.SqlQueryRenderer;
 import ai.koryki.trino.northwind.TrinoMemory;
@@ -49,10 +49,10 @@ public class SharedConceptTrinoTest extends SharedConceptContract {
     }
 
     @Override
-    protected Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine(Locale locale) {
+    protected Engine<Headers, ListWithSqlResult<Headers>> engine(Locale locale) {
         try {
             return EngineBuilder.headers(
-                            TrinoMemory.<ListWithSqlResult<HeaderInfo>>database("shared"),
+                            TrinoMemory.<ListWithSqlResult<Headers>>database("shared"),
                             resolver(locale),
                             () -> new SqlQueryRenderer(java.time.ZoneId.of("UTC")))
                     .valueFormat(new StableFormat(Locale.ROOT))

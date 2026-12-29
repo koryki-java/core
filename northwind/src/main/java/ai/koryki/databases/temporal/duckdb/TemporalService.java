@@ -21,34 +21,38 @@ import ai.koryki.catalog.domain.Model;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlRenderer;
-import ai.koryki.jdbc.ColumnInfo;
 import ai.koryki.jdbc.Database;
+import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.jdbc.ResultProcessor;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
+import ai.koryki.kql.KQLTranspiler;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
-public class TemporalService<I extends ColumnInfo, P extends ResultProcessor<I>> {
+public class TemporalService<D extends ResultInfo, P extends ResultProcessor<D>> {
 
     public static final String DB = "/ai/koryki/duckdb/databases/temporal";
     public static final String ROOT = "/ai/koryki/duckdb/databases/temporal/model";
 
-    private final Engine<I, P> engine;
+    private final Engine<D, P> engine;
 
     /**
      * @param renderers makes the renderer for one query, see {@link EngineBuilder}; the service's
      *     engine asks for one every time, so it can be shared
      */
-    public static <I extends ColumnInfo, P extends ResultProcessor<I>> TemporalService<I, P> build(
-            Database<P> database, Supplier<? extends SqlRenderer> renderers, Supplier<I> supplier) {
-        return new TemporalService<>(database, renderers, supplier);
+    public static <D extends ResultInfo, P extends ResultProcessor<D>> TemporalService<D, P> build(
+            Database<P> database,
+            Supplier<? extends SqlRenderer> renderers,
+            Function<KQLTranspiler, D> info) {
+        return new TemporalService<>(database, renderers, info);
     }
 
-    public static <P extends ResultProcessor<ColumnInfo>> TemporalService<ColumnInfo, P> build(
+    public static <P extends ResultProcessor<ResultInfo>> TemporalService<ResultInfo, P> build(
             Database<P> database, Supplier<? extends SqlRenderer> renderers) {
 
-        return new TemporalService<>(database, renderers, HeaderInfo::new);
+        return new TemporalService<>(database, renderers, Headers::of);
     }
 
     /**
@@ -56,77 +60,80 @@ public class TemporalService<I extends ColumnInfo, P extends ResultProcessor<I>>
      *     time. Pass a supplier: {@code () -> new SqlQueryRenderer(dialect, zone)}.
      */
     @Deprecated
-    public static <I extends ColumnInfo, P extends ResultProcessor<I>> TemporalService<I, P> build(
-            Database<P> database, SqlRenderer renderer, Supplier<I> supplier) {
-        return new TemporalService<>(database, renderer, supplier);
+    public static <D extends ResultInfo, P extends ResultProcessor<D>> TemporalService<D, P> build(
+            Database<P> database, SqlRenderer renderer, Function<KQLTranspiler, D> info) {
+        return new TemporalService<>(database, renderer, info);
     }
 
     /**
-     * @deprecated see {@link #build(Database, SqlRenderer, Supplier)}
+     * @deprecated see {@link #build(Database, SqlRenderer, Function)}
      */
     @Deprecated
-    public static <P extends ResultProcessor<ColumnInfo>> TemporalService<ColumnInfo, P> build(
+    public static <P extends ResultProcessor<ResultInfo>> TemporalService<ResultInfo, P> build(
             Database<P> database, SqlRenderer renderer) {
 
-        return new TemporalService<>(database, renderer, HeaderInfo::new);
+        return new TemporalService<>(database, renderer, Headers::of);
     }
 
     /** Create Service with Locale.ENGLISH, not system default Locale! */
     public TemporalService(
-            Database<P> database, Supplier<? extends SqlRenderer> renderers, Supplier<I> supplier) {
-        this(database, renderers, java.util.Locale.ENGLISH, supplier);
+            Database<P> database,
+            Supplier<? extends SqlRenderer> renderers,
+            Function<KQLTranspiler, D> info) {
+        this(database, renderers, java.util.Locale.ENGLISH, info);
     }
 
     public TemporalService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,
             java.util.Locale locale,
-            Supplier<I> supplier) {
+            Function<KQLTranspiler, D> info) {
 
-        this(database, renderers, resolver(locale), supplier);
+        this(database, renderers, resolver(locale), info);
     }
 
     public TemporalService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,
             LinkResolver resolver,
-            Supplier<I> supplier) {
-        engine = new EngineBuilder<I, P>(database, resolver, renderers).info(supplier).build();
+            Function<KQLTranspiler, D> info) {
+        engine = new EngineBuilder<D, P>(database, resolver, renderers).info(info).build();
     }
 
     /**
      * Create Service with Locale.ENGLISH, not system default Locale!
      *
-     * @deprecated see {@link #build(Database, SqlRenderer, Supplier)}
+     * @deprecated see {@link #build(Database, SqlRenderer, Function)}
      */
     @Deprecated
-    public TemporalService(Database<P> database, SqlRenderer renderer, Supplier<I> supplier) {
-        this(database, renderer, java.util.Locale.ENGLISH, supplier);
+    public TemporalService(
+            Database<P> database, SqlRenderer renderer, Function<KQLTranspiler, D> info) {
+        this(database, renderer, java.util.Locale.ENGLISH, info);
     }
 
     /**
-     * @deprecated see {@link #build(Database, SqlRenderer, Supplier)}
+     * @deprecated see {@link #build(Database, SqlRenderer, Function)}
      */
     @Deprecated
     public TemporalService(
             Database<P> database,
             SqlRenderer renderer,
             java.util.Locale locale,
-            Supplier<I> supplier) {
+            Function<KQLTranspiler, D> info) {
 
-        this(database, renderer, resolver(locale), supplier);
+        this(database, renderer, resolver(locale), info);
     }
 
     /**
-     * @deprecated see {@link #build(Database, SqlRenderer, Supplier)}
+     * @deprecated see {@link #build(Database, SqlRenderer, Function)}
      */
     @Deprecated
     public TemporalService(
             Database<P> database,
             SqlRenderer renderer,
             LinkResolver resolver,
-            Supplier<I> supplier) {
-        engine = new EngineBuilder<I, P>(database, resolver, renderer).info(supplier).build();
+            Function<KQLTranspiler, D> info) {
+        engine = new EngineBuilder<D, P>(database, resolver, renderer).info(info).build();
     }
 
     public static LinkResolver resolver() {
@@ -141,7 +148,7 @@ public class TemporalService<I extends ColumnInfo, P extends ResultProcessor<I>>
         return resolver;
     }
 
-    public Engine<I, P> getEngine() {
+    public Engine<D, P> getEngine() {
         return engine;
     }
 }

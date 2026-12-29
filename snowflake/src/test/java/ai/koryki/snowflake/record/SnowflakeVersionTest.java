@@ -19,7 +19,7 @@ package ai.koryki.snowflake.record;
 
 import ai.koryki.databases.cases.DatabaseVersionRecorder;
 import ai.koryki.databases.cases.ListWithSqlResult;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
 import ai.koryki.snowflake.SnowflakeUnavailable;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
 
@@ -36,7 +36,7 @@ public class SnowflakeVersionTest extends DatabaseVersionRecorder {
     protected String version() throws Exception {
         return "Snowflake "
                 + first(
-                        new NorthwindSnowflake<ListWithSqlResult<HeaderInfo>>(),
+                        new NorthwindSnowflake<ListWithSqlResult<Headers>>(),
                         "SELECT CURRENT_VERSION()");
     }
 }

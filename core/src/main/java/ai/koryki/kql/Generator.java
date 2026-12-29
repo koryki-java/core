@@ -18,7 +18,7 @@ package ai.koryki.kql;
 
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlRenderer;
-import ai.koryki.jdbc.ColumnInfo;
+import ai.koryki.jdbc.ResultInfo;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 
 /**
  * Everything a KQL query yields without a database: validate, format, translate to SQL, determine
- * the output columns.
+ * what is known about the result.
  *
  * <p>The name says what it is for. Whoever <em>writes</em> KQL -- a language model or a human --
  * needs exactly this half and no connection: the loop of writing, checking and correcting runs
@@ -48,7 +48,7 @@ import java.util.function.Supplier;
  * and two renders on one instance overwrite each other -- see {@link SqlRenderer}. Every operation
  * asks the supplier for a renderer of its own and drops it when it is done, so a generator built
  * this way <em>can</em> be shared: what it holds is the {@link LinkResolver}, the supplier and the
- * column-info function, none of which changes. That takes a supplier that is itself safe to call
+ * result-info function, none of which changes. That takes a supplier that is itself safe to call
  * from several threads, and a lambda that makes a new renderer is.
  *
  * <p>The constructors that take a renderer instance are deprecated. They still work, but a
@@ -56,59 +56,45 @@ import java.util.function.Supplier;
  * time -- the opposite of "immutable, and therefore shareable", which this class used to say of
  * every generator. Passing a supplier instead costs a lambda.
  */
-public class Generator<I extends ColumnInfo> {
+public class Generator<D extends ResultInfo> {
 
     private final LinkResolver resolver;
     private final Supplier<? extends SqlRenderer> renderers;
 
-    private final Function<KQLTranspiler, List<I>> info;
+    private final Function<KQLTranspiler, D> info;
 
     private final String signature;
-
-    public static <I extends ColumnInfo> Function<KQLTranspiler, List<I>> getInfo(
-            Supplier<I> supplier) {
-        return t -> t.infos(supplier);
-    }
 
     /**
      * @param renderers makes the renderer for one operation; asked once for each, never kept. It
      *     has to hand out a renderer that nobody else holds -- {@code () -> new
      *     SqlQueryRenderer(dialect, zone)} -- or the generator is exactly as shareable as the one
      *     it hands out
+     * @param info describes the result of a query, {@code Headers::of} for headers and types only
      */
     public Generator(
             LinkResolver resolver,
             Supplier<? extends SqlRenderer> renderers,
-            Supplier<I> supplier) {
-
-        this(resolver, renderers, getInfo(supplier));
-    }
-
-    /**
-     * @param renderers see {@link #Generator(LinkResolver, Supplier, Supplier)}
-     */
-    public Generator(
-            LinkResolver resolver,
-            Supplier<? extends SqlRenderer> renderers,
-            Function<KQLTranspiler, List<I>> info) {
+            Function<KQLTranspiler, D> info) {
         this(resolver, renderers, info, null);
     }
 
     /**
      * The full constructor; {@link ai.koryki.kql.EngineBuilder} uses this one.
      *
-     * @param renderers see {@link #Generator(LinkResolver, Supplier, Supplier)}
+     * @param renderers see {@link #Generator(LinkResolver, Supplier, Function)}
+     * @param info describes the result of a query; required
      * @param signature given to every renderer this generator makes, see {@link #getRenderer()};
      *     {@code null} for no signature
      */
     public Generator(
             LinkResolver resolver,
             Supplier<? extends SqlRenderer> renderers,
-            Function<KQLTranspiler, List<I>> info,
+            Function<KQLTranspiler, D> info,
             String signature) {
         this.resolver = resolver;
         this.renderers = Objects.requireNonNull(renderers, "renderers");
-        this.info = info;
+        this.info = Objects.requireNonNull(info, "info");
         this.signature = signature;
     }
 
@@ -117,17 +103,7 @@ public class Generator<I extends ColumnInfo> {
      *     caller at a time. Pass a supplier: {@code () -> new SqlQueryRenderer(dialect, zone)}.
      */
     @Deprecated
-    public Generator(LinkResolver resolver, SqlRenderer renderer, Supplier<I> supplier) {
-
-        this(resolver, shared(renderer), getInfo(supplier));
-    }
-
-    /**
-     * @deprecated see {@link #Generator(LinkResolver, SqlRenderer, Supplier)}
-     */
-    @Deprecated
-    public Generator(
-            LinkResolver resolver, SqlRenderer renderer, Function<KQLTranspiler, List<I>> info) {
+    public Generator(LinkResolver resolver, SqlRenderer renderer, Function<KQLTranspiler, D> info) {
         this(resolver, shared(renderer), info);
     }
 
@@ -180,9 +156,9 @@ public class Generator<I extends ColumnInfo> {
         return transpiler(kql, renderer).getSql(renderer);
     }
 
-    public List<I> analyze(String kql) {
-        KQLTranspiler transpiler = transpiler(kql);
-        return info != null ? info.apply(transpiler) : java.util.Collections.emptyList();
+    /** What is known about the result of {@code kql} without running it. */
+    public D analyze(String kql) {
+        return info.apply(transpiler(kql));
     }
 
     /**
@@ -243,20 +219,20 @@ public class Generator<I extends ColumnInfo> {
         return renderer;
     }
 
-    /** The TypeDescriptor derivation that decorates the result; chosen at construction. */
-    public Function<KQLTranspiler, List<I>> getInfo() {
+    /** What describes the result of a query; chosen at construction. */
+    public Function<KQLTranspiler, D> getInfo() {
         return info;
     }
 
     /**
      * The same generator with a different signature -- connection (on an {@link Engine}), resolver,
-     * renderer supplier and column description are kept. See {@link #getRenderer()} for what
+     * renderer supplier and result description are kept. See {@link #getRenderer()} for what
      * happens with it.
      *
      * <p>The same replacement-over-mutation idiom as {@link Engine#withInfo}: the generator passed
      * in stays untouched.
      */
-    public Generator<I> withSignature(String signature) {
+    public Generator<D> withSignature(String signature) {
         return new Generator<>(resolver, renderers, info, signature);
     }
 

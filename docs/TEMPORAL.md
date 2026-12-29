@@ -356,7 +356,7 @@ session time zone so that engine-side clocks and zone-aware reads behave the sam
 for every client, and the SQL renderer, which writes the zone into the statement:
 
     ZoneId zone = ZoneId.of("Europe/Berlin");
-    Engine<HeaderInfo, ListWithSqlResult<HeaderInfo>> engine =
+    Engine<Headers, ListWithSqlResult<Headers>> engine =
             EngineBuilder.headers(
                             new PostgresqlDatabase<>("demo", connection, zone),  // pins the session
                             resolver,

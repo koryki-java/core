@@ -21,13 +21,15 @@ import ai.koryki.catalog.domain.Model;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlRenderer;
-import ai.koryki.jdbc.ColumnInfo;
 import ai.koryki.jdbc.Database;
+import ai.koryki.jdbc.ResultInfo;
 import ai.koryki.jdbc.ResultProcessor;
 import ai.koryki.kql.Engine;
 import ai.koryki.kql.EngineBuilder;
-import ai.koryki.kql.HeaderInfo;
+import ai.koryki.kql.Headers;
+import ai.koryki.kql.KQLTranspiler;
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -39,42 +41,46 @@ import java.util.function.Supplier;
  * database from {@code koryki-northwind-duckdb} on the class path. The renderers are suppliers: the
  * engine asks for one for every query, so it holds none and can be shared.
  */
-public class ComplexService<I extends ColumnInfo, P extends ResultProcessor<I>> {
+public class ComplexService<D extends ResultInfo, P extends ResultProcessor<D>> {
     public static final String DB = "/ai/koryki/duckdb/databases/complex";
     public static final String ROOT = "/ai/koryki/duckdb/databases/complex/model";
 
-    private final Engine<I, P> engine;
+    private final Engine<D, P> engine;
 
-    public static <I extends ColumnInfo, P extends ResultProcessor<I>> ComplexService<I, P> build(
-            Database<P> database, Supplier<? extends SqlRenderer> renderers, Supplier<I> supplier) {
-        return new ComplexService<>(database, renderers, supplier);
+    public static <D extends ResultInfo, P extends ResultProcessor<D>> ComplexService<D, P> build(
+            Database<P> database,
+            Supplier<? extends SqlRenderer> renderers,
+            Function<KQLTranspiler, D> info) {
+        return new ComplexService<>(database, renderers, info);
     }
 
-    public static <P extends ResultProcessor<ColumnInfo>> ComplexService<ColumnInfo, P> build(
+    public static <P extends ResultProcessor<ResultInfo>> ComplexService<ResultInfo, P> build(
             Database<P> database, Supplier<? extends SqlRenderer> renderers) {
-        return new ComplexService<>(database, renderers, HeaderInfo::new);
+        return new ComplexService<>(database, renderers, Headers::of);
     }
 
     /** Create the service with Locale.ENGLISH, not the system default locale. */
     public ComplexService(
-            Database<P> database, Supplier<? extends SqlRenderer> renderers, Supplier<I> supplier) {
-        this(database, renderers, Locale.ENGLISH, supplier);
+            Database<P> database,
+            Supplier<? extends SqlRenderer> renderers,
+            Function<KQLTranspiler, D> info) {
+        this(database, renderers, Locale.ENGLISH, info);
     }
 
     public ComplexService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,
             Locale locale,
-            Supplier<I> supplier) {
-        this(database, renderers, resolver(locale), supplier);
+            Function<KQLTranspiler, D> info) {
+        this(database, renderers, resolver(locale), info);
     }
 
     public ComplexService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,
             LinkResolver resolver,
-            Supplier<I> supplier) {
-        engine = new EngineBuilder<I, P>(database, resolver, renderers).info(supplier).build();
+            Function<KQLTranspiler, D> info) {
+        engine = new EngineBuilder<D, P>(database, resolver, renderers).info(info).build();
     }
 
     public static LinkResolver resolver() {
@@ -87,7 +93,7 @@ public class ComplexService<I extends ColumnInfo, P extends ResultProcessor<I>> 
         return new LinkResolver(locale, db, model, true);
     }
 
-    public Engine<I, P> getEngine() {
+    public Engine<D, P> getEngine() {
         return engine;
     }
 }
