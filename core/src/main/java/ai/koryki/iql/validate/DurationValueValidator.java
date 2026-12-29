@@ -38,23 +38,6 @@ import org.antlr.v4.runtime.RuleContext;
 /**
  * Reports a duration the engine cannot represent <em>as a value</em>, according to what the dialect
  * declares in {@link SqlDialect#intervalSupport()}.
- *
- * <p>Only the value path is at stake. In arithmetic no interval is ever built: {@code date +
- * 1y2mo1d} expands into chained per-unit steps, which is why that form works on every engine. The
- * two paths are told apart structurally, without type resolution — a duration that is an operand of
- * {@code +}/{@code −} alongside something that is not itself a duration is on the arithmetic path.
- *
- * <p>Why this is a validator and not a render-time exception: the default {@link
- * SqlDialect#durationLiteral} happily emits {@code INTERVAL '1' HOUR + INTERVAL '2' MINUTE}, and
- * MariaDB, SQL Server and SQLite — which have no interval type at all — inherited it. They
- * therefore produced SQL that only the database rejected, at a point with no position to report and
- * nothing in the catalog predicting it. Nine fixtures carried a hand-written {@code ignore=} marker
- * for that, which also suppressed their SQL check. Trino and Oracle failed the same way one step
- * later: they have {@code INTERVAL YEAR TO MONTH} and {@code INTERVAL DAY TO SECOND} but no type
- * spanning both, so a mixed duration is what they reject.
- *
- * <p>Deliberately conservative: it never reports a form the engine can render, and an exotic shape
- * it misses still reaches the render-time guard, which stays as the backstop.
  */
 public class DurationValueValidator implements Visitor, Collector<List<Violation>> {
 
@@ -90,20 +73,7 @@ public class DurationValueValidator implements Visitor, Collector<List<Violation
         this.support = dialect.intervalSupport();
     }
 
-    /**
-     * On a {@code SPLIT} engine, comparing the two interval families with each other.
-     *
-     * <p>Oracle stores {@code INTERVAL YEAR TO MONTH} and {@code INTERVAL DAY TO SECOND} as
-     * separate types with no conversion between them, so {@code c.interval_year_month > 1h2min3s}
-     * is not a value it can answer -- it raises ORA-00932. Every dialect with a single interval
-     * type answers it, which is why this is declared per dialect rather than rejected outright.
-     *
-     * <p>Which family a column belongs to is read from its {@code typeEncoding}, not from the text
-     * of its dialect type: {@code INTERVAL_YEAR_MONTH} and {@code INTERVAL_DAY_SECOND} exist for
-     * exactly this and are what the catalog declares. A duration literal is classified by its own
-     * units; a mixed one is left alone, because it has no value on this engine at all and the rule
-     * above has already said so.
-     */
+    /** On a {@code SPLIT} engine, comparing the two interval families with each other. */
     @Override
     public boolean visit(
             Deque<Object> deque, ai.koryki.iql.query.UnaryLogicalExpression comparison) {
@@ -159,7 +129,6 @@ public class DurationValueValidator implements Visitor, Collector<List<Violation
         return true;
     }
 
-    /** The interval sub-family an operand's declared type names, or null when it is not one. */
     private static CoreTypeEncoding intervalEncoding(ExpressionTypeResolver types, Expression e) {
         try {
             TypeDescriptor t = types.resolve(e);

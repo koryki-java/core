@@ -20,10 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * The units and quantity kinds a catalog can name, by the codes of {@code unit} and {@code
- * quantity} of a concept.
- */
 public final class UnitRegistry {
 
     private static final Map<String, Unit> UNITS = new LinkedHashMap<>();
@@ -83,9 +79,6 @@ public final class UnitRegistry {
         UNITS.put(code, new Unit(code, symbol, dim));
     }
 
-    /**
-     * @param decimals the display precision the unit itself prescribes (currency minor units)
-     */
     private static void unit(String code, String symbol, DimVector dim, int decimals) {
         UNITS.put(code, new Unit(code, symbol, dim, decimals));
     }
@@ -106,7 +99,6 @@ public final class UnitRegistry {
         return Optional.ofNullable(code == null ? null : KINDS.get(code));
     }
 
-    /** Canonical kind for a derived dimension: MONEY -> money, empty -> ratio, ... */
     public static Optional<QuantityKind> kindByDim(DimVector dim) {
         return Optional.ofNullable(KIND_BY_DIM.get(dim));
     }
@@ -114,12 +106,6 @@ public final class UnitRegistry {
     /**
      * The quantity a catalog declares by the codes of a unit and a kind, either of which may be
      * null.
-     *
-     * <p>The kind's dimension wins over the unit's. A unit without a kind has the kind of its
-     * dimension, so "EUR" alone is money. A kind without a unit has its default one, but not where
-     * a unit is given and nobody knows it: that is a quantity without a unit, and {@link
-     * ai.koryki.catalog.UnitAudit} lists it. With neither known the quantity is {@link
-     * Quantity#UNKNOWN}.
      */
     public static Quantity quantity(String unitCode, String kindCode) {
         Unit u = unit(unitCode).orElse(null);

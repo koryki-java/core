@@ -25,7 +25,6 @@ import ai.koryki.iql.query.Source;
 import java.util.Deque;
 import java.util.List;
 
-/** Push out expressions from select.order, to table.order. */
 public class PushOrderRule {
 
     public PushOrderRule() {}

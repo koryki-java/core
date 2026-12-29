@@ -27,12 +27,10 @@ public class MsgErrorListener extends BaseErrorListener {
 
     private static final long serialVersionUID = -4124163589762870231L;
 
-    /** More alternatives than this is no help to read; the message then names none. */
     private static final int MAX_EXPECTED = 8;
 
     private final boolean abort;
 
-    /** First character offset not yet covered by a reported lexer error. */
     private int lexerReach;
 
     private final List<Interval> panic = new ArrayList<>();
@@ -108,7 +106,6 @@ public class MsgErrorListener extends BaseErrorListener {
         }
     }
 
-    /** ANTLR's 0-based {@code charPositionInLine} as the 1-based column {@link Position} uses. */
     private static int column(int charPositionInLine) {
         return charPositionInLine + 1;
     }
@@ -170,11 +167,6 @@ public class MsgErrorListener extends BaseErrorListener {
         }
     }
 
-    /**
-     * The keywords and punctuation the grammar would have accepted at the failure, in the spelling
-     * a user types them. Tokens without a fixed spelling (identifiers, numbers) have no name worth
-     * showing and are left out, and so is a list too long to help.
-     */
     private static List<String> expected(Parser recognizer) {
         try {
             Vocabulary vocabulary = recognizer.getVocabulary();

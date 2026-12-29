@@ -106,7 +106,6 @@ class GeneratedListsOracleEngineTest extends GeneratedListsContract {
         try {
             statement.execute(sql);
         } catch (SQLException ignored) {
-            // nothing of that name: what is dropped here may not be there
         }
     }
 

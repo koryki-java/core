@@ -42,24 +42,6 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The injection tests that {@code core} can only half answer, finished against a running engine.
- *
- * <p>{@code core} asserts what the transpiler <em>writes</em>. That is the right assertion for a
- * renderer, but it takes one thing on faith: that the SQL it calls safe is read by a database the
- * way the tests read it. The step from "the payload is inside a literal" to "the database treats it
- * as data" is the step DuckDB takes here.
- *
- * <p>The distinction each case rests on is the one an injection either crosses or does not:
- *
- * <ul>
- *   <li>a tautology that stays data matches no company name, so the answer is <b>no rows</b> — an
- *       injection that lands makes it <b>every row</b>, and the two are not confusable;
- *   <li>a DDL payload that stays data leaves the table it names still standing;
- *   <li>a payload that reaches the statement changes the shape of the answer — a column that is not
- *       one of the query's own.
- * </ul>
- *
- * <p>The database is a temp copy of the Northwind file, taken by this class and used by nothing
- * else, so a payload that <em>did</em> land would damage only this copy.
  */
 public class SqlInjectionEngineTest {
 
@@ -100,7 +82,6 @@ public class SqlInjectionEngineTest {
         assertEquals(List.of(), rows("FIND customers c FILTER c.company_name = 'x\\' OR 1=1 --'"));
     }
 
-    /** The same through a set operand and through LIKE, which render by different paths. */
     @Test
     void theTautologyMatchesNothingThroughInAndLikeEither() {
         assertEquals(
@@ -153,12 +134,6 @@ public class SqlInjectionEngineTest {
      * and writes into the SQL unquoted. This payload used to <em>run</em>: it turned the query into
      * its own UNION arm and answered company names instead of intervals, with the trailing {@code
      * --} swallowing the generated FROM.
-     *
-     * <p>It is now refused at transpile time, and the assertion says transpile time rather than
-     * just "it threw". A malformed payload also throws — as a {@code SQLException} wrapped on its
-     * way back from the driver — and a test that accepted either would go on passing if the check
-     * were removed and the payload merely mistyped. A refusal with no cause and the function's name
-     * in it can only have come from the transpiler.
      */
     /**
      * A payload that <em>ran</em>, rather than one that merely broke the syntax: it adds a second
@@ -183,7 +158,6 @@ public class SqlInjectionEngineTest {
                 "the refusal should name the function: " + e.getMessage());
     }
 
-    /** A known unit still runs, so the check above did not simply turn the function off. */
     @Test
     void anHonestIntervalUnitStillRuns() {
         ListResult<Headers> r =

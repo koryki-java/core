@@ -48,28 +48,11 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * Names SQL cannot take bare, rendered for every dialect.
- *
- * <p>The corpus cannot cover this. Its 2726 fixtures all query northwind, whose names are plain
- * lowercase words, so the quoting branch never runs there - which is exactly the objection to
- * quoting only where it is needed. This test is the answer to it: a catalog built in memory whose
- * table is called {@code Umsatz 2026}, whose columns are {@code Order Date} and {@code order}, and
- * an assertion per dialect on what comes out.
- *
- * <p>In memory rather than as fixtures because the alternative is DDL for eight engines and eight
- * more golden trees, to assert something that needs no database at all: whether the renderer writes
- * a quote, and which one.
- *
- * <p>The three names are not invented. A CSV is named after its file and file names have spaces; a
- * spreadsheet header is prose; and {@code order} is what a column of order numbers gets called by
- * everyone who has never had to quote one.
- */
+/** Names SQL cannot take bare, rendered for every dialect. */
 class HostileIdentifierTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
 
-    /** Every dialect, with the quote characters it is supposed to write. */
     private static final Map<String, SqlDialect> DIALECTS =
             Map.of(
                     "duckdb", DuckdbBaseDialect.INSTANCE,
@@ -81,12 +64,7 @@ class HostileIdentifierTest {
                     "mariadb", MariadbDialect.INSTANCE,
                     "mssql", MssqlDialect.INSTANCE);
 
-    /**
-     * A catalog whose physical names are all things SQL refuses bare.
-     *
-     * <p>The model names beside them are what KQL addresses - lowercase, no spaces - which is the
-     * split that makes the query writable at all.
-     */
+    /** A catalog whose physical names are all things SQL refuses bare. */
     private static LinkResolver hostileCatalog() {
 
         Column orderDate = column("Order Date", "DATE", "DATE");
@@ -116,12 +94,6 @@ class HostileIdentifierTest {
         return new LinkResolver(Locale.ENGLISH, schema, model, true);
     }
 
-    /**
-     * A one-table catalog: {@code table} physically, exposing each {@code model -> physical} pair.
-     *
-     * <p>The cases below differ only in which name they make hostile, so they share this rather
-     * than each copying the six lines of schema assembly.
-     */
     private static LinkResolver catalog(
             String table, java.util.LinkedHashMap<String, String> columns) {
 
@@ -184,9 +156,6 @@ class HostileIdentifierTest {
         return a;
     }
 
-    /**
-     * Unchecked on purpose: the lambdas below iterate the dialects and cannot declare IOException.
-     */
     private static String sql(SqlDialect dialect, String kql) {
         try {
             KQLTranspiler transpiler =
@@ -247,8 +216,6 @@ class HostileIdentifierTest {
 
     @Test
     void aKeywordIsQuotedAlthoughItLooksLikeAnOrdinaryName() {
-        // The case that would otherwise reach production: `order` passes every pattern check
-        // there is. Nothing about it looks like it needs quoting, and it stops the parser.
         String kql = "FIND umsatz_2026 u FETCH u.bestellnummer";
 
         DIALECTS.forEach(
@@ -315,16 +282,7 @@ class HostileIdentifierTest {
                 });
     }
 
-    /**
-     * A block's column list is quoted like every other identifier position.
-     *
-     * <p>The regression this exists for: {@code WITH b (...)} was the one position that never
-     * reached the quoting helper, so it emitted whatever the catalog held. Here the block projects
-     * a field with no label of its own, which makes its header the <em>physical</em> column - so
-     * the list gets {@code order}, a word that stops the parser, while every reference to it inside
-     * the block body was already being quoted correctly. That mismatch inside a single statement is
-     * what made it hard to see.
-     */
+    /** A block's column list is quoted like every other identifier position. */
     @Test
     void aBlockColumnListIsQuotedLikeEveryOtherPosition() {
         String kql =
@@ -356,13 +314,7 @@ class HostileIdentifierTest {
                 });
     }
 
-    /**
-     * An output alias is quoted when it is a keyword.
-     *
-     * <p>Asserted here rather than left to the one golden that happens to cover it ({@code
-     * duration_display.sql}, whose {@code AS "full"} moved when quoting arrived). A golden records
-     * what the renderer did; this records what it is supposed to do.
-     */
+    /** An output alias is quoted when it is a keyword. */
     @Test
     void anOutputAliasThatIsAKeywordIsQuoted() {
         LinkResolver r = catalog("umsatz", columns("betrag", "betrag"));
@@ -382,7 +334,6 @@ class HostileIdentifierTest {
                 });
     }
 
-    /** GROUP BY and ORDER BY reach the column through the same path the SELECT list does. */
     @Test
     void groupByAndOrderByQuoteWhatTheSelectListQuotes() {
         String sql =
@@ -398,14 +349,7 @@ class HostileIdentifierTest {
         assertTrue(sql.contains("\"Order Date\""), sql);
     }
 
-    /**
-     * A quote character inside a name is escaped, not treated as the name's own delimiter.
-     *
-     * <p>The strip that removes redundant quotes used to take the two ends independently, so a name
-     * that merely <em>contained</em> one lost its last character: {@code He said "hi"} became
-     * {@code He said "hi} and rendered as a column nobody has - the wrong name, and no error to say
-     * so. Only MariaDB and SQL Server, whose delimiters are not the double quote, were unaffected.
-     */
+    /** A quote character inside a name is escaped, not treated as the name's own delimiter. */
     @Test
     void aNameContainingAQuoteIsEscapedNotTruncated() {
         String hostile = "He said \"hi\"";
@@ -426,15 +370,7 @@ class HostileIdentifierTest {
                 });
     }
 
-    /**
-     * A word is reserved on the engines that reserve it, and nowhere else.
-     *
-     * <p>{@code date} is an ordinary column name on seven of the eight and a parser error on
-     * Oracle. One shared list cannot express that: widening it quotes the name everywhere, which on
-     * Oracle and Snowflake changes which column it resolves to, and leaving it out breaks Oracle.
-     * Both catalogs in this project that use the name ({@code date} and {@code long}, in covid19)
-     * went bare until the list moved onto the dialect.
-     */
+    /** A word is reserved on the engines that reserve it, and nowhere else. */
     @Test
     void aReservedWordIsJudgedByTheEngineThatReservesIt() {
         LinkResolver r = catalog("umsatz", columns("tag", "date"));

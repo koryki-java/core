@@ -37,7 +37,6 @@ class ArithmeticOperandsTest {
 
     private static final String[] OPERATORS = {"negate", "add", "minus", "multiply", "divide"};
 
-    /** The families arithmetic is actually defined for, per docs/TEMPORAL.md. */
     private static final CoreTypeFamily[] ARITHMETIC = {
         CoreTypeFamily.INTEGER, CoreTypeFamily.DECIMAL, CoreTypeFamily.FLOAT,
         CoreTypeFamily.DATE, CoreTypeFamily.TIME, CoreTypeFamily.TIMESTAMP,

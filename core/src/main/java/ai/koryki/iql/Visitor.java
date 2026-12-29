@@ -112,14 +112,6 @@ public interface Visitor {
 
     default void leave(Exists column) {}
 
-    /**
-     * Returns the n-th element from the deque. n = 1 → element n = 2 → second element
-     *
-     * @param deque the deque to read from
-     * @param n 1-based index from the strat
-     * @param <E> element type
-     * @return Optional with the n-th element or Optional.empty()
-     */
     static <E> Optional<E> getNthElement(Deque<E> deque, int n) {
         if (deque == null || n <= 0 || n > deque.size()) {
             return Optional.empty();

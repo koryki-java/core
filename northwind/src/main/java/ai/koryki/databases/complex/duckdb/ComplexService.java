@@ -31,10 +31,6 @@ import java.util.function.Supplier;
  * The test bed for complex types: the table {@code check_complex} of the Northwind DuckDB database,
  * one column per shape of ARRAY, STRUCT, MAP and JSON, and nestings of them. DuckDB only, because
  * the other dialects have no counterpart for most of it.
- *
- * <p>Like the other beds, it needs the catalog from {@code koryki-northwind-catalog} and the
- * database from {@code koryki-northwind-duckdb} on the class path. The renderers are suppliers: the
- * engine asks for one for every query, so it holds none and can be shared.
  */
 public class ComplexService<D extends ResultInfo, P extends ResultProcessor<D>>
         extends SampleService<D, P> {
@@ -42,7 +38,6 @@ public class ComplexService<D extends ResultInfo, P extends ResultProcessor<D>>
     public static final String DB = "/ai/koryki/duckdb/databases/complex";
     public static final String ROOT = "/ai/koryki/duckdb/databases/complex/model";
 
-    /** With {@link Locale#ENGLISH}, not with the default locale of the system. */
     public ComplexService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,

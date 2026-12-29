@@ -32,15 +32,6 @@ public interface ValueFormat {
      * The column-aware form, which is what {@link ResultProcessor#formatRow} calls: the column info
      * carries more than its type — a {@code Presentation} says how the values should read, and the
      * SQL type cannot.
-     *
-     * <p>A default rather than a second abstract method on purpose. Every existing implementation
-     * overrides only {@code format(value, type)}, this delegates there virtually, so their
-     * behaviour is unchanged — including {@code StableFormat}, whose normalisation the CSV goldens
-     * of eight dialects depend on. A presentation-aware formatter overrides this one instead.
-     *
-     * <p>A separate name rather than an overload: {@code format(value, null)} would be ambiguous
-     * between {@code TypeDescriptor} and {@code ColumnInfo}, which are unrelated reference types.
-     * Two existing call sites hit that the moment the overload existed.
      */
     default String formatColumn(Object value, ColumnInfo info) {
         return format(value, info == null ? null : info.getTypeDescriptor());

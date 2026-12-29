@@ -30,11 +30,6 @@ import java.util.Locale;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Loads catalog objects from JSON resources on the classpath: the physical {@link Schema} ({@code
- * db.json}), the semantic {@link Model} ({@code model.json}, locale-scoped), the FK blacklist and
- * link-info side files. The write/output side lives in {@link Util}.
- */
 public class CatalogLoader {
 
     public static final String DB_RESOURCE = "/db.json";
@@ -82,7 +77,6 @@ public class CatalogLoader {
         return r + s;
     }
 
-    /** The mapper that reads a schema: the entries of a concept are a string or an object. */
     private static ObjectMapper schemaMapper() {
         return JsonMapper.builder().addModule(new SchemaModule()).build();
     }

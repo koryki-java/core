@@ -70,7 +70,6 @@ class ParserLimitsTest {
                 ParserLimits.DEFAULT.maxDepth(), ParserLimits.DEFAULT.maxTokens(), maxChars);
     }
 
-    /** "FIND " and then spaces without end, counting what was read. */
     private static final class EndlessReader extends Reader {
         private long read;
 
@@ -165,7 +164,7 @@ class ParserLimitsTest {
         reader.setLimits(chars(Integer.MAX_VALUE));
         reader.getQuery();
 
-        assertEquals(ParserLimits.DEFAULT.maxTokens() + 1, reader.getTokenCount()); // with EOF
+        assertEquals(ParserLimits.DEFAULT.maxTokens() + 1, reader.getTokenCount());
         assertTrue(
                 reader.getPanic().stream().anyMatch(i -> i.getMsg().contains("too long")),
                 reader.getPanic().toString());
@@ -217,7 +216,6 @@ class ParserLimitsTest {
                                                     new SqlQueryRenderer(
                                                             DuckdbBaseDialect.INSTANCE,
                                                             ZoneId.of("UTC"))));
-            // the chain is also too long; either limit refuses it
             assertTrue(
                     e.getMessage().contains("nested too deeply")
                             || e.getMessage().contains("too long"),
@@ -230,7 +228,7 @@ class ParserLimitsTest {
         KQLReader kql = new KQLReader(SIMPLE);
         kql.setLimits(chars(10));
         assertOnePanic(panic(kql), "more than 10 characters");
-        assertEquals(1, kql.getTokenCount()); // EOF alone
+        assertEquals(1, kql.getTokenCount());
 
         IQLReader iql = new IQLReader(iqlParens(1));
         iql.setLimits(chars(10));

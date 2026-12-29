@@ -39,18 +39,6 @@ import org.junit.jupiter.api.Test;
  * {@code model.json} are ordinary files that an application loads from its own resources — and an
  * application that generates or accepts them (from a scaffolding run, a tenant upload, a database
  * introspection nobody sanitised) is handing this library attacker-controlled identifiers.
- *
- * <p>A physical table or column name is not a value, so it cannot be a literal and cannot be a bind
- * parameter. It is written into the statement as an identifier, and the only defence available is
- * the dialect's quoting — {@code "…"} with an embedded quote doubled, backticks on MariaDB,
- * brackets on SQL Server. These tests hold the catalog to that: a name carrying a quote, a
- * semicolon and a comment marker must come out as a name, in every position the renderer puts one.
- *
- * <p>The positions matter individually, and the CTE column list says why. {@code
- * SqlQueryRenderer.toHeader} is documented as "the only identifier position that never reached
- * {@code normal}" — it once emitted a physical column name raw while the same name inside the block
- * body was quoted correctly. One position that forgets to quote is all an injection needs, so the
- * cases below walk FROM, the projection, the WHERE and the {@code WITH b (…)} list.
  */
 public class CatalogIdentifierInjectionTest {
 

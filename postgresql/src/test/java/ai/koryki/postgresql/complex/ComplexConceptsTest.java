@@ -28,10 +28,6 @@ import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeDescriptorParser;
 import org.junit.jupiter.api.Test;
 
-/**
- * The concepts of the PostgreSQL complex bed: composite types as structs, arrays, and jsonb. No
- * connection is needed.
- */
 class ComplexConceptsTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};

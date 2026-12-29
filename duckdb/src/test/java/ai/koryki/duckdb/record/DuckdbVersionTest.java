@@ -23,9 +23,6 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
-/**
- * The version of DuckDB this suite ran against, for the record of a release: the one in the driver.
- */
 public class DuckdbVersionTest extends DatabaseVersionRecorder {
 
     @Override

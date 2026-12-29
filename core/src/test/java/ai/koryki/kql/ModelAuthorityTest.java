@@ -30,14 +30,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * model.json is the language, and a rejected name says what to write instead.
- *
- * <p>KQL used to accept any physical column of the underlying table as well as the model's
- * attributes, which made db.json a second, undocumented vocabulary: a query could name a foreign
- * key the model deliberately hides behind a link and be told nothing, right up until it ran on a
- * dialect whose schema spelled it differently.
- */
+/** model.json is the language, and a rejected name says what to write instead. */
 public class ModelAuthorityTest {
 
     private static final FunctionRenderer FUNCTIONS =
@@ -66,14 +59,12 @@ public class ModelAuthorityTest {
                 () -> v.getFirst().getMessage());
     }
 
-    /** The attributes the model does expose keep working, suggestions and all. */
     @Test
     void anAttributeTheModelExposesStillValidates() {
         assertEquals(
                 List.of(), errors("FIND orders o FETCH o.order_id, o.freight, o.customer_id", en));
     }
 
-    /** A misspelt column names the entity's own attributes, and nothing wider. */
     @Test
     void aMisspeltColumnIsToldWhichAttributeWasMeant() {
         List<Violation> v = errors("FIND customers c FETCH c.company_nmae", en);
@@ -86,11 +77,6 @@ public class ModelAuthorityTest {
 
     /**
      * Writing a name in another convention is still an error — it just says which spelling wins.
-     *
-     * <p>Only the separator case can be tested through the language: a KQL identifier is
-     * lowercase-only, so {@code orderId} and {@code ORDER_ID} never reach validation at all — the
-     * lexer rejects them first. Normalization still folds case, which costs nothing and covers the
-     * names that arrive quoted or through another front end.
      */
     @Test
     void aDifferentSpellingConventionIsAnErrorWithTheModelSpelling() {
@@ -116,7 +102,6 @@ public class ModelAuthorityTest {
         assertEquals(List.of(), errors("FIND bestellungen o FETCH o.bestell_id", de));
     }
 
-    /** An unknown entity is offered the entities, and the source is named — it used not to be. */
     @Test
     void anUnknownSourceNamesItselfAndSuggests() {
         List<Violation> v = errors("FIND custmers c FETCH c.company_name", en);
@@ -128,7 +113,6 @@ public class ModelAuthorityTest {
         assertEquals("invalid source 'custmers' — did you mean 'customers'?", source.getMessage());
     }
 
-    /** An explicit join column list is held to the same rule as any other field. */
     @Test
     void anExplicitJoinColumnMustAlsoBeAModelAttribute() {
         List<Violation> v =
@@ -144,7 +128,6 @@ public class ModelAuthorityTest {
                 () -> "the hidden foreign key must be rejected here too: " + v);
     }
 
-    /** A misspelt function is offered the calls the dialect knows — and only the calls. */
     @Test
     void aMisspeltFunctionIsToldWhichCallWasMeant() {
         List<Violation> v = warnings("FIND orders o FETCH upperr(o.ship_city)", en);

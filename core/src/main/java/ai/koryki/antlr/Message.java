@@ -39,24 +39,20 @@ public record Message(String bundle, String key, List<Object> values) implements
     private static final ResourceBundle.Control CONTROL =
             ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES);
 
-    /** A text of core. */
     public static Message of(String key, Object... values) {
         return new Message(CORE, key, texts(values));
     }
 
-    /** The values as they are read later: messages stay, everything else is a text from here on. */
     public static List<Object> texts(Object... values) {
         return java.util.Arrays.stream(values)
                 .map(v -> v instanceof Message ? v : (Object) String.valueOf(v))
                 .toList();
     }
 
-    /** A text that is not translated: the same in every language. */
     public static Message plain(String text) {
         return new Message(null, String.valueOf(text), List.of());
     }
 
-    /** Several texts one after the other. */
     public static Message join(Object... parts) {
         String all =
                 java.util.stream.IntStream.range(0, parts.length)
@@ -65,7 +61,6 @@ public record Message(String bundle, String key, List<Object> values) implements
         return new Message(null, all, texts(parts));
     }
 
-    /** The parts as "a, b or c", in the language the whole is read in. */
     public static Message or(List<String> parts) {
         return parts.size() < 2
                 ? plain(String.join("", parts))
@@ -75,7 +70,6 @@ public record Message(String bundle, String key, List<Object> values) implements
                         parts.get(parts.size() - 1));
     }
 
-    /** The text in a language, in English where it has none. */
     public String in(Locale locale) {
         String text =
                 bundle == null
@@ -102,7 +96,6 @@ public record Message(String bundle, String key, List<Object> values) implements
         return b.toString();
     }
 
-    /** The text in English. */
     @Override
     public String toString() {
         return in(Locale.ROOT);

@@ -40,41 +40,13 @@ import java.util.Optional;
  * A comparison of one key of a map with a text, asked of the database as containment when an index
  * can answer it that way: {@code t.attrs@color = 'red'} as {@code attrs @> '{"color":"red"}'}
  * instead of {@code attrs ->> 'color' = 'red'}.
- *
- * <p>The two are the same question only under conditions, and the rewrite is made only where all of
- * them hold; where one is in doubt the comparison stays as it was.
- *
- * <ul>
- *   <li><b>An unknown counts as false.</b> A missing key makes the comparison NULL and the
- *       containment false. Under a filter they drop the same rows; under a negation, in an
- *       expression that is a value, they do not. The caller therefore asks only for a position that
- *       no negation is above and that is a filter.
- *   <li><b>The values are text.</b> The comparison reads the value as text, so a JSON number 1
- *       equals '1'; containment of the string "1" does not match the number. The catalog declares
- *       the map's value as text, and that declaration is the contract: data that breaks it is data
- *       the catalog describes wrongly.
- *   <li><b>One key.</b> A path is rewritten only when it is one key of the map itself. A deeper
- *       path, a position, a slice and a key the catalog types otherwise stay as they were.
- *   <li><b>An index asks for it.</b> The table must have an index over all rows of the column that
- *       the dialect says answers containment, and none over this very key: a btree on the key
- *       answers the comparison better, and nothing is rewritten against it.
- * </ul>
- *
- * <p>Without `indexes` in the catalog nothing is rewritten, so a catalog that says nothing gets the
- * SQL it always got.
  */
 final class JsonContainment {
 
     private JsonContainment() {}
 
-    /** A comparison that can be asked as containment. */
     record Candidate(String column, String columnSql, String key, String value) {}
 
-    /**
-     * The comparison as a candidate, or null when any condition fails.
-     *
-     * @param indent the indentation the column is rendered with
-     */
     static Candidate candidate(SqlSelectRenderer renderer, UnaryLogicalExpression u, int indent) {
         if (u.getExists() != null
                 || u.getNode() != null
@@ -165,7 +137,6 @@ final class JsonContainment {
                 column, renderer.toSql(selection.getBase(), indent), selector.key(), value);
     }
 
-    /** The text of a literal that is nothing but a text; null for every other expression. */
     private static String textLiteral(Expression e) {
         if (e.getText() == null
                 || e.getField() != null
@@ -195,7 +166,6 @@ final class JsonContainment {
         return table.isPresent() ? table : Tables.find(resolver.getSchema(), entity);
     }
 
-    /** The containment of a single comparison, or null when it is not a candidate. */
     static String render(SqlSelectRenderer renderer, UnaryLogicalExpression u, int indent) {
         Candidate c = candidate(renderer, u, indent);
         if (c == null) {

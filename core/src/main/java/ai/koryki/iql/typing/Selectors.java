@@ -46,18 +46,10 @@ public final class Selectors {
 
     private Selectors() {}
 
-    /**
-     * The type after every step, or a {@link SelectorException} naming the first one that fails.
-     */
     public static TypeDescriptor apply(TypeDescriptor base, List<Selector> steps) {
         return apply(base, steps, PartNames.PLAIN);
     }
 
-    /**
-     * As {@link #apply(TypeDescriptor, List)}, and a step that fails says so in the names of a
-     * model: the fields of a struct, and the type that is shown, are called what {@code names}
-     * calls them.
-     */
     public static TypeDescriptor apply(TypeDescriptor base, List<Selector> steps, PartNames names) {
         TypeDescriptor type = base;
         PartNames at = names;
@@ -69,7 +61,6 @@ public final class Selectors {
         return type;
     }
 
-    /** The names inside the part a step goes to. */
     private static PartNames next(TypeDescriptor type, Selector step, PartNames names) {
         if (names == PartNames.PLAIN || type == null) {
             return names;
@@ -119,12 +110,10 @@ public final class Selectors {
         return type;
     }
 
-    /** The type after one step; a renderer follows the chain with it. */
     public static TypeDescriptor step(TypeDescriptor type, Selector step) {
         return step(type, step, PartNames.PLAIN);
     }
 
-    /** The type after one step, with a failure said in the names of a model. */
     public static TypeDescriptor step(TypeDescriptor type, Selector step, PartNames names) {
         String text = IQLSerializer.selector(step);
         if (type == null || type.getTypeFamily() == null) {
@@ -249,7 +238,6 @@ public final class Selectors {
         return null;
     }
 
-    /** A position in a declared shape: the element of a list, or the value of an integer key. */
     private static TypeDescriptor positional(TypeDescriptor shape, String text) {
         if (CoreTypeFamily.ARRAY.equals(shape.getTypeFamily())) {
             return shape.element();

@@ -97,7 +97,6 @@ class SelectorTypingTest {
         return new Typed(query, iqlToContext, visibility, selects.get(0));
     }
 
-    /** The portable type of the one FETCH item, resolved in the scope of its select. */
     private static String typeOf(String expression) throws IOException {
         Typed t = map("FIND check_complex t FETCH " + expression);
         ExpressionTypeResolver types =
@@ -122,8 +121,6 @@ class SelectorTypingTest {
         return v.collect();
     }
 
-    // ---- lists --------------------------------------------------------------------------------
-
     @ParameterizedTest
     @CsvSource(
             delimiter = '|',
@@ -144,8 +141,6 @@ class SelectorTypingTest {
     void listsGiveElementsAndLists(String expression, String expected) throws IOException {
         assertEquals(expected, typeOf(expression));
     }
-
-    // ---- structs ------------------------------------------------------------------------------
 
     @ParameterizedTest
     @CsvSource(
@@ -169,8 +164,6 @@ class SelectorTypingTest {
         assertEquals(expected, typeOf(expression));
     }
 
-    // ---- maps ---------------------------------------------------------------------------------
-
     @ParameterizedTest
     @CsvSource(
             delimiter = '|',
@@ -186,8 +179,6 @@ class SelectorTypingTest {
         assertEquals(expected, typeOf(expression));
     }
 
-    // ---- nesting ------------------------------------------------------------------------------
-
     @ParameterizedTest
     @CsvSource(
             delimiter = '|',
@@ -197,10 +188,7 @@ class SelectorTypingTest {
                 "t.items@1@opts@1|TEXT",
                 "t.items@2:3|ARRAY(STRUCT(sku:TEXT,qty:INTEGER,price:DECIMAL,opts:ARRAY(TEXT)))",
                 "t.events@1@ts|TIMESTAMP",
-                // list of maps (text keys) of structs holding a list: position, key, field,
-                // position
                 "t.deep@1@m@a@2|INTEGER",
-                // ... and a map with integer keys to lists: a key, then a position
                 "t.deep@1@m@b@1@1|TEXT",
             })
     void nestingFollowsEveryStep(String expression, String expected) throws IOException {
@@ -255,8 +243,6 @@ class SelectorTypingTest {
 
         assertTrue(String.valueOf(e.getMessage()).contains("different structures"), e.getMessage());
     }
-
-    // ---- what does not fit --------------------------------------------------------------------
 
     @ParameterizedTest
     @CsvSource(

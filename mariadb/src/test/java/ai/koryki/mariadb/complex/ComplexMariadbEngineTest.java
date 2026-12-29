@@ -35,10 +35,6 @@ import java.time.ZoneId;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * The complex-types test bed on MariaDB, which has one nested value, JSON. The queries live in this
- * module: the answers are those of JSON_VALUE and JSON_QUERY.
- */
 @MariadbUnavailable
 public class ComplexMariadbEngineTest extends BaseEngineTest<Headers> {
 

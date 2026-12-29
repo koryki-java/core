@@ -27,15 +27,6 @@ import java.util.List;
  * ai.koryki.iql.query.Duration} (which is never a value; it renders to dialect SQL). The boundary
  * decoder ({@link CoreDecoder} and the dialect decoders) produces this from a native interval
  * object or an encoded column.
- *
- * <p>Holds the three independent fields every supported dialect stores — <b>months, days,
- * nanoseconds</b> — kept separate (not normalized) because months are variable-length and days vary
- * under DST. This losslessly covers Postgres/DuckDB (months+days+µs), Oracle
- * YEAR&nbsp;TO&nbsp;MONTH (months) and Oracle DAY&nbsp;TO&nbsp;SECOND (days+nanos), and the mixed
- * KQL duration {@code 1y2mo3d4h}. Maps to {@code java.time.Period} when it is months/days only, to
- * {@code Duration} when nanos only, and stays a true mixed amount otherwise. Implements {@link
- * TemporalAmount} so it can be added to a {@code Temporal}; {@code LocaleFormat} renders it for
- * display.
  */
 public final class Interval implements TemporalAmount {
 
@@ -93,8 +84,6 @@ public final class Interval implements TemporalAmount {
         return of(-months, -days, -nanos);
     }
 
-    // --- TemporalAmount -----------------------------------------------------
-
     @Override
     public long get(TemporalUnit unit) {
         if (unit == ChronoUnit.MONTHS) return months;
@@ -123,8 +112,6 @@ public final class Interval implements TemporalAmount {
         if (nanos != 0) temporal = temporal.minus(nanos, ChronoUnit.NANOS);
         return temporal;
     }
-
-    // --- value semantics ----------------------------------------------------
 
     @Override
     public boolean equals(Object o) {

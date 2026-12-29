@@ -25,11 +25,6 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 
-/**
- * What a catalog may say about the storage of a time value (docs/TEMPORAL.md, "Catalogs"): the
- * encodings a column can carry are checked when the catalog is read, so a wrong spelling fails
- * there and not as shifted values in a query.
- */
 class TemporalEncodingTest {
 
     @Test
@@ -40,7 +35,6 @@ class TemporalEncodingTest {
         assertEquals(ChronoUnit.NANOS, EpochTypeEncoding.parse("EPOCH:NANOS").getUnit());
     }
 
-    /** Any other unit was accepted and read as SECONDS, so a misspelling shifted every value. */
     @Test
     void anEpochInAnyOtherUnitIsRefused() {
         for (String name :
@@ -69,7 +63,6 @@ class TemporalEncodingTest {
         assertEquals(CoreTypeFamily.TIMESTAMP, wallClock.family());
     }
 
-    /** A DATE is a calendar day: there is no zone to convert it from, so there is no encoding. */
     @Test
     void aDateWallClockIsNoLongerSupported() {
         assertTrue(WallClockEncoding.matches("DATE_WALLCLOCK:America/New_York"));

@@ -85,7 +85,6 @@ public class PostgresDecoder extends CoreDecoder {
         return values;
     }
 
-    /** The Java value of a field or element, from its text and the type the catalog says. */
     private static Object typed(Object raw, TypeDescriptor td) {
         if (raw == null) {
             return null;

@@ -38,10 +38,6 @@ import java.util.List;
 /**
  * Functions that take a list and a lambda: {@code list_transform(c.tags, x -> upper(x))}, {@code
  * list_filter(c.scores, x -> x > 10)}, {@code list_reduce(c.scores, (a, b) -> a + b)}.
- *
- * <p>Registered unsupported in the standard catalog and supported again by the dialects that have
- * lambdas, so that every other dialect rejects them with a violation instead of sending a call its
- * engine does not know.
  */
 public final class ListFunctions {
 
@@ -63,11 +59,6 @@ public final class ListFunctions {
         }
     }
 
-    /**
-     * A working definition of one of the list functions, for a dialect that renders it its own way:
-     * it sets a template, or overrides {@code renderBody} on a copy of this, and registers it over
-     * the rejected one.
-     */
     public static FunctionDefinition supported(String name) {
         return definitions().stream()
                 .filter(d -> d.getName().equals(name))
@@ -91,7 +82,6 @@ public final class ListFunctions {
         return all;
     }
 
-    /** A call of one of the functions of this class with the arguments as expressions. */
     private static Expression call(String name, Expression... arguments) {
         Function function = new Function();
         function.setFunc(name);
@@ -118,10 +108,6 @@ public final class ListFunctions {
                 : "(" + passing + " > 0)";
     }
 
-    /**
-     * Whether a call of {@code list_sort} asks for the descending order: its second argument is the
-     * text {@code 'asc'} (also when it is left out) or {@code 'desc'}.
-     */
     public static boolean descending(Function function) {
         if (function.getArguments().size() < 2) {
             return false;
@@ -287,11 +273,6 @@ public final class ListFunctions {
                                 "The mean of the elements as a floating point number, NULL elements ignored."));
     }
 
-    /**
-     * What makes a list into rows. Not a value, so of the kind {@link FunctionKind#SOURCE}: it is
-     * written where a source is, {@code o unnest(o.items) i}, and each row is an element, whose
-     * fields are the columns of the alias.
-     */
     private static List<FunctionDefinition> sourceDefinitions() {
         return List.of(
                 new FunctionDefinition("unnest", ReturnTypes.ELEMENT_OF_LIST, FunctionKind.SOURCE)

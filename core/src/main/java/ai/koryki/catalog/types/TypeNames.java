@@ -16,12 +16,6 @@
  */
 package ai.koryki.catalog.types;
 
-/**
- * Physical type-name vocabulary: the dialect type-name strings (the value of a {@link
- * TypeDescriptor#getPhysicalTypeName()}). Extracted from {@link TypeDescriptor} because these names
- * are a separate concern from the descriptor value type — they are the vocabulary consumed by
- * {@link TypeDescriptorParser} and the dialects.
- */
 public final class TypeNames {
 
     private TypeNames() {}
@@ -31,13 +25,11 @@ public final class TypeNames {
     public static final String TYPE_REAL = "REAL";
     public static final String TYPE_DOUBLE = "DOUBLE";
 
-    /** PostgreSQL and Trino spell the 8-byte float this way; the SQL standard name. */
     public static final String TYPE_DOUBLE_PRECISION = "DOUBLE PRECISION";
 
     /** Oracle's 8-byte IEEE float (BINARY_FLOAT is the 4-byte one). */
     public static final String TYPE_BINARY_DOUBLE = "BINARY_DOUBLE";
 
-    /** Oracle's 4-byte IEEE float. */
     public static final String TYPE_BINARY_FLOAT = "BINARY_FLOAT";
 
     public static final String TYPE_TINYINT = "TINYINT";
@@ -73,7 +65,6 @@ public final class TypeNames {
      */
     public static final String TYPE_DATETIME = "DATETIME";
 
-    /** T-SQL naive timestamp. */
     public static final String TYPE_DATETIME2 = "DATETIME2";
 
     public static final String TYPE_TIMESTAM_WITH_TIMEZONE = "TIMESTAMP WITH TIME ZONE";

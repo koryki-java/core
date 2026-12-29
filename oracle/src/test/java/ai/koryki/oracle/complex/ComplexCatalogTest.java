@@ -29,12 +29,6 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The Oracle catalog of the complex-types test bed loads, and every column reads as the tree the
- * table was designed to be: VARRAYs and a nested table as arrays, object types as structs, and JSON
- * for the maps Oracle does not have. No connection is needed: the resolver parses every column when
- * it is built, so one type it cannot read fails here.
- */
 class ComplexCatalogTest {
 
     public static final String DB = "/ai/koryki/oracle/databases/complex";

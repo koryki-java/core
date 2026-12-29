@@ -27,14 +27,12 @@ import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** The Northwind sales database. */
 public class NorthwindService<D extends ResultInfo, P extends ResultProcessor<D>>
         extends SampleService<D, P> {
 
     public static final String DB = "/ai/koryki/databases/northwind";
     public static final String MODEL = "/ai/koryki/databases/northwind/model";
 
-    /** With {@link Locale#ENGLISH}, not with the default locale of the system. */
     public NorthwindService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,

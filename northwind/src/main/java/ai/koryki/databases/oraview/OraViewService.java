@@ -33,7 +33,6 @@ public class OraViewService<D extends ResultInfo, P extends ResultProcessor<D>>
 
     public static final String ROOT = "/ai/koryki/core/oraview";
 
-    /** With {@link Locale#ENGLISH}, not with the default locale of the system. */
     public OraViewService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,

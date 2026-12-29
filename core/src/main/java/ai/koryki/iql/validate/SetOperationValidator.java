@@ -33,14 +33,9 @@ import org.antlr.v4.runtime.RuleContext;
  * INTERSECT}) must return the same number of columns. A database refuses anything else ("queries
  * have different number of columns"), and says so only for the generated SQL, with a line number in
  * a text the author never wrote; this reports it for the query, at the branch that does not fit.
- *
- * <p>Only the number is checked. The names do not have to agree: the result takes those of the
- * first branch. Whether the types of one position fit each other is for the database to say, and
- * differs between them (DuckDB converts a date to text, PostgreSQL does not).
  */
 public class SetOperationValidator implements Visitor, Collector<List<Violation>> {
 
-    /** The category: the query is wrong, on every database. */
     public static final String CATEGORY = "set";
 
     private final List<Violation> violations = new ArrayList<>();

@@ -26,20 +26,9 @@ import java.util.regex.Pattern;
  * The condition of a {@link ai.koryki.catalog.schema.Relation} that is not a list of equal columns:
  * a conjunction of comparisons between a column of the relation's start table and a column of its
  * end table.
- *
- * <p>Written as text in the catalog: {@code start.sal BETWEEN end.losal AND end.hisal}, or {@code
- * start.mgr = end.empno AND start.sal < end.sal}. A comparison is {@code <ref> <op> <ref>} with
- * {@code op} one of {@code = <> != < <= > >=}, a reference is {@code start.<column>} or {@code
- * end.<column>}, and {@code BETWEEN} is shorthand for two comparisons. Terms are joined with {@code
- * AND}; nothing else is accepted -- no {@code OR}, no functions, no literals, no sub-queries. That
- * keeps a relation something a catalog can be checked for and a cardinality can be reasoned about.
- *
- * <p>The columns are the physical column names of the two tables, as in {@link
- * ai.koryki.catalog.schema.Relation#getStartColumns()}.
  */
 public final class RelationCondition {
 
-    /** One side of a comparison: a column of the start or of the end table. */
     public record Ref(boolean start, String column) {
         Ref flip() {
             return new Ref(!start, column);
@@ -51,7 +40,6 @@ public final class RelationCondition {
         }
     }
 
-    /** {@code left op right}; the operator is one of {@code = <> < <= > >=}. */
     public record Term(Ref left, String op, Ref right) {
         @Override
         public String toString() {
@@ -83,12 +71,6 @@ public final class RelationCondition {
         return terms;
     }
 
-    /**
-     * Reads a condition.
-     *
-     * @throws IllegalArgumentException with the offending part named, when the text is not of the
-     *     form described in the class comment
-     */
     public static RelationCondition parse(String text) {
         if (text == null || text.isBlank()) {
             throw new IllegalArgumentException("relation condition: empty");
@@ -129,7 +111,6 @@ public final class RelationCondition {
         }
     }
 
-    /** The same condition seen from the other table: {@code start} and {@code end} swapped. */
     public RelationCondition flipped() {
         List<Term> t = new ArrayList<>();
         for (Term term : terms) {
@@ -138,7 +119,6 @@ public final class RelationCondition {
         return new RelationCondition(t);
     }
 
-    /** The canonical text: one comparison per term, {@code BETWEEN} expanded. */
     public String text() {
         return String.join(" AND ", terms.stream().map(Term::toString).toList());
     }
@@ -148,11 +128,6 @@ public final class RelationCondition {
         return text();
     }
 
-    /**
-     * Checks that every column named is a column of the table on its side.
-     *
-     * @return the problems, empty when the condition fits
-     */
     public List<String> check(Table start, Table end) {
         List<String> problems = new ArrayList<>();
         for (Term t : terms) {

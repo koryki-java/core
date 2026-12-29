@@ -27,12 +27,6 @@ import java.util.List;
  * Searched CASE: {@code case(cond1, result1, cond2, result2, ..., [else])} — alternating
  * predicate/result pairs with an optional trailing else, rendered as {@code CASE WHEN cond1 THEN
  * result1 WHEN cond2 THEN result2 [ELSE else] END}.
- *
- * <p>Conditions are at even indices (each paired with the result at {@code i+1}); a trailing odd
- * argument is the else. The result/else branches are the value branches: they reconcile to one
- * output type ({@link ConditionalReconciler}) and each renders wrapped in its reconciliation
- * conversion. The conditions render in predicate position (a {@code WHEN}), so a {@code
- * logical_expression} argument is portable there.
  */
 public class CaseFunctionDefinition extends FunctionDefinition implements BranchedConditional {
 
@@ -42,22 +36,17 @@ public class CaseFunctionDefinition extends FunctionDefinition implements Branch
                 binding -> ConditionalReconciler.reconcile(valueBranchTypes(binding)).target());
     }
 
-    /**
-     * True if argument {@code i} is a WHEN condition (an even index paired with a result at {@code
-     * i+1}).
-     */
     public static boolean isCondition(int i, int argCount) {
         return i % 2 == 0 && i + 1 < argCount;
     }
 
-    /** Indices of the result/else branch arguments, in CASE order (result1, result2, ..., else). */
     public static List<Integer> valueBranchIndices(int argCount) {
         List<Integer> indices = new ArrayList<>();
         for (int i = 1; i < argCount; i += 2) {
-            indices.add(i); // result of each WHEN
+            indices.add(i);
         }
         if (argCount % 2 == 1) {
-            indices.add(argCount - 1); // trailing ELSE
+            indices.add(argCount - 1);
         }
         return indices;
     }

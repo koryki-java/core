@@ -27,14 +27,12 @@ import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** The test bed for the plain types: one column for each. */
 public class TypecheckService<D extends ResultInfo, P extends ResultProcessor<D>>
         extends SampleService<D, P> {
 
     public static final String DB = "/ai/koryki/duckdb/databases/typecheck";
     public static final String ROOT = "/ai/koryki/duckdb/databases/typecheck/model";
 
-    /** With {@link Locale#ENGLISH}, not with the default locale of the system. */
     public TypecheckService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,

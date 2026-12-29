@@ -29,22 +29,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
-/**
- * The record of what a release was tested on, written from the run and not by hand.
- *
- * <p>Read after {@code ./gradlew test --continue}, with the databases up: the counts of every
- * module come from its test result files, the version of a database from the file its suite wrote
- * ({@code DatabaseVersionRecorder}), the commit, the pins and the version of the release from git
- * and the build files. A dialect counts as <em>verified</em> only when tests ran, none was skipped,
- * none failed, and the database said its version: a class whose server cannot be reached is skipped
- * and the build is green anyway, which is the thing this record exists to show.
- *
- * <p>It refuses to write from results older than the commit, and from a tree with changes in
- * tracked files, because a record of another state than the one it names is worse than none.
- */
+/** The record of what a release was tested on, written from the run and not by hand. */
 public final class VerificationRecord {
 
-    /** The modules that need a database, in the order the record lists them. */
     static final List<String> DIALECTS =
             List.of(
                     "duckdb",
@@ -60,14 +47,12 @@ public final class VerificationRecord {
             Pattern.compile(
                     "<testsuite [^>]*?tests=\"(\\d+)\" skipped=\"(\\d+)\" failures=\"(\\d+)\" errors=\"(\\d+)\"");
 
-    /** One module: what its test result files add up to, and the database it ran against. */
     record Module(String name, int tests, int skipped, int failed, String database) {
 
         boolean dialect() {
             return DIALECTS.contains(name);
         }
 
-        /** Verified: it ran, nothing was skipped or failed, and the database said which it was. */
         boolean verified() {
             return tests > 0 && skipped == 0 && failed == 0 && (!dialect() || database != null);
         }
@@ -89,7 +74,6 @@ public final class VerificationRecord {
         }
     }
 
-    /** What the record says about the state it was made from. */
     record Info(
             String version,
             String date,
@@ -101,7 +85,6 @@ public final class VerificationRecord {
 
     private VerificationRecord() {}
 
-    /** The modules below {@code root} that have test results, with their counts and databases. */
     static List<Module> read(Path root) throws IOException {
         List<Module> modules = new ArrayList<>();
         try (Stream<Path> dirs = Files.list(root)) {
@@ -151,7 +134,6 @@ public final class VerificationRecord {
         return properties.getProperty("version");
     }
 
-    /** The record as the page it is written to. */
     static String render(Info info, List<Module> modules) {
         StringBuilder b = new StringBuilder();
         b.append(

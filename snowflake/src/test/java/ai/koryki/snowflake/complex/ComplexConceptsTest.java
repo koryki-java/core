@@ -28,10 +28,6 @@ import ai.koryki.catalog.types.ConceptResolver;
 import ai.koryki.catalog.types.TypeDescriptorParser;
 import org.junit.jupiter.api.Test;
 
-/**
- * The concepts of the Snowflake complex bed: object types, arrays, native maps, and a JSON
- * document. No connection is needed.
- */
 class ComplexConceptsTest {
 
     private static final String DB = "/ai/koryki/snowflake/databases/complex";
@@ -48,7 +44,6 @@ class ComplexConceptsTest {
                 .orElseThrow();
     }
 
-    /** Snowflake has maps: a MAP concept is native, only the document is stored as JSON. */
     @Test
     void aNativeMapHasNoEncodingAndTheDocumentIsJson() {
         Concept attrs = column("attrs").getConcept();

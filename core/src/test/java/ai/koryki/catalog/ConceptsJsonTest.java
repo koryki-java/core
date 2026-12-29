@@ -31,11 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The concepts of a db.json: read as written, written without what is not there, and read back as
- * the same catalog. A column keeps its own fields beside the reference for now, so both forms are
- * in the file.
- */
 class ConceptsJsonTest {
 
     private static final ObjectMapper EVERYTHING = new ObjectMapper();
@@ -121,7 +116,6 @@ class ConceptsJsonTest {
     void whatIsNotThereIsNotWritten(@TempDir Path dir) throws IOException {
         String json = written(CatalogLoader.readSchemaJson(DB), dir);
 
-        // the concept "position" has no label, and no unit, quantity or presentation at all
         assertFalse(json.contains("\"quantity\""), json);
         assertFalse(json.contains("\"presentation\""), json);
         assertEquals(1, json.split("\"arraySize\"", -1).length - 1, json);

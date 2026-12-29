@@ -27,7 +27,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** A link that cannot be followed is reported where it is written, in words a writer can act on. */
 public class LinkErrorTest {
 
     private static LinkResolver resolver;
@@ -37,7 +36,6 @@ public class LinkErrorTest {
         resolver = NorthwindService.resolver();
     }
 
-    /** Was a NullPointerException: {@code Cannot invoke "java.util.List.add(Object)"}. */
     @Test
     void aLinkFromAnEntityInPlaceOfAnAlias() {
         assertError(
@@ -48,7 +46,6 @@ public class LinkErrorTest {
                 "unknown alias 'x': no source with that alias is in scope here");
     }
 
-    /** Was only the names of the two sources: {@code o orders a_totals t 1:20-1:40}. */
     @Test
     void twoBlocksThatNoLinkJoins() {
         assertError(
@@ -59,7 +56,6 @@ public class LinkErrorTest {
                         + " brackets, or write CROSS and the condition in FILTER");
     }
 
-    /** Was one row for each day an order was placed, or for each customer, without an error. */
     @Test
     void aLinkNobodyWroteDoesNotRegroupABlock() {
         String block = "WITH a AS (FIND orders o FETCH max(o.order_date) last_day)";
@@ -69,7 +65,6 @@ public class LinkErrorTest {
                         + " group by customer_id as well, which changes its result. To use the"
                         + " block as it is, write c CROSS a l and the condition in FILTER. If the"
                         + " link is meant, write it: c VIA same_customer a l");
-        // the block may come first
         assertThrows(
                 RangeException.class,
                 () ->
@@ -94,7 +89,6 @@ public class LinkErrorTest {
                 List.of(),
                 violations(block + " FIND customers c, c VIA same_customer a l" + fetch));
         assertEquals(List.of(), violations(block + " FIND customers c, c CROSS a l" + fetch));
-        // the block returns the column of the link, or the rows it reads
         assertEquals(
                 List.of(),
                 violations(

@@ -35,10 +35,6 @@ import java.time.ZoneId;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * The complex-types test bed on SQL Server, which has one nested value, JSON as text. The queries
- * live in this module: a JSON path here has no position from the end.
- */
 @MssqlUnavailable
 public class ComplexMssqlEngineTest extends BaseEngineTest<Headers> {
 

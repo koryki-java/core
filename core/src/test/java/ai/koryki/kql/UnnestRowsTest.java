@@ -33,11 +33,6 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The rows of a list made into rows: the element is typed from the list, its fields are the columns
- * of the alias, in the words of the model where it says them, and a column that is not there is
- * refused with the columns that are.
- */
 class UnnestRowsTest {
 
     private static final LinkResolver BED = ComplexService.resolver();
@@ -50,7 +45,6 @@ class UnnestRowsTest {
         return map;
     }
 
-    /** The bed with a model that calls the fields of an item in German. */
     private static LinkResolver german() {
         LinkResolver bed = ComplexService.resolver();
         Schema schema = bed.getSchema();

@@ -25,7 +25,6 @@ import ai.koryki.iql.query.Source;
 import java.util.Deque;
 import java.util.List;
 
-/** Push out expressions from select.group, to table.group. */
 public class PushGroupRule {
 
     public PushGroupRule() {}

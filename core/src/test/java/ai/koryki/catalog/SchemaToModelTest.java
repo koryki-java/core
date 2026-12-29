@@ -30,7 +30,6 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The wording of a column, as the attribute of the draft model says it. */
 class SchemaToModelTest {
 
     private static Schema schema(Column... columns) {
@@ -109,11 +108,6 @@ class SchemaToModelTest {
         return struct;
     }
 
-    /**
-     * The wording of the parts of a nested column is the wording of the members of the draft model,
-     * so a model of another language has something to say again in its own words: the label of a
-     * part is in the schema only in the language the schema was written in.
-     */
     @Test
     void theWordingOfThePartsOfAColumnIsTheWordingOfItsMembers() {
         Concept lat = leaf("FLOAT", "Latitude");

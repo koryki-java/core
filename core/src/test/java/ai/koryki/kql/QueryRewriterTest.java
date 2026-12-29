@@ -57,7 +57,6 @@ class QueryRewriterTest {
                 return new QueryRewriter.Rewrite(
                         out,
                         r -> {
-                            // all on one line after the shift: columns right of total( move by 2
                             int line = r.getStart().getLine();
                             int shift = line == 2 && r.getStart().getPos() > 16 + 3 ? 2 : 0;
                             int shiftStop =
@@ -118,7 +117,6 @@ class QueryRewriterTest {
     @Test
     void withoutARewriterNothingChanges() {
         List<Violation> v = generator(null).validateKQL(String.format(QUERY, "freight"));
-        // TOTAL is unknown to the database: a warning, and nothing was rewritten
         assertTrue(v.stream().noneMatch(Violation::isError) || !v.isEmpty());
     }
 }

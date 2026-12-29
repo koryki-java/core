@@ -33,14 +33,9 @@ import org.antlr.v4.runtime.RuleContext;
  * The last {@code FIND} of a query, the one whose rows are the answer, says in {@code FETCH} which
  * columns it returns. Without it the query was written as {@code SELECT 1} and answered with a 1
  * for each row, without an error.
- *
- * <p>A query block may leave it out: {@code WITH b AS (FIND orders o) FIND b x FETCH count(x)} adds
- * the key it needs. Where only some branches of a {@code UNION} have no {@code FETCH}, {@link
- * SetOperationValidator} reports the number of columns.
  */
 public class ResultColumnValidator implements Visitor, Collector<List<Violation>> {
 
-    /** The category: the query is wrong, on every database. */
     public static final String CATEGORY = "fetch";
 
     private final List<Violation> violations = new ArrayList<>();

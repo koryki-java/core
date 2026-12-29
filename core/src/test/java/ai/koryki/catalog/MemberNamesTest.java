@@ -38,11 +38,6 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The names of the parts of a nested column in the language of a model, on the complex bed: the
- * struct {@code address} has the fields street, geo (lat, lon) and phones, and the model of this
- * test is a German one.
- */
 class MemberNamesTest {
 
     private static Schema schema() {
@@ -61,7 +56,6 @@ class MemberNamesTest {
         return map;
     }
 
-    /** The draft model of the bed, and the attribute of the column, ready to be given members. */
     private static Model model(Schema schema) {
         return SchemaToModel.convert(schema);
     }
@@ -74,7 +68,6 @@ class MemberNamesTest {
         return entity(model).getAttribute(name).orElseThrow();
     }
 
-    /** address, with the fields of the German model. */
     private static Model german(Schema schema) {
         Model model = model(schema);
         Member geo = member("position");
@@ -96,10 +89,8 @@ class MemberNamesTest {
         assertEquals("street", level.physical("strasse").orElseThrow());
         assertEquals("geo", level.physical("position").orElseThrow());
         assertEquals("geo", level.physical("POSITION").orElseThrow());
-        // a field the model says nothing about keeps its physical name
         assertEquals("phones", level.physical("phones").orElseThrow());
         assertTrue(level.physical("nothing").isEmpty());
-        // the physical name of a renamed field is not a name of the language
         assertTrue(level.physical("street").isEmpty());
     }
 
@@ -130,12 +121,10 @@ class MemberNamesTest {
         MemberNames names = new MemberNames(schema, model);
         MemberNames.Level matrix =
                 names.of(entity(model), attribute(model, "matrix")).orElseThrow();
-        // the rows of the matrix are a concept of their own, the numbers in them only a type
         MemberNames.Level row = matrix.into("element").orElseThrow();
 
         assertTrue(row.into("element").isEmpty());
         assertTrue(row.into("nothing").isEmpty());
-        // a field that is a concept of its own, however plain, is a level with nothing to name
         assertEquals(
                 List.of(), address(schema, german(schema)).into("street").orElseThrow().keys());
     }
@@ -155,13 +144,9 @@ class MemberNamesTest {
         assertEquals("sku", row.physical("artikel").orElseThrow());
         assertEquals("qty", row.physical("menge").orElseThrow());
         assertEquals("price", row.physical("price").orElseThrow());
-        // a list has no field to write by name
         assertEquals(List.of(), items.keys());
     }
 
-    // ---- a concept that columns refer to by name ---------------------------------------------
-
-    /** The schema with address as a concept of the schema and the column referring to it. */
     private static Schema shared() {
         Schema schema = schema();
         Concept concept =
@@ -234,8 +219,6 @@ class MemberNamesTest {
 
         assertEquals("lat", geo.physical("breitengrad").orElseThrow());
     }
-
-    // ---- what does not fit ---------------------------------------------------------------------
 
     private static String refused(Schema schema, Model model) {
         return assertThrows(
@@ -348,9 +331,6 @@ class MemberNamesTest {
                 () -> new LinkResolver(Locale.ENGLISH, schema, model, true));
         new LinkResolver(Locale.ENGLISH, schema, german(schema), true);
     }
-
-    // ---- the model as a file and as a copy
-    // -------------------------------------------------------
 
     @Test
     void theMembersAreReadFromModelJson() {

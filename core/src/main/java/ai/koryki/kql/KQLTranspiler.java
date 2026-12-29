@@ -100,17 +100,10 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         this(AbstractReader.readStream(kql), resolver, functions);
     }
 
-    /**
-     * @param functions dialect function catalog for arity/unsupported validation; null = skip those
-     *     checks
-     */
     public KQLTranspiler(String kql, LinkResolver resolver, FunctionCatalog functions) {
         this(kql, resolver, functions, null);
     }
 
-    /**
-     * @param dialect contributes validators for constructs it cannot express; null = skip those
-     */
     public KQLTranspiler(
             String kql,
             LinkResolver resolver,
@@ -119,11 +112,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         this(kql, resolver, functions, dialect, resolver.queryRewriter());
     }
 
-    /**
-     * @param rewriter turns an extension of KQL into plain KQL before anything reads the query; see
-     *     {@link QueryRewriter}. The ranges of violations and exceptions are those of {@code kql},
-     *     the query as it was asked
-     */
     public KQLTranspiler(
             String kql,
             LinkResolver resolver,
@@ -142,12 +130,10 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         return rewriter.rewrite(kql);
     }
 
-    /** Fluent assembly; see {@link KQLTranspilerBuilder}. */
     public static KQLTranspilerBuilder builder(String kql, LinkResolver resolver) {
         return new KQLTranspilerBuilder(kql, resolver);
     }
 
-    /** Fluent assembly from a stream; the source is read eagerly. */
     public static KQLTranspilerBuilder builder(InputStream kql, LinkResolver resolver)
             throws IOException {
         return new KQLTranspilerBuilder(AbstractReader.readStream(kql), resolver);
@@ -183,7 +169,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         return a;
     }
 
-    /** Carries the range of an exception raised on the rewritten query back to the original. */
     private <T> T inOriginal(Supplier<T> work) {
         try {
             return work.get();
@@ -248,7 +233,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
             return new Analysis(q, visibility, iqlToContext, List.copyOf(identities));
         }
 
-        // what the rows of a list made into rows are, before the rules that name their fields
         List<Violation> rows =
                 new UnnestElements(resolver, functions, visibility, iqlToContext).apply(q);
         if (!rows.isEmpty()) {
@@ -284,7 +268,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         try {
             SqlRenderer.Rendered rendered =
                     renderer.toSql(resolver, a.visibility(), q, a.iqlToContext());
-            // capture the schema the renderer resolved, so infos() reuses it instead of recomputing
             this.renderedSchema = rendered.outputs();
             return rendered.sql();
         } finally {
@@ -294,20 +277,14 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
 
     private List<OutputColumn> renderedSchema;
 
-    /** Every validation result, errors and warnings alike, as a value. */
     public List<Violation> violations() {
         return analysis.get().violations();
     }
 
-    /**
-     * Only the violations that make the query invalid — what {@code isEmpty()} should be asked
-     * about.
-     */
     public List<Violation> errors() {
         return violations().stream().filter(Violation::isError).toList();
     }
 
-    /** Only the advisory violations: the query still transpiles and runs. */
     public List<Violation> warnings() {
         return violations().stream().filter(v -> !v.isError()).toList();
     }
@@ -384,10 +361,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         return infos;
     }
 
-    /**
-     * Fallback when infos() is called without a prior getSql(): resolve with this transpiler's
-     * catalog.
-     */
     private List<OutputColumn> resolveOutputsSelf(IQLVisibilityContext visibility) {
         ExpressionTypeResolver types =
                 new ExpressionTypeResolver(getResolver(), visibility, functions);
@@ -396,9 +369,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Resolved output type, or {@code null} if it can't be determined (e.g. no dialect catalog).
-     */
     private static TypeDescriptor resolveOutType(
             ExpressionTypeResolver types, Expression expression) {
         try {
@@ -433,7 +403,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
                                 + out.getExpression().getField().getName());
             }
             if (t.getCall() != null) {
-                // a field of a list made into rows: the model's word for it, else its key
                 String key = out.getExpression().getField().getName();
                 RowType rows = visibility.rowsOf(t);
                 return rows != null && rows.level() != null
@@ -455,7 +424,6 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
                                                                             : c.getName())));
             return label.getItem();
         } else {
-            // Just Field-Index
             return Integer.toString(out.getIdx());
         }
     }

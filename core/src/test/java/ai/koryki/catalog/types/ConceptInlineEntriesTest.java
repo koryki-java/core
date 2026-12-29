@@ -39,7 +39,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** An entry of a container may be a concept of its own, shared with nobody. */
 class ConceptInlineEntriesTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};
@@ -66,7 +65,6 @@ class ConceptInlineEntriesTest {
         return concept;
     }
 
-    /** The schema with the table {@code t}, its column {@code c} and the named concepts. */
     private static Schema schema(Concept own, Map<String, Concept> named) {
         Column column = new Column("c");
         column.setConcept(own);

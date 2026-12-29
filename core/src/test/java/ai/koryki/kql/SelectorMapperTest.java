@@ -72,7 +72,6 @@ class SelectorMapperTest {
         return new IQLQueryMapper(reader.getCtx(), reader.getDescription()).toScript();
     }
 
-    /** The expressions of the FETCH items, outermost only (the ones whose parent is an Out). */
     private static List<Expression> expressions(Query query) {
         List<Expression> all = new ArrayList<>();
         new Walker()
@@ -99,8 +98,6 @@ class SelectorMapperTest {
     private static Selector token(String token) {
         return IQLQueryMapper.toSelector(token);
     }
-
-    // ---- the token ----------------------------------------------------------------------------
 
     @ParameterizedTest
     @ValueSource(
@@ -167,8 +164,6 @@ class SelectorMapperTest {
         assertThrows(KorykiaiException.class, () -> IQLQueryMapper.toSelector(token));
     }
 
-    // ---- the bean -----------------------------------------------------------------------------
-
     @Test
     void aChainIsOneNodeBaseFirst() throws IOException {
         Expression e = fetched("p.m@'k'@1");
@@ -229,8 +224,6 @@ class SelectorMapperTest {
         assertEquals(List.of("@price"), texts(selection.getSelectors()));
     }
 
-    // ---- through IQL and back -----------------------------------------------------------------
-
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -279,8 +272,6 @@ class SelectorMapperTest {
                 viaIql.getSelection().getBase().getField().getName());
     }
 
-    // ---- the visitor reaches into the base ----------------------------------------------------
-
     @Test
     void theWalkerVisitsTheFunctionsInsideABase() throws IOException {
         List<String> functions = new ArrayList<>();
@@ -297,8 +288,6 @@ class SelectorMapperTest {
 
         assertEquals(List.of("lower"), functions);
     }
-
-    // ---- KQL out again ------------------------------------------------------------------------
 
     private static String reformat(String kql) {
         KQLTranspiler t = KQLTranspiler.builder(kql, resolver).build();

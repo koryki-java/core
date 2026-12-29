@@ -20,14 +20,9 @@ package ai.koryki.catalog.types;
  * What a language calls the parts of a nested value, for a message that shows a type to a person
  * who writes the names of a model: {@code STRUCT(strasse:TEXT,position:STRUCT(...))} and not the
  * keys of the schema.
- *
- * <p>The keys are those of the entries of the concept: the fields of a struct, and {@code element},
- * {@code key} and {@code value} for the parts of a list and of a map. {@link #PLAIN} calls every
- * part by its key.
  */
 public interface PartNames {
 
-    /** Every part by its key: what a type shows when no model is asked. */
     PartNames PLAIN =
             new PartNames() {
                 @Override
@@ -41,9 +36,7 @@ public interface PartNames {
                 }
             };
 
-    /** The word for the field {@code key} of the struct at this level. */
     String of(String key);
 
-    /** The names inside the part {@code key}. */
     PartNames part(String key);
 }

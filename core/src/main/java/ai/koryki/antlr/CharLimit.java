@@ -40,7 +40,6 @@ public final class CharLimit {
         this.abort = abort;
     }
 
-    /** Reads {@code in} up to the limit and closes it. */
     public CharStream read(Reader in) throws IOException {
         StringBuilder text = new StringBuilder();
         try (in) {
@@ -56,7 +55,6 @@ public final class CharLimit {
         return text.length() > max ? exceeded(text) : CharStreams.fromString(text.toString());
     }
 
-    /** The input itself, if it is within the limit. */
     public CharStream check(CharStream input) {
         if (input.size() <= max) {
             return input;
@@ -65,7 +63,6 @@ public final class CharLimit {
     }
 
     private CharStream exceeded(CharSequence text) {
-        // where the limit falls: the first character past it
         int line = 1;
         int col = 1;
         for (int i = 0; i < max; i++) {
@@ -92,7 +89,6 @@ public final class CharLimit {
         return CharStreams.fromString("");
     }
 
-    /** The limit as a panic, if it was crossed; empty otherwise. */
     public List<Interval> getPanic() {
         return panic == null ? List.of() : List.of(panic);
     }

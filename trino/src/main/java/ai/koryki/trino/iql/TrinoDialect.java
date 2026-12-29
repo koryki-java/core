@@ -69,7 +69,6 @@ public class TrinoDialect implements SqlDialect {
                 + "' AS TIMESTAMP)";
     }
 
-    /** {@code x - INTERVAL '1' HOUR}: Trino's interval literal has the unit outside the quotes. */
     @Override
     public String timestampPlusHours(String timestampSql, int hours) {
         return "("
@@ -104,7 +103,6 @@ public class TrinoDialect implements SqlDialect {
     private static String listWithLambda(
             String name, SqlSelectRenderer renderer, Function function, int indent) {
         String list = renderer.toSql(function.getArguments().get(0), indent);
-        // the position and the fold name the list several times
         boolean repeated =
                 name.equals("list_reduce")
                         || function.getArguments().get(1).getLambda().getParameters().size() > 1;
@@ -190,7 +188,6 @@ public class TrinoDialect implements SqlDialect {
             if (CoreTypeFamily.ARRAY.equals(type.getTypeFamily())
                     && needsSize(step)
                     && !NestedSql.isReference(sql)) {
-                // the size of the list is asked for as well as its elements: evaluate it once
                 int from = i;
                 TypeDescriptor typeHere = type;
                 return NestedSql.bindOnce(
@@ -218,10 +215,8 @@ public class TrinoDialect implements SqlDialect {
         return sql;
     }
 
-    /** One row holding a value, to name it more than once: see {@link NestedSql#bindOnce}. */
     private static final String ONCE = "FROM (SELECT {0} AS L) {1}";
 
-    /** A range whose bounds are not both plain positions needs the length of the list. */
     private static boolean needsSize(Selector step) {
         return step.getIndex() == null
                 && !(step.getFrom() != null
@@ -266,7 +261,6 @@ public class TrinoDialect implements SqlDialect {
                     + (step.getIndex() > 0 ? step.getIndex() : n + step.getIndex() + 1)
                     + "]";
         }
-        // the name as the type declares it; Trino reads names without regard to case anyway
         return "(" + sql + ")." + NestedSql.identifier(NestedSql.fieldName(type, step), PLAIN_NAME);
     }
 
@@ -304,7 +298,6 @@ public class TrinoDialect implements SqlDialect {
                         + String.join(", ", names)
                         + ")";
         if (!outer) {
-            // an inner join to UNNEST is the CROSS JOIN, and says nothing in an ON
             return "CROSS JOIN " + rows;
         }
         if (condition == null) {
@@ -331,10 +324,6 @@ public class TrinoDialect implements SqlDialect {
         return NestedSql.literal(INSTANCE, NestedSql.key(step));
     }
 
-    /**
-     * {@code json_extract_scalar}: the scalar at the path, text without quotes; NULL for a
-     * non-scalar.
-     */
     @Override
     public String selectionScalar(String base, TypeDescriptor baseType, List<Selector> steps) {
         String path =
@@ -446,7 +435,6 @@ public class TrinoDialect implements SqlDialect {
         registry.override(
                 "year_end", "last_day_of_month(date_trunc('year', {0}) + INTERVAL '11' MONTH)");
 
-        // string functions (Trino/Presto spellings)
         registry.override("char_length", "length({0})");
         registry.override("bit_length", "length(to_utf8({0})) * 8");
         registry.override("octet_length", "length(to_utf8({0}))");
@@ -484,18 +472,15 @@ public class TrinoDialect implements SqlDialect {
                 "(date_diff('second', CAST({0} AS TIMESTAMP), CAST({1} AS TIMESTAMP)) / 86400)");
         registry.windowUnsupported("string_agg"); // OVER cannot attach to the outer array_join call
 
-        // numeric / temporal casts & arithmetic
         registry.override("to_float", "CAST({0} AS REAL)"); // Trino has no FLOAT type
         registry.override("day_add", "date_add('day', {1}, {0})");
         registry.override("month_add", "date_add('month', {1}, {0})");
         registry.override("year_add", "date_add('year', {1}, {0})");
-        registry.override(
-                "years_between", "date_diff('year', {0}, {1})"); // canonical uses PG age()
+        registry.override("years_between", "date_diff('year', {0}, {1})");
         registry.override("dayofweek", "day_of_week({0})"); // already ISO: Monday is 1
         registry.override("dayofyear", "day_of_year({0})");
         registry.override("make_date", "date(format('%04d-%02d-%02d', {0}, {1}, {2}))");
 
-        // to_char via date_format (MySQL-style tokens)
         registry.register(
                 new FunctionDefinition("to_char", ReturnTypes.TEXT) {
                     @Override
@@ -533,8 +518,6 @@ public class TrinoDialect implements SqlDialect {
                         TrinoDialect::trinoFormat,
                         (v, f) -> "date_parse(" + v + ", " + f + ")"));
 
-        // overlay(string, replacement, start [, length]) → splice with substr (Trino has no
-        // overlay)
         registry.register(
                 new FunctionDefinition("overlay", ReturnTypes.TEXT) {
                     @Override
@@ -568,7 +551,6 @@ public class TrinoDialect implements SqlDialect {
                         FunctionArg.arg("start", CoreTypeFamily.INTEGER),
                                 FunctionArg.optionalArg("length", CoreTypeFamily.INTEGER)));
 
-        // no initcap, make_time/make_timestamp, string md5 or format-mask to_number in core Trino
         for (String fn : List.of("initcap", "make_time", "make_timestamp", "md5", "to_number")) {
             registry.unsupported(fn);
         }
@@ -583,18 +565,14 @@ public class TrinoDialect implements SqlDialect {
         registry.override("ends_with", "(SUBSTR({0}, -LENGTH({1})) = {1})");
         registry.override("approx_count_distinct", "APPROX_DISTINCT({0})");
 
-        registry.override("try_to_float", "TRY_CAST({0} AS REAL)"); // Trino has no FLOAT type
+        registry.override("try_to_float", "TRY_CAST({0} AS REAL)");
 
         return registry;
     }
 
-    /** Canonical KQL format literal → Trino date_format/date_parse (MySQL-style) tokens. */
     private static String trinoFormat(String rendered) {
         return FormatMask.translate(rendered, FormatMask.MYSQL);
     }
-
-    // TIME(seconds-from-midnight) output + arithmetic render raw integers (SqlDialect default);
-    // JdbcDatabase#read decodes the integer to a LocalTime.
 
     /**
      * Trino date/time arithmetic. Overrides the default because:
@@ -657,7 +635,6 @@ public class TrinoDialect implements SqlDialect {
                 leftSql = "CAST(" + leftSql + " AS TIMESTAMP)";
             }
             StringBuilder sb = new StringBuilder(leftSql);
-            // Calendar units are one step, not one per unit -- see SqlDialect.calendarFolded.
             for (Duration.Component c : SqlDialect.calendarFolded(dur)) {
                 sb.append(' ').append(operator).append(' ').append(intervalComponent(c));
             }
@@ -703,10 +680,6 @@ public class TrinoDialect implements SqlDialect {
                 + "') AS TIMESTAMP)";
     }
 
-    /**
-     * One duration component as a Trino {@code INTERVAL 'n' UNIT} (no QUARTER/WEEK: fold to
-     * MONTH/DAY).
-     */
     private static String intervalComponent(Duration.Component c) {
         return switch (c.unit()) {
             case YEAR -> "INTERVAL '" + c.value() + "' YEAR";
@@ -735,7 +708,6 @@ public class TrinoDialect implements SqlDialect {
         return SqlDialect.super.timeColumnAsSeconds(columnSql, timeType);
     }
 
-    /** Trino division truncates when both operands are integers. */
     @Override
     public String castToDecimal(String sql) {
         return "CAST(" + sql + " AS double)";

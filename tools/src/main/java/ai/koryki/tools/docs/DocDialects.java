@@ -46,7 +46,6 @@ import java.util.stream.Stream;
  */
 public final class DocDialects {
 
-    /** A dialect as the docs see it: catalog key, menu title, nav order, and the dialect itself. */
     public record Doc(String name, String title, int order, SqlDialect dialect) {
         @Override
         public String toString() {
@@ -54,10 +53,6 @@ public final class DocDialects {
         }
     }
 
-    /**
-     * One documentation sample: its slug (as incubator's {@code FunctionDocGenerator} keys pages
-     * by), demo database and KQL.
-     */
     public record Sample(String slug, String db, String kql) {}
 
     /**
@@ -94,7 +89,6 @@ public final class DocDialects {
         return byName;
     }
 
-    /** db name (the sample-path prefix: typecheck/temporal/northwind) -> its model resolver. */
     public static Map<String, LinkResolver> resolvers() throws IOException {
         return Map.of(
                 "typecheck", TypecheckService.resolver(),
@@ -102,7 +96,6 @@ public final class DocDialects {
                 "northwind", NorthwindService.resolver());
     }
 
-    /** Every documentation sample, keyed by slug. Empty when run outside the tools module. */
     public static Map<String, Sample> samples() throws IOException {
         Map<String, Sample> samples = new LinkedHashMap<>();
         for (String db : ROOTS) {

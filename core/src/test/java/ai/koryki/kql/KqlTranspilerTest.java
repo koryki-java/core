@@ -61,16 +61,13 @@ public class KqlTranspilerTest {
         resolver = NorthwindService.resolver();
     }
 
-    /** Both roots: the shared fixtures and the ones only core has. */
     private static Stream<Path> walk(Path root) throws IOException {
-        // The local root is absent wherever a schema has no core-owned fixtures.
         return Files.isDirectory(root)
                 ? Files.walk(root, FileVisitOption.FOLLOW_LINKS)
                         .filter(p -> p.toString().endsWith(SUFFIX))
                 : Stream.empty();
     }
 
-    /** Which root applies is decided by the one the fixture was found under. */
     private static Path root(Path kql) {
         return kql.startsWith(LOCAL) ? LOCAL : SHARED;
     }
@@ -123,7 +120,7 @@ public class KqlTranspilerTest {
                                     DuckdbBaseDialect.INSTANCE, java.time.ZoneId.of("UTC")));
         } catch (RuntimeException e) {
             if (ai.koryki.databases.cases.TestUtil.cannotRunOnThisDialect(e)) {
-                return; // DuckDB declares one of this fixture's functions unsupported
+                return;
             }
             throw e;
         }
@@ -138,7 +135,6 @@ public class KqlTranspilerTest {
     }
 
     private static String ignoreSkip(String kqlDe) {
-        // skip ignore-lines
         kqlDe =
                 kqlDe.lines()
                         .filter(line -> !line.startsWith("-- ignore="))
@@ -152,7 +148,6 @@ public class KqlTranspilerTest {
             throws IOException {
 
         Path expected = TestUtil.expected(kql, root(kql), sqlRoot(kql), ".sql");
-        // Path expected = FileAsserter.getSibling(kql, SUFFIX, ".sql");
         File expectedFile = expected.toFile();
         if (expectedFile.canRead()) {
             String content = Files.readString(expected);
@@ -166,7 +161,6 @@ public class KqlTranspilerTest {
 
     private static void checkIql(Path kql, Query query, String sql) throws IOException {
         Path iql = TestUtil.expected(kql, root(kql), iqlRoot(kql), ".iql");
-        // Path iql = FileAsserter.getSibling(kql, SUFFIX, ".iql");
         String iql2 = new IQLSerializer(query).toString();
         iql2 = ignoreSkip(iql2);
         if (iql.toFile().canRead()) {
@@ -219,11 +213,6 @@ public class KqlTranspilerTest {
 
     /**
      * Re-formats the query to KQL, transpiles that, and requires the result to be the same query.
-     *
-     * <p>Compared on <em>two</em> levels, because SQL alone is too coarse: a fetch label reaches no
-     * SQL, so {@code KQLFormatter} could drop it — and did — without moving a single character
-     * here. The IQL keeps everything the model carries, so comparing it catches whatever the
-     * formatter loses on the way out, for every construct rather than the one that was noticed.
      */
     private static void roundtrip(
             KQLParser.QueryContext ctx, String desc, String sql, Query original) {

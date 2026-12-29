@@ -22,17 +22,6 @@ import java.util.List;
 /**
  * An access path of a table: what the database keeps besides the rows to find some of them without
  * reading all.
- *
- * <p>The catalog states <em>facts</em> -- which method, over which keys. What a method can serve
- * ({@code =}, a range, containment) differs by database and belongs to its dialect, so it is not
- * stored here. Nothing in the transpiler may depend on an index being there for the result to be
- * right: an index only decides between spellings of the same question, so a catalog that is out of
- * date makes a query slower and never wrong.
- *
- * <p>An index is no key: that the database lets a value occur once is said by {@link
- * Table#getUniqueKeys}, whether an index enforces it or nothing does.
- *
- * <p>A table without {@code indexes} behaves exactly as before.
  */
 public class Index {
 
@@ -58,7 +47,6 @@ public class Index {
         this.name = name;
     }
 
-    /** The access method as the database names it: {@code btree}, {@code gin}, {@code hash}, ... */
     public String getMethod() {
         return method;
     }
@@ -67,10 +55,6 @@ public class Index {
         this.method = method;
     }
 
-    /**
-     * The operator class of the key, where it matters ({@code jsonb_path_ops}); null for the
-     * default.
-     */
     public String getOpclass() {
         return opclass;
     }

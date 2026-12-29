@@ -30,10 +30,6 @@ public interface FunctionCatalog {
 
     TypeDescriptor descriptor(FunctionBinding binding);
 
-    /**
-     * The lambda the call takes at an argument position, or null if it takes none there or the
-     * function is unknown to this catalog.
-     */
     default LambdaSpec lambda(String name, int argCount, int position) {
         return null;
     }
@@ -53,15 +49,6 @@ public interface FunctionCatalog {
 
     /**
      * Every function name that can be <em>written as a call</em>; empty = no suggestions from here.
-     *
-     * <p>Calls only, which is to say {@link Fixity#PREFIX}. The catalog holds operators in the same
-     * tables — {@code =}, {@code AND}, {@code BETWEEN}, {@code IS NULL}, unary minus — because
-     * unifying them is what lets one signature check serve both. But an operator is not a name
-     * anyone can mistype into {@code upper(text)}: offering {@code IN} for a misspelt {@code min}
-     * would propose something that cannot be written in that position at all.
-     *
-     * <p>Default empty rather than abstract, for the same reason {@link #overloads} is: a catalog
-     * that does not know its own inventory should make no suggestion, not fail to compile.
      */
     default List<String> names() {
         return List.of();

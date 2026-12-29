@@ -23,10 +23,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The keys a table states: whether they hold together. What they <em>mean</em> is asked of {@link
- * Tables}.
- */
 public final class TableKeys {
 
     private TableKeys() {}

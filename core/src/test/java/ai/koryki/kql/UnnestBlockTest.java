@@ -25,7 +25,6 @@ import ai.koryki.iql.SqlQueryRenderer;
 import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 
-/** An {@code unnest} source in a block of a {@code WITH} and in the link of an {@code EXISTS}. */
 public class UnnestBlockTest {
 
     private static String sql(String kql) {

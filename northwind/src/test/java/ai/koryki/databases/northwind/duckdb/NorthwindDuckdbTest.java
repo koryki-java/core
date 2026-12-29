@@ -29,12 +29,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * That programs which start together no longer take the database file from under each other.
- *
- * <p>Before the process id was in the file name, six started at once left one alive and five ended
- * with {@code Could not set lock on file}.
- */
+/** That programs which start together no longer take the database file from under each other. */
 class NorthwindDuckdbTest {
 
     @Test
@@ -95,7 +90,6 @@ class NorthwindDuckdbTest {
                                 processes,
                                 files.stream().distinct().count(),
                                 "every process had a file of its own: " + files),
-                // A proper shutdown removes it, so a start does not leave a copy behind.
                 () ->
                         assertTrue(
                                 files.stream().noneMatch(f -> Files.exists(Path.of(f))),

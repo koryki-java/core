@@ -31,7 +31,6 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** A FIND used as a value returns exactly one column, or the query is refused at that FIND. */
 class SubqueryColumnValidatorTest {
 
     private static final String LAST =

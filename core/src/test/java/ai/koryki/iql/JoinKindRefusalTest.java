@@ -30,7 +30,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** What the join kinds and the relations with a condition refuse, and says so. */
 class JoinKindRefusalTest {
 
     private static LinkResolver resolver;
@@ -110,7 +109,6 @@ class JoinKindRefusalTest {
                                                 new SqlQueryRenderer(
                                                         DuckdbBaseDialect.INSTANCE,
                                                         ZoneId.of("UTC"))));
-        // the candidates it names are the keys; the link with a condition is not among them
         assertTrue(e.getMessage().contains("VIA"), e.getMessage());
         assertFalse(e.getMessage().contains("same_city_later_hire"), e.getMessage());
     }

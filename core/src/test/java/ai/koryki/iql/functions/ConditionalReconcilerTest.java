@@ -30,7 +30,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** Step 1 — conditional-branch reconciliation: numeric widening + lossless epoch encoding. */
 class ConditionalReconcilerTest {
 
     private static TypeDescriptor epoch(ChronoUnit unit) {

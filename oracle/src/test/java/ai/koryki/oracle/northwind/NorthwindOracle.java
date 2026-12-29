@@ -30,7 +30,6 @@ public class NorthwindOracle<P extends ResultProcessor<?>> extends OracleDatabas
         this("northwind", connection());
     }
 
-    /** Connect in the given model zone (default UTC). */
     public NorthwindOracle(ZoneId modelZone) throws SQLException {
         this("northwind", connection(), modelZone);
     }

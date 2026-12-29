@@ -33,10 +33,6 @@ import org.junit.jupiter.api.Test;
  * always right for one. A TIMESTAMP names an <em>instant</em>, and it used to be treated as a day
  * anyway — the time was discarded and the bound moved to the next midnight, which turned {@code AND
  * "…17:00:00"} into a range reaching seven hours further than written.
- *
- * <p>The rewrite now applies to a TIMESTAMP only where the written time is the last instant of its
- * day that {@code TIMESTAMP_STRING} can express: {@code HH:MI:SS} with optional milliseconds gives
- * exactly {@code 23:59:59.999}, {@code 23:59:59} and {@code 23:59:00}.
  */
 class BetweenRewriteTest {
 
@@ -58,7 +54,6 @@ class BetweenRewriteTest {
                 .replaceAll("\\s+", " ");
     }
 
-    /** Half-open: the bound is replaced by the next midnight and the comparison becomes strict. */
     private static void assertWidenedToNextMidnight(String upper) {
         String sql = where(upper);
         assertTrue(
@@ -66,7 +61,6 @@ class BetweenRewriteTest {
                 "expected the day to be covered half-open, got: " + sql);
     }
 
-    /** Literal: the BETWEEN survives, so the upper bound stays inclusive and keeps its time. */
     private static void assertKeptLiteral(String upper) {
         String sql = where(upper);
         assertTrue(
@@ -77,19 +71,18 @@ class BetweenRewriteTest {
 
     @Test
     void theThreeEndOfDaySpellingsCoverTheWholeDay() {
-        assertWidenedToNextMidnight("1996-12-31 23:59:59.999"); // last millisecond
-        assertWidenedToNextMidnight("1996-12-31 23:59:59"); // last second
+        assertWidenedToNextMidnight("1996-12-31 23:59:59.999");
+        assertWidenedToNextMidnight("1996-12-31 23:59:59");
         assertWidenedToNextMidnight("1996-12-31 23:59:00"); // last minute — not writable as 23:59
     }
 
     @Test
     void aTimeTheAuthorChoseIsTakenLiterally() {
-        assertKeptLiteral("1996-12-31 23:59:58"); // one second short of the end
+        assertKeptLiteral("1996-12-31 23:59:58");
         assertKeptLiteral("1996-12-31 17:00:00");
         assertKeptLiteral("1996-12-31 00:00:00"); // midnight is the START of a day
     }
 
-    /** A DATE names a day, so its whole day is covered however the rewrite treats timestamps. */
     @Test
     void aDateUpperBoundStillCoversItsWholeDay() {
         String kql =

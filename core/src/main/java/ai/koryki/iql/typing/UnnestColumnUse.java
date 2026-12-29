@@ -30,10 +30,6 @@ import java.util.Set;
  * Which aliases of lists made into rows have their {@code ordinal} read in a select. The position
  * of an element costs on some engines, so the SQL asks the database for it only where the query
  * reads it; everything else is left out of the rows.
- *
- * <p>The aliases are those of the whole select, its sub-selects and the filters of its {@code
- * EXISTS}, which the walker does not enter by itself. An alias used again in a scope of its own
- * counts as used: more than needed is only slower, less would be wrong.
  */
 public final class UnnestColumnUse {
 

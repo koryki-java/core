@@ -27,22 +27,11 @@ import java.time.Instant;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
-/**
- * Writes down which database a dialect's suite ran against, as the database says it.
- *
- * <p>A record of what a release was tested on has to come from the run, not from a person who types
- * the version of a container: this test asks the database, and writes {@code
- * build/verification/<module>.properties} in the module that ran it. A dialect test that extends it
- * carries the same availability condition as the rest of its suite, so a database that cannot be
- * reached is skipped and leaves no file, which the record then says as it is. The {@code
- * verificationRecord} task of the {@code tools} module reads the files.
- */
+/** Writes down which database a dialect's suite ran against, as the database says it. */
 public abstract class DatabaseVersionRecorder {
 
-    /** The name of the module, as its directory: the file is named after it. */
     protected abstract String module();
 
-    /** What the database says its product and version are; one line. */
     protected abstract String version() throws Exception;
 
     @Test
@@ -66,7 +55,6 @@ public abstract class DatabaseVersionRecorder {
         }
     }
 
-    /** The first column of the first row of a query. */
     protected static String first(JdbcDatabase<ListWithSqlResult<Headers>> database, String sql) {
         Object value = database.execute(sql, ListWithSqlResult::new).getRows().get(0).get(0);
         return String.valueOf(value);

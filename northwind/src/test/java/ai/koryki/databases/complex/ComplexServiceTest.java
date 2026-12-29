@@ -29,11 +29,6 @@ import ai.koryki.iql.LinkResolver;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The complex catalog loads, and every nested column of it reads as the tree the table was designed
- * to be. {@link LinkResolver} parses every column when it is built, so one type it cannot read
- * fails the whole resolver, and that is the first thing this checks.
- */
 class ComplexServiceTest {
 
     private static final Map<String, String> EXPECTED =

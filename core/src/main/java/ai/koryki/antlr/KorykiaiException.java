@@ -26,9 +26,6 @@ public class KorykiaiException extends RuntimeException {
         super();
     }
 
-    /**
-     * With a text that can be read in several languages; {@link #getMessage()} is the English one.
-     */
     public KorykiaiException(Message text) {
         this(text, null);
     }
@@ -38,7 +35,6 @@ public class KorykiaiException extends RuntimeException {
         this.text = text;
     }
 
-    /** What went wrong, to be read in a language. */
     public Message getText() {
         return text != null ? text : Message.plain(getMessage());
     }

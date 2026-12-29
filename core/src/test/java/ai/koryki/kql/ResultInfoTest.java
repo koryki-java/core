@@ -91,7 +91,6 @@ class ResultInfoTest {
         }
     }
 
-    /** Answers every statement with one row and never looks at the description. */
     private static final class OneRow<D extends ResultInfo> implements Database<ListResult<D>> {
         @Override
         public void executeInto(String sql, ListResult<D> processor) {
@@ -130,7 +129,6 @@ class ResultInfoTest {
         assertEquals(result.getInfo().columns(), result.getColumns());
     }
 
-    /** What only reads needs neither the concrete columns nor the concrete grain. */
     private static <D extends ResultInfo> String read(Generator<D> generator) {
         ResultInfo info = generator.analyze(KQL);
         Metric metric = info.columns().get(1).getMetric();

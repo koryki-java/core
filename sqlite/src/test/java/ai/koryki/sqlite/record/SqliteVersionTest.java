@@ -22,7 +22,6 @@ import ai.koryki.databases.cases.ListWithSqlResult;
 import ai.koryki.kql.Headers;
 import ai.koryki.sqlite.northwind.NorthwindSqlite;
 
-/** The version of the sqlite database this suite ran against, for the record of a release. */
 public class SqliteVersionTest extends DatabaseVersionRecorder {
 
     @Override

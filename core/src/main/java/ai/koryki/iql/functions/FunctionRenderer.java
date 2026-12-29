@@ -20,7 +20,6 @@ import ai.koryki.iql.SqlSelectRenderer;
 import ai.koryki.iql.query.Function;
 import java.util.stream.Collectors;
 
-/** The rendering role of the function catalog; {@link FunctionCatalog} is the type-facing role. */
 public interface FunctionRenderer extends FunctionCatalog {
 
     // null = no predicate-specific rendering; caller falls back to function()

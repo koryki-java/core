@@ -96,7 +96,6 @@ class LambdaAliasClashTest {
 
     @Test
     void anAliasOfAnotherSelectIsNoClash() {
-        // x is an alias in the second select of the set, not where the first lambda stands
         String sql =
                 sql(
                         "FIND check_complex t FETCH t.nr, list_transform(t.scores, x -> x * 2) d"

@@ -31,7 +31,6 @@ import org.antlr.v4.runtime.TokenStream;
 
 public class KQLReader extends AbstractReader<KQLLexer, KQLParser, KQLParser.QueryContext> {
 
-    /** What a writer calls the grammar's tokens that have no fixed spelling. */
     private static final Map<String, Message> NAMES =
             Map.of(
                     "SELECTOR_INT", Message.plain("@index"),

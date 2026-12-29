@@ -41,10 +41,6 @@ public class StringAggWindowTest {
                 .build();
     }
 
-    // The rendering itself is covered by the shared fixtures (docs/string_agg.kql runs live on
-    // MariaDB; window/window_string_agg_running.kql covers windowed rendering on dialects that
-    // support it). Only the rejection needs a unit test: the engine harness skips invalid*
-    // fixtures by design, and core's invalid* fixtures transpile with DuckDB only.
     @Test
     public void stringAggWithOverIsRejected() throws IOException {
         KQLTranspiler transpiler =

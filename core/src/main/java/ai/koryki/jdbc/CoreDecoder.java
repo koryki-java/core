@@ -30,7 +30,6 @@ import java.util.Map;
 
 public class CoreDecoder implements TypeDecoder {
 
-    /** The model zone instants and epoch values are presented in (docs/TEMPORAL.md). */
     private final ZoneId zone;
 
     public CoreDecoder(ZoneId zone) {
@@ -134,8 +133,6 @@ public class CoreDecoder implements TypeDecoder {
         if (CoreTypeEncoding.DATE_FROM_EPOCH_DAY.equals(enc) && v instanceof Number n) {
             return LocalDate.ofEpochDay(n.longValue());
         }
-        // A boolean kept in a column that has no boolean type. Both forms decode to a real Boolean,
-        // so a stored 0/1 or 'Y'/'N' reads back the same as a native boolean everywhere.
         if (CoreTypeEncoding.BOOLEAN_FROM_INTEGER.equals(enc) && v instanceof Number n) {
             return n.longValue() != 0;
         }
@@ -227,7 +224,6 @@ public class CoreDecoder implements TypeDecoder {
         throw new IllegalArgumentException("a " + v.getClass().getName() + " is not a struct");
     }
 
-    /** One element, field, key or value: to canonical java.time, then decoded by its own type. */
     private Object leaf(Object v, TypeDescriptor td) {
         if (v == null) {
             return null;
@@ -245,7 +241,6 @@ public class CoreDecoder implements TypeDecoder {
         return decode(v, new LeafInfo(td));
     }
 
-    /** The column description of a leaf inside a container: nothing but its type. */
     private record LeafInfo(TypeDescriptor type) implements ColumnInfo {
         @Override
         public void setHeader(String header) {}
@@ -261,11 +256,10 @@ public class CoreDecoder implements TypeDecoder {
             case MILLIS -> Instant.ofEpochMilli(value);
             case MICROS -> Instant.EPOCH.plus(value, ChronoUnit.MICROS);
             case NANOS -> Instant.EPOCH.plusNanos(value);
-            default -> Instant.ofEpochSecond(value); // SECONDS
+            default -> Instant.ofEpochSecond(value);
         };
     }
 
-    /** A duration in a numeric column (count of {@code unit}) → the canonical {@link Interval}. */
     private static Interval intervalAmount(ChronoUnit unit, long value) {
         return switch (unit) {
             case YEARS -> Interval.ofMonths(Math.toIntExact(value * 12));
@@ -277,14 +271,10 @@ public class CoreDecoder implements TypeDecoder {
             case MILLIS -> Interval.ofNanos(value * 1_000_000L);
             case MICROS -> Interval.ofNanos(value * 1_000L);
             case NANOS -> Interval.ofNanos(value);
-            default -> Interval.ofNanos(value * 1_000_000_000L); // SECONDS
+            default -> Interval.ofNanos(value * 1_000_000_000L);
         };
     }
 
-    /**
-     * A clock-time ({@code "01:00:00"} → 1h) or ISO-8601 ({@code "P1Y2M3DT4H"}) interval string →
-     * {@link Interval}.
-     */
     /**
      * Decode a {@code calendar_distance} wire value {@code "startEpoch;endEpoch"} (two
      * epoch-seconds) into a calendar {@link Interval} (months/days/time). The whole decomposition
@@ -357,6 +347,6 @@ public class CoreDecoder implements TypeDecoder {
                             + Long.parseLong(hms[2]);
             return Interval.ofNanos(secs * 1_000_000_000L);
         }
-        return s; // unrecognized — leave as the raw string
+        return s;
     }
 }

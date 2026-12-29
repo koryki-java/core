@@ -34,11 +34,6 @@ import java.sql.SQLException;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * The complex-types test bed on Oracle: collections and object types as they are, JSON for the
- * maps. The queries live in this module: Oracle's maps are JSON objects and cannot be built or
- * sliced as lists of objects, so the corpus and some answers are its own.
- */
 @OracleUnavailable
 public class ComplexOracleEngineTest extends BaseEngineTest<Headers> {
 

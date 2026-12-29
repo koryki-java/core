@@ -31,10 +31,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/**
- * What the concepts of the complex catalog know about the parts of its nested columns, found by a
- * selector chain.
- */
 class ConceptNodesBedTest {
 
     private static final Schema SCHEMA = ComplexService.resolver().getSchema();

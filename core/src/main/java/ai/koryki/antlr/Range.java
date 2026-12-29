@@ -79,14 +79,7 @@ public class Range implements Comparable<Range> {
         return Objects.compare(this, range, comparator);
     }
 
-    /**
-     * The position of a model node, looked up in the map the mapper filled.
-     *
-     * <p>Prefer this over {@code range(map.get(node))}: a node the map does not know then reports
-     * <em>which</em> node it was, instead of a bare "cant calc range NULL" that names nothing and
-     * surfaces far from the cause. A miss has one meaning — a rule created the node and did not
-     * pass it to {@code Rules.inherit}, so it never got an origin.
-     */
+    /** The position of a model node, looked up in the map the mapper filled. */
     public static Range of(
             java.util.Map<Object, org.antlr.v4.runtime.RuleContext> iqlToContext, Object node) {
         org.antlr.v4.runtime.RuleContext ctx = iqlToContext == null ? null : iqlToContext.get(node);

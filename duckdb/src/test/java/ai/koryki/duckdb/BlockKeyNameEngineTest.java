@@ -71,7 +71,6 @@ class BlockKeyNameEngineTest {
         assertEquals(orders, count(block + "FIND b x FETCH count(x)"));
     }
 
-    /** The same column of another source, as in {@code FIND a, a b FETCH b.symbol symbol}. */
     @Test
     void theNameOfTheKeyIsTakenByAnotherSource() throws IOException {
         long lines = count("FIND order_details d FETCH count(d)");
@@ -82,7 +81,6 @@ class BlockKeyNameEngineTest {
                                 + " FIND b x FETCH count(x)"));
     }
 
-    /** Every branch that counts the block reads the one column added to it. */
     @Test
     void countedInTwoBranches() throws IOException {
         List<List<Object>> rows =
@@ -100,7 +98,6 @@ class BlockKeyNameEngineTest {
                 String.valueOf(rows.get(0).get(1)));
     }
 
-    /** Through a second block, which has to hand on the renamed key. */
     @Test
     void throughABlockOfABlock() throws IOException {
         assertEquals(

@@ -42,9 +42,6 @@ public final class PresentationRegistry {
         REGISTRY.put(presentation.name(), presentation);
     }
 
-    /**
-     * @param name the serialised form, or null when the column declares none
-     */
     public static Presentation ofNullable(String name) {
         if (name == null || name.isBlank()) {
             return null;
@@ -62,10 +59,6 @@ public final class PresentationRegistry {
         return p;
     }
 
-    /**
-     * Prefix-parameterized presentations: {@code DECIMALS:<n>}, {@code SIGNIFICANT:<n>}, {@code
-     * SCALE:<factor>:<symbol>}.
-     */
     private static Presentation parseParameterized(String name) {
         if (name.startsWith(DecimalsPresentation.PREFIX)) {
             return DecimalsPresentation.parse(name);

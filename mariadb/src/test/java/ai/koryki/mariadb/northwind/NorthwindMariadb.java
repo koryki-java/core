@@ -30,7 +30,6 @@ public class NorthwindMariadb<P extends ResultProcessor<?>> extends MariadbDatab
         this("northwind", connection());
     }
 
-    /** Connect in the given model zone (default UTC). */
     public NorthwindMariadb(ZoneId modelZone) throws SQLException {
         this("northwind", connection(), modelZone);
     }

@@ -35,12 +35,6 @@ public final class UnitAudit {
 
     private UnitAudit() {}
 
-    /**
-     * @param where the column, part or concept, as {@link WordingAudit} names them: {@code
-     *     ort.address/geo/lat}, {@code concept:point}
-     * @param field {@code unit} or {@code quantity}
-     * @param code what stands there
-     */
     public record Unknown(String where, String field, String code) {}
 
     public static List<Unknown> audit(Schema schema) {

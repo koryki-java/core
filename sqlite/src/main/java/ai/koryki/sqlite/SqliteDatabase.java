@@ -35,7 +35,6 @@ import java.time.ZoneId;
 
 public class SqliteDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P> {
 
-    // No session zone pinning, but decoder requires non-null ZoneId
     public SqliteDatabase(String name, Connection connection, ZoneId modelZone) {
         super(name, connection, modelZone);
         ai.koryki.sqlite.iql.SqliteDialect.INSTANCE.checkModelZone(modelZone);
@@ -73,9 +72,6 @@ public class SqliteDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P
         return OffsetDateTime.parse(iso).toInstant();
     }
 
-    /*
-     * Copy resource to tempFile and crate connection
-     */
     public static Connection fromResource(
             String resource, Path tempFile, boolean case_sensitive_like) {
 

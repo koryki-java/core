@@ -30,12 +30,6 @@ import java.sql.SQLException;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * The casts corpus on PostgreSQL. It ran on DuckDB alone, which is how {@code to_integer(4.5)}
- * could answer 4 for so long although the catalog promises a half-way value rounds away from zero:
- * the single dialect checking the rounding was the one getting it wrong. The fixtures query
- * northwind tables, so this is the northwind engine pointed at the casts fixture directory.
- */
 @PostgreSQLUnavailable
 public class CastsPostgreSQLEngineTest extends BaseEngineTest<Headers> {
 

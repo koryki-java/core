@@ -56,13 +56,6 @@ public final class TimeEncodings {
         return Optional.empty();
     }
 
-    // Cross-encoding comparison of two columns is no longer a TIME-specific question: the policy
-    // ("which side converts") is EncodingLattice's, applied for every family by
-    // SqlDialect.renderComparison. What is still missing for TIME is the conversion itself —
-    // TIME_FROM_STRING "12:30:50" <-> TIME_FROM_INTEGER 123050 — which belongs in
-    // EncodingLattice.losslessTargets/convertSql, not in a dialect hook. Until it lands there,
-    // such a comparison is reported as a warning by FunctionValidator rather than mis-rendered.
-
     /**
      * Anchor day for encodings that embed a time of day in a DATE/TIMESTAMP column — must match the
      * {@code DATE '1970-01-01'} anchor used when rendering such columns for output.
@@ -75,8 +68,6 @@ public final class TimeEncodings {
      * date-time on the anchor day (e.g. {@code TIME '14:30:00'} → {@code 1970-01-01T14:30:00}). The
      * literal syntax for that value is the dialect's decision (e.g. {@code TO_DATE(...)} on Oracle,
      * {@code TIMESTAMP '...'} ANSI).
-     *
-     * @return the epoch-anchored date-time, or empty if the encoding does not apply
      */
     public static Optional<LocalDateTime> timeFromDateOperand(
             TypeDescriptor columnType, Expression operand) {
@@ -105,7 +96,6 @@ public final class TimeEncodings {
                 || CoreTypeEncoding.TIME_FROM_STRING.equals(enc);
     }
 
-    /** Operand that denotes an amount of time: a duration literal or a to_interval(...) call. */
     public static boolean isDurationOperand(Expression right) {
         return right.getDuration() != null
                 || (right.getFunction() != null
@@ -118,8 +108,6 @@ public final class TimeEncodings {
      * wrapping into [0, 86400) ("wraps around midnight", docs/TEMPORAL.md) happens at the read
      * boundary ({@code JdbcDatabase#read} decodes the integer to a LocalTime with floorMod), so the
      * SQL needs no MOD and works on every dialect.
-     *
-     * @return the raw seconds expression, or empty if the encoding/operand shape does not apply
      */
     public static Optional<String> secondsArithmetic(
             SqlSelectRenderer renderer,
@@ -131,8 +119,6 @@ public final class TimeEncodings {
         if (!secondsConvertible(leftType) || !isDurationOperand(right)) {
             return Optional.empty();
         }
-        // Decode the column to integer seconds-of-day (dialect-specific for HHMMSS / text), then do
-        // plain integer arithmetic; the result is seconds-from-midnight, floor-mod-decoded on read.
         String leftSeconds = renderer.getDialect().timeColumnAsSeconds(leftSql, leftType);
         return Optional.of(
                 leftSeconds + " " + operator + " " + durationSeconds(renderer, right, indent));

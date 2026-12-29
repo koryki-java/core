@@ -31,11 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * The SQL of selectors and lambdas on Snowflake, from KQL through the whole transpiler on its
- * catalog of the complex bed. No connection is needed; what the SQL returns is the business of
- * {@link ComplexSnowflakeEngineTest}.
- */
 class SnowflakeSelectionTest {
 
     private static final LinkResolver RESOLVER =
@@ -77,13 +72,10 @@ class SnowflakeSelectionTest {
                 "t.dims@-1|GET(t.dims, 'h')",
                 "t.address@geo@lat|GET(GET(t.address, 'geo'), 'lat')",
                 "t.odd@'ODD NAME'|GET(t.odd, 'Odd Name')",
-                // maps: a text key and an integer key
                 "t.attrs@color|GET(t.attrs, 'color')",
                 "t.lookup@1|GET(t.lookup, 1)",
-                // chains through every kind
                 "t.deep@1@m@b@1@1|GET(GET(GET(GET(GET(t.deep, 0), 'm'), 'b'), 1), 0)",
                 "t.items@1@opts@2|GET(GET(GET(t.items, 0), 'opts'), 1)",
-                // JSON: one path, counted from 0
                 "t.doc@x@y@1|GET_PATH(t.doc, 'x.y[0]')",
                 "t.doc@'a b'|GET_PATH(t.doc, '\"a b\"')",
             })
@@ -102,10 +94,8 @@ class SnowflakeSelectionTest {
                 "list_filter(t.scores, x -> x > 5)@-1|FROM (SELECT FILTER(t.scores, _l0_x -> _l0_x > 5) AS L) BO_1",
                 "list_filter(t.scores, x -> x > 5)@-1|GET(BO_1.L, ARRAY_SIZE(BO_1.L) - 1)",
                 "coalesce(t.tags, t.tags)@2:|ARRAY_SLICE(BO_1.L, 1, ARRAY_SIZE(BO_1.L))",
-                // the position names the list twice, the fold three times
                 "list_transform(list_filter(t.scores, x -> x > 5), (x, i) -> x * i)|ARRAY_SIZE(BO_1.L)",
                 "list_reduce(list_filter(t.scores, x -> x > 5), (a, b) -> a + b)|REDUCE(ARRAY_SLICE(BO_1.L, 1, ARRAY_SIZE(BO_1.L)), GET(BO_1.L, 0)",
-                // a column, and a list read once, are written as they are
                 "t.tags@-1|CASE WHEN ARRAY_SIZE(t.tags) >= 1",
                 "coalesce(t.tags, t.tags)@2|GET(coalesce(t.tags, t.tags), 1)",
             })
@@ -140,11 +130,8 @@ class SnowflakeSelectionTest {
                 // cast to an integer: inside a lambda an index that is a variant gives undefined
                 "list_transform(t.scores, (x, i) -> x * i)|TRANSFORM(ARRAY_GENERATE_RANGE(1, ARRAY_SIZE(t.scores) + 1), _l0_i -> GET(t.scores, CAST(_l0_i AS INTEGER) - 1) * _l0_i)",
                 "list_filter(t.scores, (x, i) -> x > i)|TRANSFORM(FILTER(ARRAY_GENERATE_RANGE(1, ARRAY_SIZE(t.scores) + 1), _l0_i -> GET(t.scores, CAST(_l0_i AS INTEGER) - 1) > _l0_i), _l0_i -> GET(t.scores, CAST(_l0_i AS INTEGER) - 1))",
-                // reduce starts with the first element, as in DuckDB
                 "list_reduce(t.scores, (a, b) -> a + b)|REDUCE(ARRAY_SLICE(t.scores, 1, ARRAY_SIZE(t.scores)), GET(t.scores, 0), (_l0_a, _l0_b) -> _l0_a + _l0_b)",
-                // a step on the parameter: an OBJECT field
                 "list_transform(t.items, it -> it@price)|TRANSFORM(t.items, _l0_it -> GET(_l0_it, 'price'))",
-                // a nested lambda that uses only its own parameter
                 "list_transform(t.scores, x -> list_transform(t.scores, y -> y + 1))|TRANSFORM(t.scores, _l0_x -> TRANSFORM(t.scores, _l1_y -> _l1_y + 1))",
             })
     void theShapeOfTheLambda(String expression, String expected) {

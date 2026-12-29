@@ -34,7 +34,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** Default-Dialect is DuckdbDialect. */
 public class DuckdbBaseDialect implements SqlDialect {
 
     public static final SqlDialect INSTANCE = new DuckdbBaseDialect();
@@ -62,7 +61,6 @@ public class DuckdbBaseDialect implements SqlDialect {
 
     protected DuckdbBaseDialect() {}
 
-    /** {@code timezone(zone, timestamptz)} renders an instant as a naive wall-clock in the zone. */
     @Override
     public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
         return "timezone('" + zone.getId() + "', " + instantSql + ")";
@@ -73,34 +71,14 @@ public class DuckdbBaseDialect implements SqlDialect {
         return SqlDialect.atTimeZoneShift(valueSql, fromZoneSql, toZoneSql);
     }
 
-    /**
-     * Translates a KQL Oracle-style format string literal (e.g. 'YYYY-MM-DD HH24:MI:SS') to a
-     * DuckDB strptime format literal (e.g. '%Y-%m-%d %H:%M:%S'). Non-literal expressions (runtime
-     * values) are returned unchanged.
-     */
     private static String translateKQLFormat(String rendered) {
         return FormatMask.translate(rendered, FormatMask.STRFTIME);
     }
 
-    /**
-     * What may stand after {@code INTERVAL (n)} as a bare unit keyword: letters, nothing else.
-     *
-     * <p>The check is the security boundary of {@link #toIntervalUnit}, not a spelling aid. The
-     * unit arrives as a <em>rendered</em> SQL string literal and the fall-through branch strips its
-     * quotes and writes the body into the SQL <em>unquoted</em> — so without this, every character
-     * of a KQL string literal was SQL. {@code to_interval(1, 'DAY, (SELECT company_name FROM
-     * customers LIMIT 1) AS leaked')} put a second output column into the SELECT list, filled from
-     * a table the query never named, and DuckDB answered it.
-     *
-     * <p>A word cannot do that: it carries no quote, paren, comma, semicolon or comment marker, so
-     * whatever DuckDB makes of an unknown unit it stays one token in the position the renderer put
-     * it. That keeps the pass-through for units DuckDB knows and this list does not (DECADE,
-     * CENTURY, …) while closing the hole.
-     */
+    /** What may stand after {@code INTERVAL (n)} as a bare unit keyword: letters, nothing else. */
     private static final Pattern INTERVAL_UNIT = Pattern.compile("[A-Za-z]+");
 
     private static String toIntervalUnit(String value, String unit) {
-        // unit may be a string literal like 'DAY' or a runtime expression
         String bare =
                 (unit.startsWith("'") && unit.endsWith("'"))
                         ? unit.substring(1, unit.length() - 1).toUpperCase(Locale.ROOT)
@@ -125,7 +103,6 @@ public class DuckdbBaseDialect implements SqlDialect {
                 }
             };
         }
-        // runtime unit — fall back to INTERVAL expr cast
         return "INTERVAL (" + value + ") || ' ' || " + unit;
     }
 
@@ -142,13 +119,11 @@ public class DuckdbBaseDialect implements SqlDialect {
         // the standard catalog rejects lambdas on lists; DuckDB has them
         ai.koryki.iql.functions.catalog.ListFunctions.register(registry, true);
 
-        // list([x]) — DuckDB array literal
         registry.register(
                 new FunctionDefinition("list", ReturnTypes.TEXT)
                         .args(FunctionArg.arg("value", LIST_ELEMENT))
                         .template("[{0}]"));
 
-        // truncate → trunc
         registry.register(
                 new FunctionDefinition("truncate", ReturnTypes.ARG0)
                         .variadic(FunctionArg.arg("value", Families.NUMERIC))
@@ -183,11 +158,9 @@ public class DuckdbBaseDialect implements SqlDialect {
                     }
                 });
 
-        // DuckDB has neither initcap nor a format-mask to_number(value, format).
         registry.unsupported("initcap");
         registry.unsupported("to_number");
 
-        // to_char(value, format): DuckDB formats dates via strftime with a strptime-style mask.
         registry.register(
                 new FunctionDefinition("to_char", ReturnTypes.TEXT) {
                     @Override
@@ -204,8 +177,6 @@ public class DuckdbBaseDialect implements SqlDialect {
                         FunctionArg.arg("value", Families.ANY),
                         FunctionArg.arg("format", CoreTypeFamily.TEXT)));
 
-        // overlay(string, replacement, start [, length]): DuckDB has no overlay(); splice with
-        // substr.
         registry.register(
                 new FunctionDefinition("overlay", ReturnTypes.TEXT) {
                     @Override
@@ -260,7 +231,6 @@ public class DuckdbBaseDialect implements SqlDialect {
         }
         registry.register(new FunctionDefinition("bit_count", ReturnTypes.INTEGER));
 
-        // to_date(value) | to_date(value, format) | to_date(ts, tz) | to_date(year, month, day)
         registry.register(
                 new FunctionDefinition("to_date", ReturnTypes.DATE)
                         .args(FunctionArg.arg("value", Families.TEMPORAL_OR_TEXT))
@@ -288,7 +258,6 @@ public class DuckdbBaseDialect implements SqlDialect {
                                 FunctionArg.arg("day", CoreTypeFamily.INTEGER))
                         .template("MAKE_DATE({0}, {1}, {2})"));
 
-        // to_time(value) | to_time(value, format) | to_time(ts, tz) | to_time(hour, minute, second)
         registry.register(
                 new FunctionDefinition("to_time", ReturnTypes.TIME)
                         .args(FunctionArg.arg("value", Families.TEMPORAL_OR_TEXT))
@@ -316,9 +285,6 @@ public class DuckdbBaseDialect implements SqlDialect {
                                 FunctionArg.arg("second", Families.NUMERIC))
                         .template("MAKE_TIME({0}, {1}, {2}::DOUBLE)"));
 
-        // to_timestamp(value) | to_timestamp(value, format) | to_timestamp(value, format, tz)
-        // | to_timestamp(year, month, day, hour, minute, second) | to_timestamp(year, month, day,
-        // hour, minute, second, tz)
         registry.register(
                 new FunctionDefinition("to_timestamp", ReturnTypes.TIMESTAMP)
                         .args(FunctionArg.arg("value", Families.TEMPORAL_OR_TEXT))
@@ -411,9 +377,6 @@ public class DuckdbBaseDialect implements SqlDialect {
                         DuckdbBaseDialect::translateKQLFormat,
                         (v, f) -> "strptime(" + v + ", " + f + ")"));
 
-        // to_interval(value, unit) | to_interval(years, months, days, hours, minutes, seconds)
-        // unit is one of: YEAR, MONTH, WEEK, DAY, HOUR, MINUTE, SECOND, MILLISECOND
-        // (case-insensitive)
         registry.register(
                 new FunctionDefinition("to_interval", ReturnTypes.INTERVAL) {
                     @Override
@@ -438,10 +401,6 @@ public class DuckdbBaseDialect implements SqlDialect {
                         .template(
                                 "to_years({0}) + to_months({1}) + to_days({2}) + to_hours({3}) + to_minutes({4}) + to_seconds({5})"));
 
-        // Ossie's statistical and string additions: stddev_samp, var_pop, approx_count_distinct,
-        // atan2, radians, degrees, contains, ends_with and the window functions are native under
-        // their own names; only the approximate percentile is spelled differently.
-        // approx_quantile of a DECIMAL answers a whole number, so the values go in as DOUBLE.
         registry.override("approx_percentile", "approx_quantile(CAST({0} AS DOUBLE), {1})");
 
         return registry;
@@ -485,7 +444,6 @@ public class DuckdbBaseDialect implements SqlDialect {
         return select(base, baseType, steps, " -> ");
     }
 
-    /** The operator {@code ->>} answers the scalar at the path: a string without its quotes. */
     @Override
     public String selectionScalar(
             String base,
@@ -494,7 +452,6 @@ public class DuckdbBaseDialect implements SqlDialect {
         return select(base, baseType, steps, " ->> ");
     }
 
-    /** A JSON array converts to a list by a cast: {@code CAST(j AS INTEGER[])}. */
     @Override
     public String jsonList(String json, TypeDescriptor element) {
         return "CAST(" + json + " AS " + declaredScalarType(element) + "[])";
@@ -589,9 +546,6 @@ public class DuckdbBaseDialect implements SqlDialect {
                 : alias + ".item";
     }
 
-    /**
-     * {@code x -> body}, or {@code (x, i) -> body}; DuckDB's arrow, which also reads JSON paths.
-     */
     @Override
     public String lambda(java.util.List<String> parameters, String body) {
         String head =
@@ -603,8 +557,7 @@ public class DuckdbBaseDialect implements SqlDialect {
 
     @Override
     public String durationLiteral(ai.koryki.iql.query.Duration duration) {
-        return SqlDialect.combinedInterval(
-                duration, " "); // DuckDB parses the space-separated verbose form
+        return SqlDialect.combinedInterval(duration, " ");
     }
 
     @Override

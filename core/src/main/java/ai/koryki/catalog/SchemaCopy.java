@@ -29,10 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Copies of the schema classes. They live here and not on the classes, which are plain data: a copy
- * is something done to them.
- */
 public final class SchemaCopy {
 
     private SchemaCopy() {}

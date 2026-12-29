@@ -39,7 +39,6 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A column may carry a concept of its own, which is checked and typed like a named one. */
 class ConceptInlineTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};
@@ -62,7 +61,6 @@ class ConceptInlineTest {
         return concept;
     }
 
-    /** A schema with the table {@code t} and the named concepts. */
     private static Schema schema(Column column, Map<String, Concept> named) {
         Table table = new Table("t");
         table.setColumns(new java.util.ArrayList<>(List.of(column)));

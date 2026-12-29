@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The JSON text the Snowflake driver returns for containers, read along the column's type. */
 class SnowflakeDecoderTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};

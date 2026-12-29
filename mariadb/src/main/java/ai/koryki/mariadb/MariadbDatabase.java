@@ -24,11 +24,6 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.ZoneId;
 
-/**
- * Vendor base for every Mariadb connection: pins session state at construction (see
- * docs/TEMPORAL.md, "Time zones") so that zone-aware reads and {@code now()} never depend on who
- * runs the query.
- */
 public class MariadbDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P> {
 
     public MariadbDatabase(String name, Connection conn) {

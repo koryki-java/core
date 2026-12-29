@@ -31,10 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * The SQL of selectors on SQL Server, whose one nested value is JSON as text. No connection is
- * needed; what the SQL returns is the business of {@link ComplexMssqlEngineTest}.
- */
 class MssqlSelectionTest {
 
     private static final LinkResolver RESOLVER =

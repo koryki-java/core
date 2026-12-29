@@ -18,7 +18,6 @@ package ai.koryki.jdbc;
 
 import java.util.Set;
 
-/** What one row of a result stands for. */
 public interface RowGrain {
 
     /** Nothing was derived. Every question is answered with {@code false}: nothing is promised. */
@@ -45,10 +44,8 @@ public interface RowGrain {
                 }
             };
 
-    /** Whether it is known what a row stands for. If not, the other answers are {@code false}. */
     boolean known();
 
-    /** Whether the result has at most one row. */
     boolean singleRow();
 
     /**

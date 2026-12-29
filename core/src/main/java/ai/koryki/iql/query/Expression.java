@@ -33,26 +33,16 @@ public class Expression {
     private LocalTime localTime;
     private boolean isNull;
 
-    /**
-     * A boolean literal, {@code TRUE} or {@code FALSE}; null when the expression is something else.
-     */
     private Boolean bool;
 
     private Duration duration;
 
-    /** A value with postfix selectors: {@code c.tags@1}, {@code c.items@1@sku}. */
     private Selection selection;
 
-    /** The name of a lambda parameter, written {@code x} where a value is expected. */
     private String parameter;
 
-    /** A lambda, which only ever stands as an argument of a function. */
     private Lambda lambda;
 
-    /**
-     * A boolean-valued logical expression used as a function argument (e.g. the condition of {@code
-     * if}).
-     */
     private LogicalExpression logical;
 
     private boolean parenthesized;

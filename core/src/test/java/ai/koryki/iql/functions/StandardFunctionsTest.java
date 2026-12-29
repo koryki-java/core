@@ -21,9 +21,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * Aggregate classification is driven by FunctionDefinition metadata — the single source of truth.
- */
 class StandardFunctionsTest {
 
     @Test

@@ -31,10 +31,6 @@ import ai.koryki.oracle.northwind.NorthwindOracle;
 import java.sql.SQLException;
 import java.util.Locale;
 
-/**
- * A concept that columns share on Oracle: the table {@code check_shared}, created by {@code
- * ./gradlew :oracle:createShared}. A position is an object type, and route a VARRAY of it.
- */
 @OracleUnavailable
 public class SharedConceptOracleTest extends SharedConceptContract {
 

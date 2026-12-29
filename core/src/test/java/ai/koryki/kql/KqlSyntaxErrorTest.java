@@ -27,7 +27,6 @@ import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** A syntax error says where it is, in the text the user wrote, and what was probably meant. */
 class KqlSyntaxErrorTest {
 
     private static List<Interval> panic(String kql) throws IOException {
@@ -141,7 +140,6 @@ class KqlSyntaxErrorTest {
 
     @Test
     void aLowerCaseIdentifierIsNotMistakenForAKeyword() throws IOException {
-        // "orders" is no keyword typo; nothing is suggested
         List<Interval> panic = panic("FIND customers c orders FETCH c.company_name");
 
         assertTrue(panic.stream().allMatch(i -> i.getDidYouMean().isEmpty()));

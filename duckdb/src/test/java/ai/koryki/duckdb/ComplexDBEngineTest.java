@@ -27,10 +27,6 @@ import java.io.IOException;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * The complex-types test bed ({@code check_complex}) against DuckDB: ARRAY, STRUCT, MAP and JSON
- * columns, nested to several levels. The queries are the corpus under {@code queries/kql/complex}.
- */
 public class ComplexDBEngineTest extends BaseEngineTest<Headers> {
 
     @Override

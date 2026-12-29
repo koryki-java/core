@@ -47,8 +47,6 @@ public interface TypeDescriptorParser {
      * The type of a scalar: its family, its encoding if it has one, and the type in the database as
      * the database spells it ({@code SMALLINT}, {@code DECIMAL(10,2)}, {@code VARCHAR(MAX)}). The
      * containers are typed from the entries of their concepts, see {@link ConceptResolver}.
-     *
-     * @param where what is typed, for the message of a mistake: {@code column 't.c'}
      */
     default TypeDescriptor parse(
             String where, String typeFamily, String typeEncodingName, String dialectType) {
@@ -177,10 +175,6 @@ public interface TypeDescriptorParser {
                 "'" + spelling + "' is a " + family.name() + ", which has no leaf parser");
     }
 
-    /**
-     * The family of a scalar type name, upper case. The names DuckDB prints, plus the common
-     * spellings of the other dialects; a dialect parser overrides this to add its own.
-     */
     default TypeFamily inferFamily(String name) {
         if (name.startsWith("TIMESTAMP") || name.startsWith("DATETIME")) {
             return CoreTypeFamily.TIMESTAMP;
@@ -273,10 +267,6 @@ public interface TypeDescriptorParser {
         }
     }
 
-    /**
-     * Single optional size parameter (char length / temporal fractional-seconds precision) ->
-     * precision field.
-     */
     private static TypeDescriptor sized(
             TypeFamily family,
             String dialectType,
@@ -290,12 +280,6 @@ public interface TypeDescriptorParser {
     /**
      * The approximate-numeric spellings. All of them are one family — how wide the engine's float
      * is shows in the value, not in the type KQL reasons about.
-     *
-     * <p>{@code DOUBLE PRECISION} and {@code BINARY_DOUBLE} were missing, which is only visible
-     * once a column actually declares family FLOAT: until then no tested schema used it, and
-     * PostgreSQL's and Oracle's own spellings for their 8-byte float were unparseable. The failure
-     * was a bare {@code IllegalArgumentException} with no message — it named neither the type nor
-     * the column, and surfaced as an initializationError with nothing to act on.
      */
     default TypeDescriptor parseFloat(String dialectType, String type, TypeEncoding typeEncoding) {
 

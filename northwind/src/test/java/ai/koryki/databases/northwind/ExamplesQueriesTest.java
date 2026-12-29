@@ -42,18 +42,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * Every query in examples.md is valid for northwind, and every query marked {@code kql-invalid} is
  * not.
- *
- * <p>The file is read by the chat, which puts it at the end of its system prompt, and by MCP
- * clients through {@code kqlExamples}. A model copies what it finds there: a broken example teaches
- * a broken query, and a "wrong" example that is in fact valid teaches nothing.
- *
- * <p>English only: northwind's German catalog names its entities in German ({@code bestellungen}),
- * so these examples are not valid German queries, and the chat does not offer them in a German
- * prompt. A German examples.md would need its own names.
- *
- * <p>As in {@link PromptQueriesTest}, chart clauses are cut off: this module's grammar has no
- * VISUALIZE. {@code agg()} needs the measures that koryki-measure adds one layer out, so those
- * examples are only checked where that layer is (the trial and demosrv validate the whole file).
  */
 class ExamplesQueriesTest {
 
@@ -95,7 +83,6 @@ class ExamplesQueriesTest {
         return out;
     }
 
-    /** The samples of the chat in steps: a line "Question: ...", then the query. */
     private static Stream<String> samples() {
         return Stream.of(read("steps/samples.md").split("(?m)^Question:.*$"))
                 .map(String::strip)
@@ -135,7 +122,7 @@ class ExamplesQueriesTest {
         try {
             invalid = !generator().validateKQL(query).isEmpty();
         } catch (RuntimeException e) {
-            invalid = true; // a query that does not even parse is invalid too
+            invalid = true;
         }
         assertTrue(invalid, () -> "marked kql-invalid but valid:\n" + query);
     }

@@ -48,18 +48,7 @@ public class OracleDialect implements SqlDialect {
 
     public static final SqlDialect INSTANCE = new OracleDialect();
 
-    /**
-     * Oracle's reserved words, on top of the standard's.
-     *
-     * <p>The ones that matter here are the ordinary-looking nouns. {@code date}, {@code number},
-     * {@code level}, {@code comment}, {@code size} and {@code row} are names a schema author
-     * reaches for without a second thought, and every one of them stops Oracle's parser while
-     * passing unremarked on the other seven engines. Two are already in the catalogs -- {@code
-     * date} and {@code long}, in the covid19 model -- and rendered bare until now.
-     *
-     * <p>Only the words Oracle actually reserves (V$RESERVED_WORDS, {@code reserved = 'Y'}); its
-     * much longer keyword list is accepted bare and is not this set's business.
-     */
+    /** Oracle's reserved words, on top of the standard's. */
     private static final java.util.Set<String> RESERVED =
             java.util.Set.of(
                     "access",
@@ -133,7 +122,6 @@ public class OracleDialect implements SqlDialect {
         return value ? "1 = 1" : "1 = 0";
     }
 
-    /** One name in front of a table: the schema. */
     @Override
     public int maxQualifierParts() {
         return 1;
@@ -150,10 +138,6 @@ public class OracleDialect implements SqlDialect {
 
     private OracleDialect() {}
 
-    /**
-     * {@code AT TIME ZONE} re-expresses a {@code TIMESTAMP WITH TIME ZONE} in the zone; the cast to
-     * a plain {@code TIMESTAMP} then drops the zone and keeps the wall-clock.
-     */
     @Override
     public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
         return "CAST((" + instantSql + " AT TIME ZONE '" + zone.getId() + "') AS TIMESTAMP)";
@@ -168,7 +152,6 @@ public class OracleDialect implements SqlDialect {
         return "TRUNC(" + instantToWallClock(currentInstant(true), zone) + ")";
     }
 
-    /** {@code x - INTERVAL '1' HOUR}: Oracle's interval literal has the unit outside the quotes. */
     @Override
     public String timestampPlusHours(String timestampSql, int hours) {
         return "("
@@ -240,25 +223,21 @@ public class OracleDialect implements SqlDialect {
         return "SYS_EXTRACT_UTC(" + in + ")";
     }
 
-    /** A wall-clock read in a zone: a TIMESTAMP WITH TIME ZONE. */
     private static String fromZone(String valueSql, String zoneSql) {
         return "FROM_TZ(CAST(" + valueSql + " AS TIMESTAMP), " + zoneSql + ")";
     }
 
-    /** An interval literal of {@code minutes}, in hours where it is a whole number of them. */
     private static String interval(int minutes) {
         return minutes % 60 == 0
                 ? "INTERVAL '" + minutes / 60 + "' HOUR"
                 : "INTERVAL '" + minutes + "' MINUTE";
     }
 
-    /** The repeated hour is read as its first occurrence in {@link #wallClockToUtc}. */
     @Override
     public boolean wallClockToUtcReadsRepeatedHourFirst() {
         return true;
     }
 
-    /** The zone conversions cast their argument to {@code TIMESTAMP} themselves. */
     @Override
     public String dateToTimestamp(String dateSql) {
         return dateSql;
@@ -275,11 +254,6 @@ public class OracleDialect implements SqlDialect {
                 + " AS TIMESTAMP)";
     }
 
-    /**
-     * Builds an Oracle NUMTOYMINTERVAL or NUMTODSINTERVAL expression for one Duration.Component. YM
-     * family: YEAR, MONTH, QUARTAL → NUMTOYMINTERVAL DS family: DAY, HOUR, MINUTE, SECOND,
-     * MILLISECOND, WEEK → NUMTODSINTERVAL
-     */
     private static String oracleIntervalComponent(Duration.Component c) {
         return switch (c.unit()) {
             case YEAR -> "NUMTOYMINTERVAL(" + c.value() + ", 'YEAR')";
@@ -306,10 +280,6 @@ public class OracleDialect implements SqlDialect {
         return hasYM && hasDS;
     }
 
-    /**
-     * Maps a KQL to_interval unit string literal (e.g. 'DAY') to an Oracle NUMTO*INTERVAL call.
-     * Accepts upper/lower case unit strings with or without trailing S.
-     */
     private static String oracleToIntervalUnit(String value, String unit) {
         String bare =
                 (unit.startsWith("'") && unit.endsWith("'"))
@@ -332,14 +302,7 @@ public class OracleDialect implements SqlDialect {
         return "NUMTODSINTERVAL(" + value + ", " + unit + ")";
     }
 
-    /**
-     * Expands the right-hand side of a temporal arithmetic expression.
-     *
-     * <p>For a seconds-from-midnight TIME the operand becomes integer seconds and the result is
-     * wrapped mod 86400 (semantics in {@link TimeEncodings}). For DATE/TIMESTAMP it expands into
-     * chained Oracle interval additions, handling: - Duration literals (e.g. 2d4h, 1y2mo15d) -
-     * to_interval(value, unit) — 2-arg - to_interval(y, mo, d, h, mi, s) — 6-arg
-     */
+    /** Expands the right-hand side of a temporal arithmetic expression. */
     private static String expandOracleArithmetic(
             SqlSelectRenderer renderer,
             String operator,
@@ -428,7 +391,6 @@ public class OracleDialect implements SqlDialect {
                 String[] vals = new String[6];
                 for (int i = 0; i < 6; i++) vals[i] = renderer.toSql(args.get(i), indent);
                 StringBuilder sb = new StringBuilder(leftSql);
-                // YM components first, then DS components — keeps Oracle type families separate
                 if (!"0".equals(vals[0].trim()))
                     sb.append(" ")
                             .append(operator)
@@ -470,8 +432,6 @@ public class OracleDialect implements SqlDialect {
         }
         return leftSql + " " + operator + " " + renderer.toSql(right, indent);
     }
-
-    // ---- nested values: selectors and lambdas -------------------------------------------------
 
     /**
      * Oracle's collections (VARRAY, nested table) have no subscript in SQL, only in PL/SQL, so an
@@ -561,7 +521,6 @@ public class OracleDialect implements SqlDialect {
         return "(SELECT COUNT(*) FROM TABLE(" + list + "))";
     }
 
-    /** The elements of a collection with their 1-based position: object types by VALUE. */
     private static String elements(String list, TypeDescriptor element) {
         boolean object = CoreTypeFamily.STRUCT.equals(element.getTypeFamily());
         return "SELECT "
@@ -676,9 +635,6 @@ public class OracleDialect implements SqlDialect {
      * answer NULL. Each step is therefore guarded by the {@code type()} of the value it is applied
      * to: a position needs an array, a name an object. ({@code strict} is not accepted by this
      * JSON_QUERY form.)
-     */
-    /**
-     * {@code JSON_VALUE}: the scalar at the path, text without quotes; NULL for an object or list.
      */
     @Override
     public String selectionScalar(String base, TypeDescriptor baseType, List<Selector> steps) {
@@ -804,7 +760,6 @@ public class OracleDialect implements SqlDialect {
                 + ") END";
     }
 
-    /** What Oracle cannot do with a list that is the result of an aggregate. */
     private static void noAggregateList(Expression list) {
         if (ai.koryki.iql.validate.FunctionValidator.containsAggregate(list)) {
             throw new KorykiaiException(
@@ -958,8 +913,6 @@ public class OracleDialect implements SqlDialect {
                         .template(
                                 "(SELECT CAST(AVG(COLUMN_VALUE) AS BINARY_DOUBLE) FROM TABLE({0}))"));
         registry.register(ListFunctions.supported("unnest"));
-        // any, all, sort, distinct and concat through TABLE(): a collection of the generic types
-        // for what is a list again, a count for what is a yes or no
         for (String name : List.of("list_any", "list_all")) {
             registry.register(
                     new FunctionDefinition(ListFunctions.supported(name)) {
@@ -1048,8 +1001,6 @@ public class OracleDialect implements SqlDialect {
                                 + ") END";
                     }
                 });
-        // the generic collection types again: a constructor of the one that holds what the
-        // values are, COLLECT for the rows of a group
         registry.register(
                 new FunctionDefinition(ListFunctions.supported("list")) {
                     @Override
@@ -1072,8 +1023,6 @@ public class OracleDialect implements SqlDialect {
                         return collected(renderer, function.getArguments().get(0), indent, null);
                     }
                 });
-        // a template of the functions that read a list, with the check that what they read is not
-        // an aggregate, which TABLE() in a subquery cannot hold
         for (String name :
                 List.of(
                         "list_size",
@@ -1137,7 +1086,6 @@ public class OracleDialect implements SqlDialect {
                                     + " AS TIMESTAMP), 'UTC') AT TIME ZONE "
                                     + a1
                                     + " AS DATE)";
-                        // parse string with Oracle-native format mask
                         return "TO_DATE(" + a0 + ", " + a1 + ")";
                     }
                 }.args(
@@ -1216,7 +1164,6 @@ public class OracleDialect implements SqlDialect {
                                 FunctionArg.arg("value", Families.TEMPORAL_OR_TEXT),
                                 FunctionArg.arg("format", CoreTypeFamily.TEXT))
                         .template("TO_TIMESTAMP({0}, {1})"));
-        // to_timestamp(str, fmt, tz): parse string as UTC, then express in tz
         registry.register(
                 new FunctionDefinition("to_timestamp", ReturnTypes.TIMESTAMP)
                         .args(
@@ -1309,7 +1256,6 @@ public class OracleDialect implements SqlDialect {
                         FunctionArg.arg("minutes", CoreTypeFamily.INTEGER),
                         FunctionArg.arg("seconds", Families.NUMERIC)));
 
-        // date-part extraction
         StandardFunctions.registerExtractParts(registry);
         // Oracle has no EXTRACT for these. TO_CHAR(d,'D') would depend on NLS_TERRITORY, so ISO
         // day-of-week is computed from the ISO week start instead — same answer in any session.
@@ -1336,17 +1282,12 @@ public class OracleDialect implements SqlDialect {
                 StandardFunctions.parseTwoArg(
                         "parse_timestamp", ReturnTypes.TIMESTAMP, "TO_TIMESTAMP"));
 
-        // PostgreSQL-chapter functions: Oracle spellings
-
         // Distances and Rolling (TEMPORAL.md)
         // MONTHS_BETWEEN deviates from java.time when both dates are the last
         // day of their months (Oracle returns a whole month) — conformance item.
         // ADD_MONTHS snaps to the last day when the input is a last day
         // (Feb 28 + 1mo = Mar 31; java.time says Mar 28) — conformance item.
 
-        // PostgreSQL-chapter functions without an Oracle equivalent
-
-        // to_text is the rolled-out, tested function: keep its dialect cast-type override.
         registry.overrideAll("to_text", "CAST({0} AS VARCHAR(4000))");
         // ...except from a number. That cast goes through Oracle's implicit conversion, which
         // formats
@@ -1405,7 +1346,6 @@ public class OracleDialect implements SqlDialect {
         // -- the same shape quarter and dayofyear already use.
         registry.override("year_month", "TO_NUMBER(TO_CHAR({0}, 'YYYYMM'))");
 
-        // string functions (Oracle spellings)
         registry.override("char_length", "LENGTH({0})");
         registry.override("bit_length", "LENGTHB({0}) * 8");
         registry.override("octet_length", "LENGTHB({0})");
@@ -1417,7 +1357,7 @@ public class OracleDialect implements SqlDialect {
         registry.override(
                 "right",
                 "SUBSTR({0}, CASE WHEN {1} <= 0 THEN LENGTH({0}) + 1 ELSE GREATEST(LENGTH({0}) - {1} + 1, 1) END)");
-        registry.override("position", "INSTR({1}, {0})"); // position(substring, string)
+        registry.override("position", "INSTR({1}, {0})");
         // Oracle has no IS [NOT] DISTINCT FROM (verified: ORA-00908). DECODE treats two NULLs as
         // equal and evaluates each operand once, unlike the a=b OR (a IS NULL AND b IS NULL)
         // expansion.
@@ -1445,17 +1385,15 @@ public class OracleDialect implements SqlDialect {
                         }
                     });
         }
-        // ltrim and rtrim need nothing: Oracle takes a character set there out of the box.
         registry.override("repeat", "RPAD({0}, {1} * LENGTH({0}), {0})");
         // random() is documented as 0.0 <= x < 1.0 and went to every engine verbatim; measured,
         // Oracle answered ORA-00904 ("RANDOM": ungueltige ID). DBMS_RANDOM.VALUE is its form.
         registry.override("random", "DBMS_RANDOM.VALUE");
         registry.override("to_hex", "TO_CHAR({0}, 'FMXXXXXXXXXXXXXXXX')");
 
-        // math / numeric casts
         registry.override("pi", "ACOS(-1)");
-        registry.override("to_bigint", "CAST({0} AS NUMBER(19))"); // Oracle has no BIGINT
-        registry.override("to_double", "CAST({0} AS BINARY_DOUBLE)"); // Oracle has no DOUBLE
+        registry.override("to_bigint", "CAST({0} AS NUMBER(19))");
+        registry.override("to_double", "CAST({0} AS BINARY_DOUBLE)");
 
         // date/time — Oracle has no TIME type; time() renders as a HH24:MI:SS string
         registry.override("minute_begin", "TRUNC(CAST({0} AS DATE), 'MI')");
@@ -1490,7 +1428,6 @@ public class OracleDialect implements SqlDialect {
                         + "'YYYY-MM-DD HH24:MI:SS')");
         registry.override("years_between", "TRUNC(MONTHS_BETWEEN({1}, {0}) / 12)");
 
-        // date_trunc → TRUNC(value [, fmt])
         registry.register(
                 new FunctionDefinition("date_trunc", ReturnTypes.ARG1) {
                     @Override
@@ -1516,8 +1453,6 @@ public class OracleDialect implements SqlDialect {
                         FunctionArg.arg("unit", CoreTypeFamily.TEXT),
                         FunctionArg.arg("value", Families.TEMPORAL)));
 
-        // overlay(string, replacement, start [, length]) → splice with SUBSTR (Oracle has no
-        // overlay)
         registry.register(
                 new FunctionDefinition("overlay", ReturnTypes.TEXT) {
                     @Override
@@ -1577,7 +1512,6 @@ public class OracleDialect implements SqlDialect {
                 ai.koryki.iql.functions.catalog.AggregateFunctions.COUNT_DISTINCT_HINT);
         registry.override("contains", "(INSTR({0}, {1}) > 0)");
         registry.override("ends_with", "(SUBSTR({0}, LENGTH({0}) - LENGTH({1}) + 1) = {1})");
-        // No RADIANS or DEGREES; ACOS(-1) is pi.
         registry.override("radians", "(({0}) * ACOS(-1) / 180)");
         registry.override("degrees", "(({0}) * 180 / ACOS(-1))");
         registry.override(
@@ -1657,16 +1591,10 @@ public class OracleDialect implements SqlDialect {
         if (diff != null) {
             return diff;
         }
-        // EPOCH timestamp ± duration: materialize to a TIMESTAMP first (epoch-day stays inside
-        // expand*)
         leftSql = materializeInstantLeft(leftSql, leftType, renderer.getModelZone());
         return expandOracleArithmetic(renderer, operator, leftSql, leftType, right, indent);
     }
 
-    /**
-     * Oracle has no {@code make_timestamp}; epoch-seconds → TIMESTAMP via NUMTODSINTERVAL on the
-     * epoch base.
-     */
     @Override
     public String epochToTimestamp(String expr, java.time.temporal.ChronoUnit unit) {
         return "(TIMESTAMP '1970-01-01 00:00:00' + NUMTODSINTERVAL("
@@ -1742,7 +1670,6 @@ public class OracleDialect implements SqlDialect {
         return SqlDialect.super.timeColumnAsSeconds(columnSql, timeType);
     }
 
-    /** Same DECODE, testing for the other outcome — no NOT wrapper needed. */
     @Override
     public String negatedOperatorTemplate(String op) {
         return "DISTINCT".equals(op)
@@ -1750,10 +1677,6 @@ public class OracleDialect implements SqlDialect {
                 : SqlDialect.super.negatedOperatorTemplate(op);
     }
 
-    /**
-     * Oracle keeps INTERVAL YEAR TO MONTH and INTERVAL DAY TO SECOND apart, with no type spanning
-     * both.
-     */
     @Override
     public ai.koryki.iql.SqlDialect.IntervalSupport intervalSupport() {
         return ai.koryki.iql.SqlDialect.IntervalSupport.SPLIT;

@@ -35,22 +35,18 @@ public final class Entry {
         this.concept = concept;
     }
 
-    /** An entry that refers to a concept by name, or to a type by its spelling. */
     public static Entry of(String reference) {
         return new Entry(Objects.requireNonNull(reference, "reference"), null);
     }
 
-    /** An entry that is a concept of its own. */
     public static Entry of(Concept concept) {
         return new Entry(null, Objects.requireNonNull(concept, "concept"));
     }
 
-    /** The name or spelling this entry refers to; null for an entry of its own. */
     public String getReference() {
         return reference;
     }
 
-    /** The concept of this entry alone; null for a reference. */
     public Concept getConcept() {
         return concept;
     }

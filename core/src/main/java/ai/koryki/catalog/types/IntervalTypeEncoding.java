@@ -27,14 +27,6 @@ import java.util.Objects;
  * ({@code DURATION:MONTHS}). The unit decides the materialized java.time value: time units
  * (SECONDS, MILLIS, MICROS, NANOS, HOURS, …) yield a {@link java.time.Duration}; calendar units
  * (MONTHS, YEARS) a {@link java.time.Period}.
- *
- * <p>The non-native counterpart of the native INTERVAL columns (whose family + dialectType already
- * describe them, no encoding needed) — this adapts the model to existing schemas that store
- * durations in numeric columns, the same role {@link CoreTypeEncoding#TIME_SECONDS_FROM_MIDNIGHT}
- * plays for TIME.
- *
- * <p>Declared in the schema as {@code "DURATION:<unit>"} (e.g. {@code "DURATION:MILLIS"}); parsed
- * and cached by {@link TypeEncodingRegistry}.
  */
 public final class IntervalTypeEncoding implements TypeEncoding {
 

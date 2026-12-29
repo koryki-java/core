@@ -30,7 +30,6 @@ public abstract class AbstractTranspiler<R extends AbstractReader<?, ?, C>, C ex
     private final Lazy<R> reader = Lazy.of(this::parse);
     private final Lazy<C> ctx = Lazy.of(this::buildCtx);
 
-    /** Creates the reader for the source text; called at most once. */
     protected abstract R newReader() throws IOException;
 
     private R parse() {

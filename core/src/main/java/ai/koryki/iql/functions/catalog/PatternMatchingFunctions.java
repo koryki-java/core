@@ -26,11 +26,6 @@ import ai.koryki.iql.functions.FunctionRegistry;
 import ai.koryki.iql.functions.ReturnTypeInference;
 import ai.koryki.iql.functions.ReturnTypes;
 
-/**
- * Regular-expression functions, mirroring the PostgreSQL "Pattern Matching" chapter. Functions only
- * — LIKE/SIMILAR TO operator forms are comparison syntax, not catalog functions. Pattern syntax is
- * passed through to the dialect and not translated.
- */
 public final class PatternMatchingFunctions {
 
     private static final CoreTypeFamily TEXT = CoreTypeFamily.TEXT;

@@ -27,14 +27,12 @@ import java.util.Locale;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** The test bed for dates, times and durations: the table {@code check_temporal}. */
 public class TemporalService<D extends ResultInfo, P extends ResultProcessor<D>>
         extends SampleService<D, P> {
 
     public static final String DB = "/ai/koryki/duckdb/databases/temporal";
     public static final String ROOT = "/ai/koryki/duckdb/databases/temporal/model";
 
-    /** With {@link Locale#ENGLISH}, not with the default locale of the system. */
     public TemporalService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,

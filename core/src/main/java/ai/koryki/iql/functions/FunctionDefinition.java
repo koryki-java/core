@@ -21,24 +21,6 @@ import ai.koryki.iql.SqlSelectRenderer;
 import ai.koryki.iql.query.Expression;
 import ai.koryki.iql.query.Function;
 
-/**
- * One function overload: identity (name + kind), one signature, return type inference, rendering,
- * and documentation metadata.
- *
- * <p>Metadata is attached fluently after construction (works with the anonymous render() subclass
- * pattern):
- *
- * <pre>
- * new FunctionDefinition("substr", ReturnTypes.TEXT)
- *         .args(arg("string", TEXT), arg("start", INTEGER), optionalArg("length", INTEGER))
- *         .category(FunctionCategory.STRING)
- *         .doc("Extracts a substring of *length* characters starting at *start* (1-based).")
- * </pre>
- *
- * <p>Usage examples are not declared here — they come from the function's sample query fixture,
- * which is transpiled to every dialect and executed against every live database. See {@link
- * FunctionDoc}.
- */
 public class FunctionDefinition {
 
     private final String name;
@@ -108,22 +90,16 @@ public class FunctionDefinition {
         this.lambdas.addAll(base.lambdas);
     }
 
-    /**
-     * Declares that a JSON argument is read as its scalar before the function sees it: a cast, or
-     * any function that takes a number or a text. See {@link SqlSelectRenderer#toSql}.
-     */
     public FunctionDefinition jsonScalar() {
         this.jsonScalarArguments = true;
         return this;
     }
 
-    /** Declares that the argument at {@code spec.position()} is a lambda, and what kind. */
     public FunctionDefinition lambda(LambdaSpec spec) {
         this.lambdas.add(spec);
         return this;
     }
 
-    /** The lambda this function takes at the position, or null if it takes none there. */
     public LambdaSpec getLambda(int position) {
         return lambdas.stream().filter(l -> l.position() == position).findFirst().orElse(null);
     }
@@ -151,24 +127,16 @@ public class FunctionDefinition {
         return this;
     }
 
-    /**
-     * Extra prose for the generated docs — a free-form paragraph after the one-line description.
-     */
     public FunctionDefinition paragraph(String paragraph) {
         this.documentation = documentation.withParagraph(paragraph);
         return this;
     }
 
-    /** Declarative rendering via {@link SqlTemplate}; alternative to overriding {@link #render}. */
     public FunctionDefinition template(String template) {
         this.template = new SqlTemplate(template);
         return this;
     }
 
-    /**
-     * Surface-syntax shape; {@link Fixity#PREFIX} (a function call) unless set to an operator
-     * shape.
-     */
     public FunctionDefinition fixity(Fixity fixity) {
         this.fixity = fixity;
         return this;
@@ -186,14 +154,10 @@ public class FunctionDefinition {
         return kind;
     }
 
-    /** Declared signature, or {@code null} for legacy definitions without arity metadata. */
     public FunctionSignature getSignature() {
         return signature;
     }
 
-    /**
-     * The documentation metadata (category + generated-docs prose); consumed by the doc generators.
-     */
     public FunctionDoc getDoc() {
         return documentation;
     }
@@ -228,10 +192,6 @@ public class FunctionDefinition {
                 || enc instanceof ai.koryki.catalog.types.EpochTypeEncoding;
     }
 
-    /**
-     * Whether an argument at a temporal position is a point in time, written however: a column,
-     * {@code coalesce(c.ts, d.ts)}, {@code max(c.ts)}.
-     */
     private boolean readsPointInTimeColumn(FunctionBinding binding) {
         Function call = binding.getFunction();
         if (call == null || signature == null || pointsInTimeAsStored) {
@@ -252,7 +212,6 @@ public class FunctionDefinition {
         return false;
     }
 
-    /** A constant, which is never a point in time stored in a column. */
     private static boolean isLiteral(Expression e) {
         return e.getText() != null
                 || e.getNumber() != null
@@ -268,21 +227,16 @@ public class FunctionDefinition {
         return template;
     }
 
-    /**
-     * Marks the function as rejected by this dialect; rendering fails, validation can report it.
-     */
     public FunctionDefinition unsupported() {
         this.unsupported = true;
         return this;
     }
 
-    /** The engine cannot evaluate this function with an OVER clause (e.g. MySQL GROUP_CONCAT). */
     public FunctionDefinition windowUnsupported() {
         this.windowUnsupported = true;
         return this;
     }
 
-    /** Names the way out, for a rejection where one exists. See {@link #unsupportedHint}. */
     public FunctionDefinition unsupportedHint(String hint) {
         this.unsupportedHint = hint;
         return this;
@@ -391,7 +345,6 @@ public class FunctionDefinition {
         return this;
     }
 
-    /** The {@code OVER (…)} clause that follows the call. */
     protected String windowClause(SqlSelectRenderer renderer, Function function, int indent) {
         ai.koryki.iql.query.Window w = function.getWindow();
         if (wholePartition && w != null && w.getLower() == null && w.getUpper() == null) {
@@ -416,10 +369,6 @@ public class FunctionDefinition {
         return template != null ? template.render(renderer, function, indent) : null;
     }
 
-    /**
-     * Arity guard applied to every render (see {@link #render}): a declared signature must match
-     * the call's argument count, variadic-aware.
-     */
     private void checkArity(Function function) {
         int argCount = function.getArguments().size();
         if (signature != null && !signature.matchesArity(argCount)) {

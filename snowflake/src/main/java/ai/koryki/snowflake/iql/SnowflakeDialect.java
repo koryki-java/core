@@ -48,10 +48,6 @@ public class SnowflakeDialect implements SqlDialect {
 
     private SnowflakeDialect() {}
 
-    /**
-     * Two-argument {@code CONVERT_TIMEZONE(target, ts)} re-expresses an instant in the zone; the
-     * cast to {@code TIMESTAMP_NTZ} drops the zone and keeps the wall-clock.
-     */
     @Override
     public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
         return "CAST(CONVERT_TIMEZONE('"
@@ -95,8 +91,6 @@ public class SnowflakeDialect implements SqlDialect {
         return quoted.replace("\\", "\\\\");
     }
 
-    // ---- nested values: selectors and lambdas -------------------------------------------------
-
     /**
      * Snowflake counts from 0, so every position is shifted. {@code GET} reads an ARRAY element, an
      * OBJECT field (the struct) and a MAP value alike, and is NULL for an index or key that is not
@@ -120,7 +114,6 @@ public class SnowflakeDialect implements SqlDialect {
             if (CoreTypeFamily.ARRAY.equals(type.getTypeFamily())
                     && needsSize(step)
                     && !NestedSql.isReference(sql)) {
-                // the size of the list is asked for as well as its elements: evaluate it once
                 int from = i;
                 TypeDescriptor typeHere = type;
                 return NestedSql.bindOnce(
@@ -150,14 +143,11 @@ public class SnowflakeDialect implements SqlDialect {
         return sql;
     }
 
-    /** A field name that needs no quotes in a path: the key as the type declares it. */
     private static final java.util.regex.Pattern PLAIN_NAME =
             java.util.regex.Pattern.compile("[a-z_][a-z0-9_]*");
 
-    /** One row holding a value, to name it more than once: see {@link NestedSql#bindOnce}. */
     private static final String ONCE = "FROM (SELECT {0} AS L) {1}";
 
-    /** A position from the end, and a range with an open or negative end, ask for the size. */
     private static boolean needsSize(Selector step) {
         if (step.getIndex() != null) {
             return step.getIndex() < 0;
@@ -275,7 +265,6 @@ public class SnowflakeDialect implements SqlDialect {
         return alias + ".VALUE::" + unnestType(element);
     }
 
-    /** The type a FLATTEN value is cast to: a VARIANT knows its own, but not as a SQL type. */
     private static String unnestType(TypeDescriptor type) {
         var family = type.getTypeFamily();
         if (CoreTypeFamily.INTEGER.equals(family)) {
@@ -315,7 +304,6 @@ public class SnowflakeDialect implements SqlDialect {
         return "VARIANT";
     }
 
-    /** The element type of a structured array, by what the elements are. */
     private static String structuredElement(TypeDescriptor element) {
         var family = element.getTypeFamily();
         if (CoreTypeFamily.INTEGER.equals(family)) {
@@ -334,8 +322,6 @@ public class SnowflakeDialect implements SqlDialect {
         return "VARCHAR";
     }
 
-    /** A VARIANT as text: a JSON string without its quotes, a number as its digits. */
-    /** A VARIANT array to an ARRAY whose elements are cast one by one. */
     @Override
     public String jsonList(String json, TypeDescriptor element) {
         return "TRANSFORM(CAST("
@@ -350,7 +336,6 @@ public class SnowflakeDialect implements SqlDialect {
         return "(" + json + ")::STRING";
     }
 
-    /** {@code x -> body}, or {@code (a, b) -> body}: Snowflake's own lambda. */
     @Override
     public String lambda(List<String> parameters, String body) {
         String head =
@@ -369,7 +354,6 @@ public class SnowflakeDialect implements SqlDialect {
     private static String listWithLambda(
             String name, SqlSelectRenderer renderer, Function function, int indent) {
         String list = renderer.toSql(function.getArguments().get(0), indent);
-        // the position and the fold name the list several times
         boolean repeated =
                 name.equals("list_reduce")
                         || function.getArguments().get(1).getLambda().getParameters().size() > 1;
@@ -385,7 +369,6 @@ public class SnowflakeDialect implements SqlDialect {
         boolean positioned =
                 lambda.getLambda().getParameters().size() > 1 && !name.equals("list_reduce");
         int depth = renderer.lambdaDepth();
-        // the name of the position parameter, the one the generated range binds
         String index =
                 positioned
                         ? SqlSelectRenderer.parameterName(
@@ -563,12 +546,6 @@ public class SnowflakeDialect implements SqlDialect {
         registry.override("concat", "ARRAY_TO_STRING(ARRAY_CONSTRUCT_COMPACT({*}), '')");
         registry.override("concat_ws", "ARRAY_TO_STRING(ARRAY_CONSTRUCT_COMPACT({1*}), {0})");
 
-        // No listagg alias: the catalog's string_agg already renders as LISTAGG here, portably.
-
-        // log2 → LOG(2, x)
-
-        // PostgreSQL-chapter functions: Snowflake spellings
-
         // Distances and Rolling (TEMPORAL.md). DATEDIFF counts boundary
         // crossings; months_between corrects to whole completed units like the
         // mssql overlay. Snowflake LAST_DAY takes a part, so quarter_end/year_end
@@ -590,16 +567,12 @@ public class SnowflakeDialect implements SqlDialect {
         registry.override("quarter_end", "LAST_DAY({0}, 'quarter')");
         registry.override("year_end", "LAST_DAY({0}, 'year')");
 
-        // no Snowflake equivalent
-
-        // parse_date/time/timestamp(value, format) → TO_DATE / TO_TIME / TO_TIMESTAMP
         registry.register(StandardFunctions.parseTwoArg("parse_date", ReturnTypes.DATE, "TO_DATE"));
         registry.register(StandardFunctions.parseTwoArg("parse_time", ReturnTypes.TIME, "TO_TIME"));
         registry.register(
                 StandardFunctions.parseTwoArg(
                         "parse_timestamp", ReturnTypes.TIMESTAMP, "TO_TIMESTAMP"));
 
-        // string functions (Snowflake spellings)
         registry.override("char_length", "LENGTH({0})");
         registry.override("starts_with", "STARTSWITH({0}, {1})");
         registry.override("overlay", "INSERT({0}, {2}, {3}, {1})");
@@ -622,8 +595,7 @@ public class SnowflakeDialect implements SqlDialect {
         registry.override("day_add", "DATEADD('day', {1}, {0})");
         registry.override("month_add", "DATEADD('month', {1}, {0})");
         registry.override("year_add", "DATEADD('year', {1}, {0})");
-        registry.override(
-                "years_between", "FLOOR(MONTHS_BETWEEN({1}, {0}) / 12)"); // canonical uses PG age()
+        registry.override("years_between", "FLOOR(MONTHS_BETWEEN({1}, {0}) / 12)");
 
         // WEEK()/DAYOFWEEK() follow the WEEK_START and WEEK_OF_YEAR_POLICY session parameters;
         // the ISO variants do not, so the answer does not depend on how the account is configured.
@@ -672,9 +644,6 @@ public class SnowflakeDialect implements SqlDialect {
                                 SqlDialect.super.renderComparisonOperand(
                                         renderer, expression, leftType, rightType, indent));
     }
-
-    // TIME(seconds-from-midnight) output + arithmetic render raw integers (SqlDialect default);
-    // JdbcDatabase#read decodes the integer to a LocalTime.
 
     @Override
     public String durationLiteral(ai.koryki.iql.query.Duration duration) {

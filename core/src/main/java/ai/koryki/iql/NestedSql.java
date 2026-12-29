@@ -35,10 +35,6 @@ public final class NestedSql {
     private static final Pattern REFERENCE =
             Pattern.compile("[A-Za-z_][A-Za-z0-9_$]*(\\.([A-Za-z_][A-Za-z0-9_$]*|\"[^\"]+\"))*");
 
-    /**
-     * Whether SQL is a plain reference, a column or a column of a derived table, which can be
-     * written as often as it is needed. Anything else is an expression, to be evaluated once.
-     */
     public static boolean isReference(String sql) {
         return REFERENCE.matcher(sql).matches();
     }
@@ -67,17 +63,14 @@ public final class NestedSql {
                                         .orElse(wanted));
     }
 
-    /** The text key a step names: an identifier or a quoted name. */
     public static String key(Selector step) {
         return step.key();
     }
 
-    /** A name as an identifier: bare where it is plain, double-quoted otherwise. */
     public static String identifier(String name, Pattern plain) {
         return plain.matcher(name).matches() ? name : "\"" + name.replace("\"", "\"\"") + "\"";
     }
 
-    /** A SQL text literal for plain text, in the way the dialect writes text. */
     public static String literal(SqlDialect dialect, String text) {
         return dialect.textLiteral("'" + text.replace("'", "''") + "'");
     }
@@ -89,12 +82,6 @@ public final class NestedSql {
      * as it appears: {@code random()} would answer differently each time. So an expression that is
      * no plain reference becomes one: a derived table of one row, the value in column {@code L},
      * which {@code over} then names as often as it wants.
-     *
-     * <p>A reference is returned to {@code over} as it is, and the SQL stays what it was.
-     *
-     * @param from the FROM clause of one row holding the value, with {@code {0}} for the value and
-     *     {@code {1}} for the alias of the derived table, whose column is {@code L}
-     * @param over the SQL that uses the value, given the SQL that names it
      */
     public static String bindOnce(
             String value, String from, java.util.function.Function<String, String> over) {
@@ -166,7 +153,6 @@ public final class NestedSql {
         return null;
     }
 
-    /** How a JSON path of a dialect names the end of a list. */
     public enum FromEnd {
         /** Not at all: a position from the end is refused. */
         NONE,
@@ -176,7 +162,6 @@ public final class NestedSql {
         HASH
     }
 
-    /** How a name that is not an identifier is written in a JSON path. */
     public enum Quoting {
         /** {@code .&quot;a b&quot;}. */
         DOT,
@@ -191,9 +176,6 @@ public final class NestedSql {
      * first {@code k} steps, the last one is the whole chain. Positions count from 0 in the path
      * where they count from 1 in a query. A dialect that guards each step by the type of what it is
      * applied to needs the prefixes; the others only the last.
-     *
-     * @param root {@code $}, or empty for a path without one
-     * @param dialect named in the message of a refusal
      */
     public static List<String> jsonPaths(
             List<Selector> steps, String root, FromEnd end, Quoting quoting, String dialect) {
@@ -234,7 +216,6 @@ public final class NestedSql {
         return paths;
     }
 
-    /** The whole path of a chain: see {@link #jsonPaths}. */
     public static String jsonPath(
             List<Selector> steps, String root, FromEnd end, Quoting quoting, String dialect) {
         List<String> paths = jsonPaths(steps, root, end, quoting, dialect);

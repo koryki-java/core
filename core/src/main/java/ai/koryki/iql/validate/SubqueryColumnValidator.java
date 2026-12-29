@@ -34,13 +34,9 @@ import org.antlr.v4.runtime.RuleContext;
  * exactly one column. Without {@code FETCH} it was written as {@code SELECT 1}, so the comparison
  * was made with the number 1 and the query answered wrongly without an error; more than one column
  * is refused by the database, for SQL the author never wrote.
- *
- * <p>{@code EXISTS (...)} is no value and needs no columns; it is not an expression and not seen
- * here.
  */
 public class SubqueryColumnValidator implements Visitor, Collector<List<Violation>> {
 
-    /** The category: the query is wrong, on every database. */
     public static final String CATEGORY = "subquery";
 
     private final List<Violation> violations = new ArrayList<>();

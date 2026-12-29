@@ -30,17 +30,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The claim of this class: writing and checking work without a database.
- *
- * <p>There is no {@code Database} here, no connection and no driver -- and still every method
- * answers. That was exactly what used to be impossible: the same methods sat on {@link Engine}, and
- * an Engine was only available to whoever could produce a {@code Database}.
- *
- * <p>Worth noting in passing: before this file, not a single test in {@code :core} exercised the
- * engine level. The 32 dialect suites reach it only through a real database, so what has to work
- * without one was written down nowhere.
- */
 public class GeneratorTest {
 
     private static Generator<Headers> generator;
@@ -70,13 +59,7 @@ public class GeneratorTest {
                 () -> assertTrue(errors.toString().contains("nosuch_column"), errors.toString()));
     }
 
-    /**
-     * An unknown function is a warning and not an error.
-     *
-     * <p>That difference is the reason {@code validateKQL} returns {@code errors()} and not {@code
-     * violations()}: callers read an empty list as "valid", and a warning must not feel like a
-     * failure.
-     */
+    /** An unknown function is a warning and not an error. */
     @Test
     void anUnknownFunctionOnlyWarns() {
         String kql = "FIND customers c FETCH nonsense(1) x";
@@ -105,13 +88,7 @@ public class GeneratorTest {
                 () -> assertTrue(formatted.contains("company_name"), formatted));
     }
 
-    /**
-     * Formatting also works for a query the catalog would reject.
-     *
-     * <p>That is why {@code formatKQL} builds its transpiler without a function catalog and without
-     * a dialect and deliberately does not use {@code transpiler(kql)}: the faulty query is
-     * precisely the one you want to see formatted, in order to find the mistake.
-     */
+    /** Formatting also works for a query the catalog would reject. */
     @Test
     void aQueryWithAnUnknownFunctionCanStillBeFormatted() {
         String formatted = generator.formatKQL("FIND customers c FETCH nonsense(1) x");
@@ -129,12 +106,6 @@ public class GeneratorTest {
         assertEquals(2, infos.size(), String.valueOf(infos));
     }
 
-    /**
-     * An Engine is a Generator.
-     *
-     * <p>That is the purpose of the inheritance and not merely its consequence: whoever only wants
-     * to validate asks for a {@code Generator} and is handed an Engine without unwrapping it.
-     */
     @Test
     void anEngineIsAGenerator() {
         assertTrue(Generator.class.isAssignableFrom(Engine.class));

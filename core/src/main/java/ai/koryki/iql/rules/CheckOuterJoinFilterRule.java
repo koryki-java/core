@@ -36,18 +36,7 @@ import java.util.Map;
 import java.util.Set;
 import org.antlr.v4.runtime.RuleContext;
 
-/**
- * The last line of defence for optional joins.
- *
- * <p>{@link PushLogicalExpressionRule} moves a filter into the join's {@code ON} clause when it
- * names exactly one source. A predicate spanning two sources has no single table to move to, so it
- * stays in the WHERE — and a WHERE predicate on the null-extended side of a LEFT JOIN discards the
- * unmatched rows, quietly turning the optional join into a required one. That is the one outcome
- * the optional join exists to prevent, so it is refused rather than rendered.
- *
- * <p>Runs last in {@link Rules#apply()}, after every rule that might still have moved the predicate
- * somewhere legitimate.
- */
+/** The last line of defence for optional joins. */
 public class CheckOuterJoinFilterRule {
 
     private final Map<Object, RuleContext> iqlToContext;
@@ -56,10 +45,6 @@ public class CheckOuterJoinFilterRule {
         this(Map.of());
     }
 
-    /**
-     * @param iqlToContext model node → parser context, so the failure can point at the offending
-     *     predicate instead of only naming the alias.
-     */
     public CheckOuterJoinFilterRule(Map<Object, RuleContext> iqlToContext) {
         this.iqlToContext = iqlToContext != null ? iqlToContext : Map.of();
     }
@@ -137,7 +122,6 @@ public class CheckOuterJoinFilterRule {
             return true;
         }
 
-        /** The comparison the offending column sits in, so the message can quote it. */
         private static UnaryLogicalExpression enclosingPredicate(Deque<Object> deque) {
             for (Object o : deque) {
                 if (o instanceof UnaryLogicalExpression u) {
@@ -195,7 +179,6 @@ public class CheckOuterJoinFilterRule {
             return sb.toString();
         }
 
-        /** {@code o.ship_city = c.city} — the columns and operator, without a full serializer. */
         private static String describe(UnaryLogicalExpression predicate) {
             if (predicate == null || predicate.getOp() == null) {
                 return null;
@@ -242,7 +225,7 @@ public class CheckOuterJoinFilterRule {
                                         .map(ai.koryki.iql.IQLSerializer::selector)
                                         .collect(java.util.stream.Collectors.joining());
             }
-            return null; // a literal or something we cannot name — the message drops the quote
+            return null;
         }
     }
 }

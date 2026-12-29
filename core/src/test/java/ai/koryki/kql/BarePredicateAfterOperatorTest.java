@@ -34,22 +34,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A predicate after a comparison must not disappear.
- *
- * <p>The {@code unary_logical_expression} rule allowed the pair form — meant for {@code BETWEEN x
- * AND y} — after <em>every</em> operator. Because a bare expression may be a predicate, {@code a >
- * 1 AND b} was ambiguous; ANTLR took the pair alternative, {@code b} became a third operand of
- * {@code >}, and its template {@code "{0} > {1}"} never renders a third one. The predicate was
- * dropped — no violation, no warning, and right or wrong depending on the order the operands
- * happened to be written in.
- *
- * <p>That order is therefore the point of these tests: the same logical condition came out whole
- * one way round and mutilated the other. Testing one direction proves half of it.
- *
- * <p>PostgreSQL has the same ambiguity and also resolves it in the grammar, see <a
- * href="https://www.postgresql.org/docs/current/functions-comparison.html">functions-comparison</a>.
- */
+/** A predicate after a comparison must not disappear. */
 class BarePredicateAfterOperatorTest {
 
     private static LinkResolver resolver;
@@ -59,7 +44,6 @@ class BarePredicateAfterOperatorTest {
         resolver = NorthwindService.resolver();
     }
 
-    /** The reported case: the bare predicate stands after the comparison. */
     @Test
     void predicateAfterAComparisonSurvives() {
         String sql =
@@ -94,7 +78,6 @@ class BarePredicateAfterOperatorTest {
                 reversed);
     }
 
-    /** The middle predicate of a three-link chain was dropped. */
     @Test
     void theMiddlePredicateOfAChainSurvives() {
         String sql =
@@ -122,7 +105,6 @@ class BarePredicateAfterOperatorTest {
                 () -> "the parenthesized predicate is missing:\n" + sql);
     }
 
-    /** BETWEEN keeps its pair form — that was the reason for the alternative and has to hold. */
     @Test
     void betweenKeepsItsPair() {
         assertTrue(
@@ -234,7 +216,6 @@ class BarePredicateAfterOperatorTest {
         return new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC"));
     }
 
-    /** The WHERE part only — the assertions should not hang on FETCH columns. */
     private static String where(String sql) {
         int i = sql.indexOf("WHERE");
         return i < 0 ? "" : sql.substring(i);

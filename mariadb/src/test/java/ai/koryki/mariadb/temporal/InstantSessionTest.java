@@ -43,9 +43,6 @@ import org.junit.jupiter.api.Test;
  * These tests vary the JVM default zone around the read and assert the instant is unchanged — they
  * would fail if the JVM zone leaked into the conversion (e.g. via {@code Timestamp.toInstant()} or
  * a dropped session pin).
- *
- * <p>{@code timestamp_zoned} for {@code nr = 1} is {@code 2024-04-12 12:14:40Z} (the canonical
- * INSTANT shared across all dialects).
  */
 @MariadbUnavailable
 public class InstantSessionTest {
@@ -55,7 +52,6 @@ public class InstantSessionTest {
     private static final String QUERY =
             "FIND check_temporal c FILTER c.nr = 1 FETCH c.timestamp_zoned";
 
-    /** Fresh engine (and connection) under the current JVM default zone. */
     private static Engine<Headers, ListWithSqlResult<Headers>> engine() throws Exception {
         Locale locale = Locale.ENGLISH;
         Schema db = CatalogLoader.db(DB);
@@ -77,9 +73,9 @@ public class InstantSessionTest {
     void instantReadIsIndependentOfJvmDefaultZone() throws Exception {
         TimeZone original = TimeZone.getDefault();
         try {
-            TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles")); // -07/-08
+            TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"));
             String la = readInstant();
-            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata")); // +05:30
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"));
             String kolkata = readInstant();
 
             assertEquals(la, kolkata, "instant read must not depend on the JVM default zone");

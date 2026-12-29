@@ -30,10 +30,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * A container that says its dialect type as a spelling has to say what its concept says; the
- * column's spelling and the concept's own spelling are both held to it.
- */
 class ConceptSpellingAgreementTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};

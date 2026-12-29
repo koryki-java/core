@@ -35,10 +35,6 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.TokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 
-/**
- * Lexes and parses one text, within {@link ParserLimits}. The flow is the same for every language;
- * a reader says which lexer, parser and start rule are its own.
- */
 public abstract class AbstractReader<L extends Lexer, P extends Parser, C extends ParseTree> {
 
     private ParserLimits limits = ParserLimits.DEFAULT;
@@ -74,15 +70,12 @@ public abstract class AbstractReader<L extends Lexer, P extends Parser, C extend
 
     protected abstract P createParser(TokenStream tokens);
 
-    /** Calls the start rule of the grammar. */
     protected abstract C parseQuery(P parser);
 
-    /** How a syntax error is worded. */
     protected FriendlyErrorStrategy errorStrategy() {
         return new FriendlyErrorStrategy();
     }
 
-    /** The bounds the next lex and parse keep to. */
     public ParserLimits getLimits() {
         return limits;
     }
@@ -109,13 +102,12 @@ public abstract class AbstractReader<L extends Lexer, P extends Parser, C extend
     private long lexduration;
     private long parseduration;
 
-    @SuppressWarnings("unchecked") // the root of the tree is what parseQuery returns
+    @SuppressWarnings("unchecked")
     private void parse() {
         if (script != null) {
             return;
         }
         lex();
-        // parsing
         parser = createParser(tokens);
         parser.removeErrorListeners();
         parser.setErrorHandler(errorStrategy());
@@ -188,7 +180,6 @@ public abstract class AbstractReader<L extends Lexer, P extends Parser, C extend
         return parser;
     }
 
-    /** The parsed query, whole or as far as it could be read; see {@link #getPanic()}. */
     public C getCtx() {
         if (script == null) {
             parse();

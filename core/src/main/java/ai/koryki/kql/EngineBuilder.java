@@ -33,15 +33,6 @@ import java.util.function.Supplier;
  * post-construction {@code setFormat}, and yields an engine fully configured at build time — the
  * setters it replaced are gone, so this is now the only way to give an engine a {@link
  * ValueFormat}.
- *
- * <p>Use {@link #headers} for the common {@link Headers} case; the generic constructor here serves
- * a {@link ResultInfo} of one's own via {@link #info}.
- *
- * <p>The renderer is the one component that is not handed over but made: a renderer is not safe for
- * concurrent use ({@link SqlRenderer}), so the builder takes the means to make one, a {@code
- * Supplier}, and the engine asks it for a renderer for every query. What such an engine holds --
- * the link resolver, the supplier, the result-info function -- may be shared, and the database as
- * its {@code allowsConcurrentExecution} says; the engine can therefore be built once.
  */
 public final class EngineBuilder<D extends ResultInfo, C extends ResultConsumer<D>> {
 
@@ -52,9 +43,6 @@ public final class EngineBuilder<D extends ResultInfo, C extends ResultConsumer<
     private ValueFormat valueFormat;
     private String signature;
 
-    /**
-     * @param renderers makes the renderer for one query, see {@link Generator}
-     */
     public EngineBuilder(
             Database<C> database,
             LinkResolver resolver,
@@ -64,15 +52,6 @@ public final class EngineBuilder<D extends ResultInfo, C extends ResultConsumer<
         this.renderers = Objects.requireNonNull(renderers, "renderers");
     }
 
-    /**
-     * The common {@link Headers} case: a builder whose info function is already {@code
-     * Headers::of}, so that only {@link #valueFormat} is left to choose.
-     *
-     * <p>Deliberately here and not on {@link Engine}: Engine is generic over its {@link ResultInfo}
-     * throughout -- no field, no parameter and no return type names an implementation. Only the
-     * static factories did, and that made them the single place where Engine knew what {@code D}
-     * is. Supplying a customary default is the builder's business.
-     */
     public static <C extends ResultConsumer<Headers>> EngineBuilder<Headers, C> headers(
             Database<C> database,
             LinkResolver resolver,
@@ -81,16 +60,11 @@ public final class EngineBuilder<D extends ResultInfo, C extends ResultConsumer<
         return new EngineBuilder<Headers, C>(database, resolver, renderers).info(Headers::of);
     }
 
-    /**
-     * What describes the result of a query; required. {@link #headers} has already chosen {@code
-     * Headers::of}.
-     */
     public EngineBuilder<D, C> info(Function<KQLTranspiler, D> info) {
         this.info = info;
         return this;
     }
 
-    /** Result-set formatting applied to every processor; omit to keep the default. */
     public EngineBuilder<D, C> valueFormat(ValueFormat valueFormat) {
         this.valueFormat = valueFormat;
         return this;

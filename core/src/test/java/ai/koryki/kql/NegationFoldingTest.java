@@ -28,15 +28,7 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Negation folded into the operator rather than wrapped around it.
- *
- * <p>The two forms are equivalent in three-valued logic — {@code NOT (x IN s)} and {@code x NOT IN
- * s} agree on NULL as well — so this is about the SQL reading the way it would be written by hand,
- * and about optimisers that detect anti-joins from {@code NOT EXISTS} / {@code NOT IN}
- * specifically. Semantics are pinned by the fixture corpus, whose result CSVs are unchanged by the
- * folding and are compared against every live database.
- */
+/** Negation folded into the operator rather than wrapped around it. */
 public class NegationFoldingTest {
 
     private static LinkResolver resolver;
@@ -73,7 +65,6 @@ public class NegationFoldingTest {
         assertTrue(sql.contains("o.freight NOT BETWEEN 10 AND 50"), sql);
     }
 
-    /** The anti-join form, and without the parenthesis pair the wrapped version needed. */
     @Test
     void existsFoldsToNotExists() {
         String sql = sql("FIND customers c FILTER NOT EXISTS (c orders o) FETCH c.customer_id");
@@ -81,7 +72,6 @@ public class NegationFoldingTest {
         assertFalse(sql.contains("NOT (\n"), sql);
     }
 
-    /** A subquery operand brings its own parentheses; IN must not add a second pair. */
     @Test
     void subqueryInDoesNotDoubleParenthesize() {
         String sql =

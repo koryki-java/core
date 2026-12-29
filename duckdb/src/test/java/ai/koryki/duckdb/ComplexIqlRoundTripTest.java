@@ -56,7 +56,6 @@ class ComplexIqlRoundTripTest {
         return t.getSql(new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")));
     }
 
-    /** The brackets IN puts around a reference are not part of what the SQL says. */
     private static String normalised(String sql) {
         return sql.strip().replaceAll("\\((\\w+\\.\\w+)\\)", "$1");
     }

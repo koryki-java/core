@@ -23,9 +23,6 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * The text PostgreSQL writes for a composite value and for an array: what the driver hands over.
- */
 class PostgresTextTest {
 
     @Test

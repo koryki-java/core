@@ -36,12 +36,7 @@ import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * An EXISTS starts from the source it names, whichever place that has in FIND.
- *
- * <p>Compared by rows: joined to the leading source instead, a query either fails, or runs and
- * answers another question. Each count is therefore written a second time without that EXISTS.
- */
+/** An EXISTS starts from the source it names, whichever place that has in FIND. */
 class ExistsStartEngineTest {
 
     private static LinkResolver resolver;
@@ -66,7 +61,6 @@ class ExistsStartEngineTest {
         return Long.parseLong(String.valueOf(rows.get(0).get(0)));
     }
 
-    /** The link exists only from the second source: this one was refused. */
     @Test
     void startsFromTheSecondSource() throws IOException {
         long joined =
@@ -88,7 +82,6 @@ class ExistsStartEngineTest {
         assertEquals(count("FIND order_details d FETCH count(d)"), has + hasNot);
     }
 
-    /** The link exists from both sources: this one ran and answered for the first of them. */
     @Test
     void startsFromTheSecondSourceWhereTheFirstHasTheLinkToo() throws IOException {
         long joined =
@@ -104,7 +97,6 @@ class ExistsStartEngineTest {
         assertEquals(joined, has);
     }
 
-    /** The same with the columns written out instead of a link. */
     @Test
     void startsFromTheSecondSourceWithWrittenColumns() throws IOException {
         assertEquals(
@@ -117,7 +109,6 @@ class ExistsStartEngineTest {
                                 + " FETCH count(e)"));
     }
 
-    /** An EXISTS inside an EXISTS may start from a source outside both. */
     @Test
     void anInnerExistsStartsFromAnOuterSource() throws IOException {
         long apart =
@@ -132,7 +123,6 @@ class ExistsStartEngineTest {
         assertEquals(apart, nested);
     }
 
-    /** One that starts from its neighbour, with a condition of its own. */
     @Test
     void anInnerExistsHasConditionsOfItsOwn() throws IOException {
         assertEquals(
@@ -145,7 +135,6 @@ class ExistsStartEngineTest {
                                 + " FETCH count(c)"));
     }
 
-    /** The filter of an EXISTS was not looked at, so the database was the first to complain. */
     @Test
     void anUnknownColumnInsideAnInnerExistsIsReported() {
         String found =

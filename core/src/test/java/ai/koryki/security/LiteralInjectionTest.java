@@ -26,30 +26,9 @@ import org.junit.jupiter.api.Test;
 /**
  * A KQL string literal must arrive in the SQL as <em>one</em> SQL string literal — whatever the
  * author wrote inside it.
- *
- * <p><b>Why this is the load-bearing test of the whole project.</b> {@code JdbcDatabase} hands the
- * rendered query to {@code Connection.prepareStatement(sql)} and binds nothing: there is not a
- * single {@code ?} in anything this transpiler emits, because a KQL literal is a literal in the
- * SQL, not a parameter. So the usual answer to injection — "use a prepared statement" — is not
- * available here. The escaping in the renderer <em>is</em> the boundary, and these tests are what
- * stands behind it.
- *
- * <p>Two mechanisms do the work, and both are covered here because either alone would be a single
- * point of failure:
- *
- * <ol>
- *   <li>the lexer: {@code SQ_STRING : SINGLE_QUOTE ('\\\'' | .)*? SINGLE_QUOTE} ends the token at
- *       the first unescaped quote, so a bare {@code '} cannot even be written into the middle of a
- *       literal — it is a syntax error long before a renderer sees it;
- *   <li>the renderer: {@code SqlSelectRenderer} turns KQL's backslash escape into SQL's doubled
- *       quote, which is the one escape all eight engines agree on.
- * </ol>
- *
- * @see SqlSkeleton for what "stayed inside the literal" is asserted against
  */
 public class LiteralInjectionTest {
 
-    /** The payload every injection cheat sheet opens with. */
     private static final String TAUTOLOGY = "' OR 1=1 --";
 
     @Test
@@ -140,16 +119,6 @@ public class LiteralInjectionTest {
     /**
      * A backslash immediately before the escaped quote — the shape that turns a doubled quote back
      * into a way out on an engine that reads backslashes.
-     *
-     * <p>The KQL {@code 'x\\' OR 1=1 -- '} is a literal whose value is {@code x\' OR 1=1 -- }, and
-     * it renders as {@code 'x\'' OR 1=1 -- '}. On DuckDB, PostgreSQL, Oracle, SQLite, Trino and SQL
-     * Server that is one literal: a backslash is an ordinary character there, so the {@code ''} is
-     * an escaped quote and the closing quote is the last one. On MySQL/MariaDB and on Snowflake it
-     * would not be — {@code \'} is <em>their</em> escape, which would make the following {@code '}
-     * close the literal and leave {@code OR 1=1} standing as SQL. That is why {@code
-     * MariadbDialect.textLiteral} and {@code SnowflakeDialect.textLiteral} double every backslash,
-     * and why this case is written out rather than left to the general one above. See {@code
-     * docs/INJECTION.md}, barrier B2.
      */
     @Test
     void aBackslashBeforeTheEscapedQuoteDoesNotReopenTheLiteral() {

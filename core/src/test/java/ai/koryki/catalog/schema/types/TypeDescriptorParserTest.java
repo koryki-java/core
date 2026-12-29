@@ -23,14 +23,6 @@ import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeDescriptorParser;
 import org.junit.jupiter.api.Test;
 
-/**
- * Locks in the precision/scale contract of {@link TypeDescriptorParser}:
- *
- * <ul>
- *   <li>Phase 0 — {@code DECIMAL(p,s)} stores precision=p, scale=s (not swapped).
- *   <li>Phase 1 — char length and temporal fractional precision are captured into precision.
- * </ul>
- */
 class TypeDescriptorParserTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};

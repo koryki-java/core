@@ -39,21 +39,9 @@ import java.util.regex.Pattern;
 /**
  * The memory catalog of the Trino of {@code trino.northwind.url}: same host, same user, catalog
  * {@code memory}, schema {@code default}.
- *
- * <p>The complex-types beds ({@code check_complex} and its views, {@code check_shared}) live there
- * because the MariaDB connector the other Northwind tables are read through has no nested types.
- * The memory connector forgets every table when Trino restarts, so the first test of a run that
- * needs them recreates them from the northwind scripts under {@code test.root} (the {@code
- * northwind-fixtures} submodule, or the checkout {@code test.root} names) -- the same scripts
- * {@code ./gradlew :trino:createDatabase} in the northwind project runs. Only when a table or view
- * is missing: a complete catalog is left alone, so a run never drops what another run is reading.
- *
- * <p>This is the one place the suites write to a database. The memory catalog holds nothing but
- * these beds, and they are disposable by design.
  */
 public final class TrinoMemory {
 
-    /** Where the northwind project keeps the Trino scripts, below {@code test.root}. */
     static final String SCRIPTS = "trino/src/main/resources/ai/koryki/trino/databases/northwind/db";
 
     static final List<String> SCRIPT_FILES =
@@ -69,14 +57,12 @@ public final class TrinoMemory {
 
     private TrinoMemory() {}
 
-    /** A database on the memory catalog, its beds in place. */
     public static <P extends ResultProcessor<?>> NorthwindTrino<P> database(String name)
             throws SQLException {
         ensureBeds();
         return new NorthwindTrino<>(name, connection());
     }
 
-    /** A connection to the memory catalog, without touching the beds. */
     public static Connection connection() throws SQLException {
         return NorthwindTrino.connection(
                 System.getProperty("trino.northwind.user"),
@@ -158,7 +144,6 @@ public final class TrinoMemory {
         }
     }
 
-    /** The tables and views a script creates, lower case. */
     static Set<String> created(List<String> statements) {
         Set<String> names = new LinkedHashSet<>();
         for (String sql : statements) {

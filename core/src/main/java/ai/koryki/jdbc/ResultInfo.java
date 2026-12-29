@@ -21,18 +21,9 @@ import java.util.List;
 /**
  * What is known about a result before a row is read: its columns, and what one of its rows stands
  * for.
- *
- * <p>The one type parameter of the reader family ({@link ResultConsumer}, {@link ResultProcessor},
- * {@link ListResult} ...) and of the engine that fills it. An implementation narrows both return
- * types to its own, and whoever holds the result then gets those without a cast:
- *
- * <pre>{@code
- * record Findings(List<Finding> columns, ResultGrain rowGrain) implements ResultInfo {}
- * }</pre>
  */
 public interface ResultInfo {
 
-    /** Nothing is known: no columns, and an unknown {@link RowGrain}. What bare SQL has. */
     ResultInfo NONE =
             new ResultInfo() {
                 @Override
@@ -51,14 +42,8 @@ public interface ResultInfo {
                 }
             };
 
-    /** The output columns, in the order of the result; empty if they are not known, never null. */
     List<? extends ColumnInfo> columns();
 
-    /**
-     * What one row stands for; {@link RowGrain#UNKNOWN} where nothing was derived, never null.
-     *
-     * <p>A statement about the result and not about a column: the key of a row can be known
-     * although the query does not return it.
-     */
+    /** What one row stands for; {@link RowGrain#UNKNOWN} where nothing was derived, never null. */
     RowGrain rowGrain();
 }

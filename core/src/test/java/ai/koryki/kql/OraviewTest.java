@@ -63,8 +63,6 @@ public class OraviewTest {
                                 DuckdbBaseDialect.INSTANCE,
                                 java.time.ZoneId.of("UTC")));
 
-        // Until now this test rewrote the expectation file on every run and checked nothing
-        // -- it could not fail at all. It now compares like the other fixtures.
         Path expectedSql =
                 TestUtil.expected(p, Path.of(ORAVIEW_ROOT), Path.of(EXPECTED_SQL), ".sql");
         if (expectedSql.toFile().canRead()) {

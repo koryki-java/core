@@ -18,14 +18,7 @@ package ai.koryki.catalog.schema;
 
 import java.util.List;
 
-/**
- * One key of an {@link Index}: a column, or one value inside it.
- *
- * <p>An index on {@code attrs} has a key with a column only. An index on {@code ((attrs ->>
- * 'color'))} has the same column and the path {@code ["color"]}: it serves a comparison of that key
- * and nothing else. The path is what the query says ({@code t.attrs@color}), not a piece of SQL, so
- * a query can be compared with the key without parsing anything.
- */
+/** One key of an {@link Index}: a column, or one value inside it. */
 public class IndexKey {
 
     private String column;
@@ -40,7 +33,6 @@ public class IndexKey {
         this.as = as;
     }
 
-    /** The column, by its physical name. */
     public String getColumn() {
         return column;
     }
@@ -49,7 +41,6 @@ public class IndexKey {
         this.column = column;
     }
 
-    /** The keys that lead from the column to the indexed value; null for the column itself. */
     public List<String> getPath() {
         return path;
     }

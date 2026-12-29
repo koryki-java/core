@@ -43,9 +43,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The views, and what describes them, from a catalog with a list of structs and a list of texts.
- */
 class FlattenViewsTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};
@@ -57,7 +54,6 @@ class FlattenViewsTest {
         return concept;
     }
 
-    /** The concept of a container from the spelling of its type: its parts as spellings. */
     private static Concept fromSpelling(String spelling) {
         TypeDescriptor type = TypeSyntax.parse(spelling, PARSER::parseLeaf);
         Concept concept = new Concept();
@@ -81,7 +77,6 @@ class FlattenViewsTest {
         return concept;
     }
 
-    /** A container concept whose entries are the given concepts and spellings. */
     private static Concept container(String family, Object... keyAndEntry) {
         Concept concept = new Concept();
         concept.setTypeFamily(family);
@@ -383,7 +378,6 @@ class FlattenViewsTest {
                         .findFirst()
                         .orElseThrow()
                         .getLabel());
-        // a field the catalog says nothing about keeps the generated label
         assertEquals(
                 "Qty",
                 conceptOf(
@@ -538,7 +532,6 @@ class FlattenViewsTest {
     @Test
     void theViewsOfTheComplexBedSayInTheModelWhatTheirSchemaSays() {
         Schema db = CatalogLoader.db(ComplexService.DB);
-        // a field of the elements that has a comment as well as a label
         ai.koryki.catalog.Tables.column(Tables.find(db, "check_complex").orElseThrow(), "items")
                 .orElseThrow()
                 .getConcept()

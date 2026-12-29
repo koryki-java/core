@@ -20,7 +20,6 @@ import ai.koryki.catalog.schema.Entry;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The entries of a concept in a test, from names and spellings: an ordered map of references. */
 public final class Entries {
 
     private Entries() {}

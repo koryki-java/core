@@ -20,9 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * How many names may stand in front of a table: Oracle has no database part in front of a table.
- */
 class OracleDialectQualifierDepthTest {
 
     @Test

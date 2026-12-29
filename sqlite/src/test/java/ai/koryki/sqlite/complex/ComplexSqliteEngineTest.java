@@ -33,10 +33,6 @@ import java.sql.SQLException;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * The complex-types test bed on SQLite, which has one nested value, JSON. The queries live in this
- * module: the answers are those of json_extract.
- */
 public class ComplexSqliteEngineTest extends BaseEngineTest<Headers> {
 
     private static final String RESOURCES = "src/test/resources/ai/koryki/sqlite/";

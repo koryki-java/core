@@ -28,11 +28,6 @@ import ai.koryki.databases.complex.duckdb.ComplexService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * Where a model has not said in its own words what the schema says, on the complex bed: a draft
- * model has every word of the schema, a translation replaces them, one that forgets a part is
- * missing it.
- */
 class WordingAuditTest {
 
     private static final Schema SCHEMA = CatalogLoader.db(ComplexService.DB);
@@ -74,7 +69,6 @@ class WordingAuditTest {
         assertTrue(
                 gaps.stream().noneMatch(g -> g.where().equals("check_complex.address/geo/lat")),
                 gaps.toString());
-        // the neighbour was left as it was
         assertTrue(has(gaps, "check_complex.address/geo/lon", "label", Kind.UNCHANGED));
     }
 
@@ -186,7 +180,6 @@ class WordingAuditTest {
                 with.stream()
                         .noneMatch(g -> g.where().equals("ort.pos") && g.kind() == Kind.MISSING),
                 with.toString());
-        // the parts are the notion's, which says them
         assertTrue(with.stream().noneMatch(g -> g.where().startsWith("ort.pos/")), with.toString());
     }
 

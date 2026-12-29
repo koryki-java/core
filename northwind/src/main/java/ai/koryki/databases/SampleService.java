@@ -39,10 +39,6 @@ public abstract class SampleService<D extends ResultInfo, P extends ResultProces
 
     private final Engine<D, P> engine;
 
-    /**
-     * @param renderers makes the renderer for one query, see {@link EngineBuilder}; the service's
-     *     engine asks for one every time, so it can be shared
-     */
     protected SampleService(
             Database<P> database,
             Supplier<? extends SqlRenderer> renderers,
@@ -55,10 +51,6 @@ public abstract class SampleService<D extends ResultInfo, P extends ResultProces
         return engine;
     }
 
-    /**
-     * @param db the folder of {@code db.json}
-     * @param model the folder of {@code model.json}, or of its languages
-     */
     protected static LinkResolver resolver(String db, String model, Locale locale) {
         return new LinkResolver(
                 locale, CatalogLoader.db(db), CatalogLoader.model(model, locale), true);

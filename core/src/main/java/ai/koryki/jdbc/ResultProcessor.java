@@ -41,8 +41,6 @@ public interface ResultProcessor<D extends ResultInfo> extends ResultConsumer<D>
 
         if (row.size() == columns.size()) {
 
-            // Prefer the single result-set ValueFormat when set; fall back to the
-            // legacy per-column ColumnInfo.toString when no ValueFormat is wired.
             BiFunction<Object, ColumnInfo, String> consumer =
                     format != null ? (o, i) -> format.formatColumn(o, i) : (o, i) -> i.toString(o);
             List<String> result = new ArrayList<>();

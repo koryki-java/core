@@ -23,7 +23,6 @@ import ai.koryki.kql.Headers;
 import ai.koryki.oracle.OracleUnavailable;
 import ai.koryki.oracle.northwind.NorthwindOracle;
 
-/** The version of the oracle database this suite ran against, for the record of a release. */
 @OracleUnavailable
 public class OracleVersionTest extends DatabaseVersionRecorder {
 

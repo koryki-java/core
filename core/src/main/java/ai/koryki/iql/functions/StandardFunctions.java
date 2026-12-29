@@ -30,11 +30,6 @@ import ai.koryki.iql.functions.catalog.PatternMatchingFunctions;
 import ai.koryki.iql.functions.catalog.StringFunctions;
 import ai.koryki.iql.functions.catalog.WindowFunctions;
 
-/**
- * Facade over the canonical function catalog. The definitions live in {@code
- * ai.koryki.iql.functions.catalog}, one class per documentation category; this class assembles the
- * dialect-neutral registry and answers name-level classification queries.
- */
 public class StandardFunctions {
 
     public static FunctionRegistry registry() {
@@ -55,28 +50,16 @@ public class StandardFunctions {
         return r;
     }
 
-    /**
-     * Standard (dialect-neutral) registry, built once, for classification queries like {@link
-     * #isAggregate} and as the shared render catalog for dialects that add no functions of their
-     * own.
-     */
     private static final FunctionRegistry CANONICAL = registry();
 
-    /** The dialect-neutral function renderer — assembled once and shared read-only. */
     public static FunctionRenderer canonical() {
         return CANONICAL;
     }
 
-    /**
-     * Whether a function is an aggregate, per the canonical function metadata (single source of
-     * truth).
-     */
     public static boolean isAggregate(String name) {
         FunctionDefinition fn = CANONICAL.lookup(name);
         return fn != null && fn.getKind() == FunctionKind.AGGREGATE;
     }
-
-    // Delegates kept for the dialect modules; the definitions live in the catalog classes.
 
     public static void registerExtractParts(FunctionRegistry r) {
         DateTimeFunctions.registerExtractParts(r);

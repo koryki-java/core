@@ -96,10 +96,6 @@ public class Relation {
         this.endTable = endTable;
     }
 
-    /**
-     * The own qualifier of the start table, as {@code Table.qualifier} says it; null for a table
-     * with none. {@link #getStartTable} is its bare name.
-     */
     public List<String> getStartQualifier() {
         return startQualifier;
     }
@@ -108,7 +104,6 @@ public class Relation {
         this.startQualifier = startQualifier == null ? null : new ArrayList<>(startQualifier);
     }
 
-    /** The own qualifier of the end table; see {@link #getStartQualifier}. */
     public List<String> getEndQualifier() {
         return endQualifier;
     }

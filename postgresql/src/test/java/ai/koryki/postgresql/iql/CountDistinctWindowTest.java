@@ -27,19 +27,6 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The rejecting half of the {@code count_distinct} window split.
- *
- * <p>Same shape as {@code StringAggWindowTest} in the oracle module, and for the same stated
- * reason: the engine harness cannot assert dialect-specific failures, so a shared fixture can cover
- * the engines that accept this (it does — {@code docs/aggregate/count_distinct_window.kql}) but not
- * the ones that must refuse.
- *
- * <p>Measured across the eight engines: DuckDB, Oracle, Trino and Snowflake accept {@code
- * COUNT(DISTINCT x) OVER (…)}; PostgreSQL, MariaDB, SQL Server and SQLite reject it. Those four
- * mark the function {@code windowUnsupported}, so the transpiler refuses rather than emitting SQL
- * the database will throw out. The accepting half is pinned in core's {@code CountDistinctTest}.
- */
 public class CountDistinctWindowTest {
 
     private static LinkResolver resolver;

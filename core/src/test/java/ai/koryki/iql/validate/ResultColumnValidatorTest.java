@@ -32,7 +32,6 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** The FIND whose rows are the answer has a FETCH, or the query is refused at that FIND. */
 class ResultColumnValidatorTest {
 
     private static LinkResolver resolver;

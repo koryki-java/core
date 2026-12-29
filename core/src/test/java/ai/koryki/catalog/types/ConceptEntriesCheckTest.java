@@ -27,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** An entry of a concept refers to a concept of the schema or to a type spelling, or to nothing. */
 class ConceptEntriesCheckTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};

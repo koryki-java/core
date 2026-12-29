@@ -33,22 +33,9 @@ import java.util.ResourceBundle;
  *   1y2mo                → 1 year 2 months          (WIDE)  / 1 yr 2 mos   (SHORT) / 1y 2mo (NARROW)
  *   1y2mo1d + 1h2min3s   → 1 year 2 months 1 day 01:02:03
  * </pre>
- *
- * <p>Two orthogonal axes (mirroring ICU's MeasureFormat): the {@link Locale} selects the unit words
- * (from a {@code duration[_lang].properties} {@link ResourceBundle}; English is the bundled
- * default), and {@link Width} selects how those words are abbreviated. {@code maxUnits > 0} caps
- * the output to that many most-significant parts (the clock counts as one part), truncating the
- * rest.
- *
- * <p>A day stays a calendar day (no 24h rollup), the clock shows whole seconds (sub-second
- * rounded), and negatives get a leading {@code -}. Base {@link LocaleFormat} keeps the canonical
- * {@code toKql()}.
  */
 public class WordedLocaleFormat extends LocaleFormat {
 
-    /**
-     * How much to abbreviate the calendar unit words (the clock part is always {@code HH:MM:SS}).
-     */
     public enum Width {
         WIDE,
         SHORT,
@@ -77,7 +64,6 @@ public class WordedLocaleFormat extends LocaleFormat {
         this.words = ResourceBundle.getBundle(BUNDLE, locale != null ? locale : Locale.ROOT);
     }
 
-    /** WIDE, no precision cap. */
     public static WordedLocaleFormat wide(Locale locale) {
         return new WordedLocaleFormat(locale, Width.WIDE);
     }
@@ -87,18 +73,7 @@ public class WordedLocaleFormat extends LocaleFormat {
         return new WordedLocaleFormat(locale, Width.SHORT);
     }
 
-    /**
-     * Applies the column's {@code Presentation} when it has one, and falls through otherwise.
-     *
-     * <p>Here rather than in {@link LocaleFormat} on purpose. {@code LocaleFormat} is the canonical
-     * renderer, and {@code StableFormat} — which the CSV goldens of eight dialects run through —
-     * extends it. Putting a display precision there would move every one of those goldens. This
-     * class already declares itself the business-facing presentation, so the rule belongs to it and
-     * the separation is structural rather than a flag someone has to remember.
-     *
-     * <p>A presentation that returns {@code null} has nothing to say about this value — a decimal
-     * rule meeting a date — and the base rendering applies unchanged.
-     */
+    /** Applies the column's {@code Presentation} when it has one, and falls through otherwise. */
     @Override
     public String formatColumn(Object value, ColumnInfo info) {
         if (value != null && info != null && info.getPresentation() != null) {
@@ -121,10 +96,7 @@ public class WordedLocaleFormat extends LocaleFormat {
         int months = a.getMonths() % 12;
         int days = a.getDays();
 
-        String sep =
-                width == Width.NARROW
-                        ? ""
-                        : " "; // narrow joins count+word (1y), wide/short space them
+        String sep = width == Width.NARROW ? "" : " ";
         List<String> parts = new ArrayList<>();
         if (years != 0) parts.add(years + sep + word("year", years));
         if (months != 0) parts.add(months + sep + word("month", months));
@@ -141,17 +113,11 @@ public class WordedLocaleFormat extends LocaleFormat {
             return (negative ? "-" : "") + "00:00:00";
         }
         if (maxUnits > 0 && parts.size() > maxUnits) {
-            parts =
-                    parts.subList(
-                            0, maxUnits); // keep the most-significant parts; truncate the rest
+            parts = parts.subList(0, maxUnits);
         }
         return (negative ? "-" : "") + String.join(" ", parts);
     }
 
-    /**
-     * Localized unit word for {@code count} of {@code unit}, keyed {@code
-     * <width>.<unit>.<one|other>}.
-     */
     private String word(String unit, int count) {
         return words.getString(
                 width.name().toLowerCase(Locale.ROOT)

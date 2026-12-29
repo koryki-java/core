@@ -53,7 +53,6 @@ public class IqlTranspilerTest {
     }
 
     private static Stream<Path> walk(Path root) throws IOException {
-        // The local root is absent wherever a schema has no core-owned fixtures.
         return Files.isDirectory(root)
                 ? Files.walk(root, FileVisitOption.FOLLOW_LINKS)
                         .filter(p -> p.toString().endsWith(SUFFIX))
@@ -133,8 +132,4 @@ public class IqlTranspilerTest {
                                         DuckdbBaseDialect.INSTANCE, java.time.ZoneId.of("UTC")));
         FileAsserter.scriptAssert(sql, sql2);
     }
-
-    //    private static Path getSibling(Path file, String ext, String target) {
-    //        return file.resolveSibling(file.getFileName().toString().replace(ext, target));
-    //    }
 }

@@ -108,7 +108,6 @@ public final class TypePath {
         return new IllegalArgumentException("invalid type path '" + path + "': " + why);
     }
 
-    /** The descriptor at this path, or an error naming the path and the type that does not fit. */
     public TypeDescriptor get(TypeDescriptor root) {
         TypeDescriptor[] found = new TypeDescriptor[1];
         replace(
@@ -120,7 +119,6 @@ public final class TypePath {
         return found[0];
     }
 
-    /** A copy of {@code root} with the descriptor at this path replaced by {@code f}'s result. */
     public TypeDescriptor replace(TypeDescriptor root, UnaryOperator<TypeDescriptor> f) {
         return replace(root, 0, f);
     }

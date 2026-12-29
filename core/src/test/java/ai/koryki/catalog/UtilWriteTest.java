@@ -33,22 +33,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * {@code Util.write}: JSON without the properties that are {@code null}.
- *
- * <p>The rule is only safe if nothing is lost by it, and that is what the round trip holds: a
- * catalog written this way must read back as the catalog it was. It is checked against the shared
- * Northwind catalog, in both languages, because that is the one this project ships and tests
- * against.
- */
+/** {@code Util.write}: JSON without the properties that are {@code null}. */
 class UtilWriteTest {
 
     private static final String DB = "/ai/koryki/databases/northwind";
     private static final String MODEL = DB + "/model";
 
-    /**
-     * Writes every property, null or not -- the yardstick a lean file has to read back equal to.
-     */
     private static final ObjectMapper EVERYTHING = new ObjectMapper();
 
     private static String written(Object value, Path dir) throws IOException {
@@ -69,7 +59,6 @@ class UtilWriteTest {
         assertFalse(json.contains("\"description\""), json);
     }
 
-    /** Properties are skipped, values are not: a null inside a list is data. */
     @Test
     void aNullInsideAListIsKept(@TempDir Path dir) throws IOException {
         String json = written(Arrays.asList("a", null, "b"), dir);
@@ -105,7 +94,6 @@ class UtilWriteTest {
         }
     }
 
-    /** The point of leaving them out. */
     @Test
     void theLeanFileIsSmallerThanTheOneWithEverything(@TempDir Path dir) throws IOException {
         Schema original = CatalogLoader.db(DB);

@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** A size parameter is a number, a number with its Oracle unit, or MAX, which is no size. */
 class SizeParameterTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};

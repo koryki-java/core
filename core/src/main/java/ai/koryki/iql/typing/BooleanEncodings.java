@@ -29,17 +29,11 @@ import java.util.Optional;
  * 'Y'/'N' ({@code BOOLEAN_FROM_TEXT}); a {@code TRUE} or {@code FALSE} literal compared with it
  * must be written the way the column stores it, so both operands share one physical representation:
  * {@code c.flag = TRUE} is {@code c.flag = 1} on the first and {@code c.flag = 'Y'} on the second.
- *
- * <p>A native boolean column gives empty: the dialect writes the literal itself.
  */
 public final class BooleanEncodings {
 
     private BooleanEncodings() {}
 
-    /**
-     * {@code operand} (a boolean literal) in {@code columnType}'s storage encoding, or empty when
-     * it does not apply: not a boolean literal, not a BOOLEAN column, or a native one.
-     */
     public static Optional<String> literalOperand(TypeDescriptor columnType, Expression operand) {
         if (columnType == null
                 || operand.getBool() == null

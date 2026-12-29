@@ -29,31 +29,9 @@ import java.util.Map;
 import java.util.Set;
 import org.antlr.v4.runtime.RuleContext;
 
-/**
- * An entity used where a value belongs.
- *
- * <p>Naming an entity instead of a column — {@code count(od)} rather than {@code
- * count(od.quantity)} — means "the rows themselves". Two functions can answer that: {@code count}
- * asks how many rows there are, {@code count_distinct} how many different ones. For every other
- * function the phrase has no meaning: there is no smallest order line, and no sum of one.
- *
- * <p>It was accepted anyway, and answered. {@code IdentityRule} replaces an entity with its primary
- * key and never asked which function it stood in, so {@code min(od)} became {@code
- * min(od.order_id)} — measured, 10248: the lowest order number, offered as the answer to a question
- * about order lines. That is the failure worth preventing, because nothing about the result says it
- * answered something else.
- *
- * <p><b>Why this runs before the rewrite rules and not with the other function checks.</b> By the
- * time {@code FunctionValidator} sees the query, {@code IdentityRule} has already turned the entity
- * into a column and there is nothing left to object to. The check has to happen while the identity
- * is still there — the same reason {@link PlaceholderValidator} runs in that stage.
- */
+/** An entity used where a value belongs. */
 public class IdentityUseValidator implements Visitor, Collector<List<Violation>> {
 
-    /**
-     * Own category, like {@code PlaceholderValidator}'s: the query is not wrong about the schema or
-     * about a function's signature — it asks a question that has no answer.
-     */
     public static final String IDENTITY = "identity";
 
     /**

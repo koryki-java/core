@@ -27,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** A concept does not contain itself, however far round: a type is a finite tree. */
 class ConceptCyclesCheckTest {
 
     /** {@code name, "entry=value entry=value", name, ...}: a schema in a few words. */

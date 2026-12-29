@@ -27,10 +27,6 @@ import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/**
- * Checks that the grammar is read from the classpath — and above all that {@link KQLGrammar}
- * overlooks no file.
- */
 class KQLGrammarTest {
 
     @Test
@@ -39,12 +35,10 @@ class KQLGrammarTest {
         String g = KQLGrammar.definition();
 
         assertFalse(g.isBlank(), "grammar is empty");
-        // The rules have to be really there, not just the file headings.
         assertTrue(g.contains("parser grammar KQLParser"), "parser grammar is missing");
         assertTrue(g.contains("lexer grammar KQLLexer"), "lexer grammar is missing");
         assertTrue(g.contains("query"), "start rule is missing");
 
-        // Each file's Apache header is stripped; it costs ~1 kB of prompt per file.
         assertFalse(g.contains("Apache License"), "license header not removed");
     }
 
@@ -64,10 +58,6 @@ class KQLGrammarTest {
      * The actual guard: {@link KQLGrammar} knows a fixed list of names. If a file were added in the
      * grammar projects without being entered there, it would silently drop out of the document —
      * and nobody would notice. Here it is checked against the artifact actually shipped.
-     *
-     * <p>Listing is permissible here because the test classpath consists of directories and plain
-     * jars — both can be listed. {@link KQLGrammar} itself must not do it: a Spring Boot fat jar is
-     * possible there, and a jar inside a jar cannot be opened that way.
      */
     @Test
     void theNameListCoversEveryShippedFile() throws Exception {
@@ -108,7 +98,6 @@ class KQLGrammarTest {
                 "KQLGrammar.FILES does not cover the shipped grammar files exactly");
     }
 
-    /** Takes the name when it is a grammar file — without the extension. */
     private static void add(java.util.SortedSet<String> into, String fileName) {
         if (fileName.endsWith(".g4")) {
             into.add(fileName.substring(0, fileName.length() - ".g4".length()));

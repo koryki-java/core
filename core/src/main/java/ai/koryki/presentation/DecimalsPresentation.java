@@ -21,15 +21,7 @@ import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.util.Locale;
 
-/**
- * A fixed number of decimal places: {@code DECIMALS:2}.
- *
- * <p>For quantities whose precision is a convention rather than a measurement — money in EUR always
- * shows two places, a count none — regardless of how large the value is.
- *
- * <p>Rounding here is a display decision, the one {@code LocaleFormat} already permits ("no
- * rounding beyond display scale"). The stored value is untouched.
- */
+/** A fixed number of decimal places: {@code DECIMALS:2}. */
 public final class DecimalsPresentation implements Presentation {
 
     public static final String PREFIX = "DECIMALS:";

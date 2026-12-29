@@ -27,7 +27,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** The entries of a concept are the ones its family has, and a size belongs to an ARRAY. */
 class ConceptShapesCheckTest {
 
     /** A schema of the one concept {@code c}: its family, size, and entries as {@code a=b c=d}. */
@@ -102,7 +101,6 @@ class ConceptShapesCheckTest {
     @Test
     void aStructHasAtLeastOneEntryOfAnyName() {
         fine("STRUCT", null, "street=VARCHAR geo=position");
-        // the names of ARRAY and MAP are only theirs: a struct may have a member called key
         fine("STRUCT", null, "key=VARCHAR element=VARCHAR value=VARCHAR");
         wrong("STRUCT", null, null, "a STRUCT has at least one entry");
         wrong("STRUCT", null, "", "a STRUCT has at least one entry");

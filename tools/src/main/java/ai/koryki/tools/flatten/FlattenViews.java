@@ -43,20 +43,6 @@ import java.util.stream.Collectors;
 /**
  * One row per element of a list: a view that flattens a list column of a table, the SQL to create
  * it and the catalog entries that make it an entity like any other.
- *
- * <p>A list cannot be grouped by its elements, joined, or charted: "revenue by sku" asks for one
- * row per element, and what a column holds is one value per row. A view does it once, in the
- * database, in the way each engine does it best ({@code UNNEST}, {@code LATERAL FLATTEN}, {@code
- * TABLE()}), and from then on the elements are rows of an entity with its columns, a relation to
- * the row they come from, and everything the semantic layer gives an entity: labels, units, charts.
- *
- * <p>The view has the key of the table, {@code ordinal} (the position in the list, from 1) and one
- * column for each field of the element, or {@code value} for a list of scalars. Together the key
- * and the ordinal identify a row. The elements of the lists inside the elements stay lists.
- *
- * <p>Known differences: a NULL element of a list of scalars is a row everywhere but on Snowflake,
- * whose FLATTEN leaves it out; and the position of a nested table on Oracle is the order the
- * database happens to return, as it is anywhere on Oracle.
  */
 public final class FlattenViews {
 
@@ -78,10 +64,6 @@ public final class FlattenViews {
         MSSQL
     }
 
-    /**
-     * A view and what describes it: its DDL, its table and relation for {@code db.json}, its entity
-     * and link for {@code model.json}.
-     */
     public record View(
             String name, String sql, Table table, Relation relation, Entity entity, Link link) {}
 
@@ -89,11 +71,6 @@ public final class FlattenViews {
 
     private static final Pattern PLAIN = Pattern.compile("[a-z_][a-z0-9_]*");
 
-    /**
-     * The views of the list columns of a table whose elements are structs or scalars.
-     *
-     * @param columns the columns to flatten, or none for every list column
-     */
     public static List<View> of(
             Schema schema, String tableName, Dialect dialect, String... columns) {
         Schema db = schema;
@@ -227,7 +204,6 @@ public final class FlattenViews {
                         element));
     }
 
-    /** The concept of the element, or of one of its fields, that carries the annotations. */
     private static Concept annotated(
             ConceptNodes nodes, Concept elementNode, boolean struct, int field) {
         if (elementNode == null) {
@@ -240,7 +216,6 @@ public final class FlattenViews {
         return field < fields.size() ? fields.get(field) : null;
     }
 
-    /** What the catalog said about the part, said again about the column of the view. */
     private static void inherit(Concept concept, Concept node) {
         if (node == null) {
             return;
@@ -262,10 +237,6 @@ public final class FlattenViews {
                 "JSON".equals(node.getTypeEncoding()) ? null : node.getTypeEncoding());
     }
 
-    /**
-     * The concept that types a column of the view: the family and the physical type of a scalar,
-     * the parts of a container as the spellings of their types.
-     */
     private static Concept typeConcept(TypeDescriptor type) {
         Concept concept = new Concept();
         concept.setTypeFamily(type.getTypeFamily().name());
@@ -304,11 +275,6 @@ public final class FlattenViews {
         return CoreTypeFamily.STRUCT.equals(element.getTypeFamily());
     }
 
-    /**
-     * @param elementNode what the catalog says about the element, or null when it says nothing: its
-     *     label, description, unit, quantity, presentation and encoding go to the columns of the
-     *     view
-     */
     private static View view(
             Table table,
             List<Column> keys,
@@ -400,7 +366,6 @@ public final class FlattenViews {
         return new View(name, sql, viewTable, relation, entity, link);
     }
 
-    /** The views added to a catalog and its model, which are changed. */
     public static void merge(Schema db, Model model, List<View> views) {
         for (View v : views) {
             db.getTables().removeIf(t -> t.getName().equals(v.name()));
@@ -413,8 +378,6 @@ public final class FlattenViews {
             model.getLinks().add(v.link());
         }
     }
-
-    // ---- SQL -----------------------------------------------------------------------------------
 
     private static String sql(
             Dialect dialect,
@@ -510,10 +473,6 @@ public final class FlattenViews {
         }
     }
 
-    /**
-     * The view over a JSON array: SQLite {@code json_each}, MariaDB {@code JSON_TABLE}, SQL Server
-     * {@code OPENJSON}.
-     */
     private static String jsonSql(
             Dialect dialect,
             String view,
@@ -630,7 +589,6 @@ public final class FlattenViews {
         return "`" + name.replace("`", "``") + "`";
     }
 
-    /** The column type of a scalar read out of JSON. */
     private static String jsonType(Dialect dialect, TypeDescriptor type) {
         var family = type.getTypeFamily();
         boolean mssql = dialect == Dialect.MSSQL;
@@ -648,7 +606,6 @@ public final class FlattenViews {
         throw new IllegalArgumentException("a JSON member of " + type.portable() + " is not read");
     }
 
-    /** What a field of a Snowflake variant is cast to, by what the field is. */
     private static String snowflakeType(TypeDescriptor type) {
         var family = type.getTypeFamily();
         if (CoreTypeFamily.INTEGER.equals(family)) {

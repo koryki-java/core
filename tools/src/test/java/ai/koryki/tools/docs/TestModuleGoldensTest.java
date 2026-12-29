@@ -38,10 +38,6 @@ import org.junit.jupiter.api.Test;
  * sample to every dialect without a live database — the same {@link SqlQueryRenderer} the engine
  * tests use in their SQL-golden step, so the output is byte-identical. Opt-in, since it writes into
  * the sibling project: run with {@code -Dgoldens.write=true}.
- *
- * <p>A sample is skipped for a dialect when it carries a {@code // ignore=<dialect>} line or fails
- * to transpile (a function the dialect does not support), mirroring the coverage of the hand-run
- * goldens.
  */
 class TestModuleGoldensTest {
 
@@ -59,8 +55,6 @@ class TestModuleGoldensTest {
             if (!Files.isDirectory(samplesRoot)) {
                 continue;
             }
-            // The base now comes from -Dtest.root instead of a parent chain across a resolved
-            // symlink -- which no longer exists.
             Path testBase = Fixtures.corpus();
             try (Stream<Path> walk = Files.walk(samplesRoot, FileVisitOption.FOLLOW_LINKS)) {
                 for (Path kql :
@@ -83,7 +77,7 @@ class TestModuleGoldensTest {
                                                     new SqlQueryRenderer(
                                                             de.getValue(), ZoneId.of("UTC")));
                         } catch (RuntimeException ex) {
-                            continue; // a function the dialect does not support — no golden
+                            continue;
                         }
                         sql =
                                 sql.lines()

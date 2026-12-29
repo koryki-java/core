@@ -49,7 +49,6 @@ public class NotEqualsOperatorTest {
                         .contains("o.ship_city <> 'London'"));
     }
 
-    /** The alias is surface syntax only: it must not reach the model, the catalog or the SQL. */
     @Test
     void bangEqualsIsAnAliasOfDiamond() {
         assertEquals(
@@ -57,7 +56,6 @@ public class NotEqualsOperatorTest {
                 sql("FIND orders o FILTER o.ship_city != 'London' FETCH o.order_id"));
     }
 
-    /** Not-equals is an equality-class operator, so it composes with NOT like the others. */
     @Test
     void negatedNotEqualsKeepsItsGrouping() {
         assertTrue(

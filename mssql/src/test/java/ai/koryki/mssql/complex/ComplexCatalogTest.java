@@ -29,11 +29,6 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The SQL Server catalog of the complex-types test bed loads: the key and the one JSON column SQL
- * Server offers of the DuckDB table. No connection is needed: the resolver parses every column when
- * it is built, so one type it cannot read fails here.
- */
 class ComplexCatalogTest {
 
     public static final String DB = "/ai/koryki/mssql/databases/complex";

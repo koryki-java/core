@@ -27,25 +27,7 @@ import ai.koryki.iql.functions.FunctionRegistry;
 import ai.koryki.iql.functions.ReturnTypeInference;
 import ai.koryki.iql.functions.ReturnTypes;
 
-/**
- * Data type formatting functions, mirroring the PostgreSQL "Data Type Formatting" chapter.
- *
- * <p><b>The datetime mask is KQL's own vocabulary, and it is translated.</b> A mask is written once
- * — {@code YYYY YY MM DD HH24 HH12 HH MI SS AM PM}, the PostgreSQL template patterns, which
- * PostgreSQL inherits from Oracle — and {@link ai.koryki.iql.functions.FormatMask} rewrites it into
- * each dialect's own token language: strftime {@code %}-codes for DuckDB and SQLite, DATE_FORMAT
- * codes for MariaDB and Trino, date-part expressions for SQL Server. PostgreSQL and Oracle need no
- * rewriting because the canonical form is already theirs.
- *
- * <p>This javadoc previously claimed the opposite — that masks pass through untranslated. That was
- * true before {@code FormatMask} existed and was never revisited; the wording reached users through
- * the generated {@code docs/functions/formatting.md}, where it told them to write dialect-native
- * codes that the transpiler does not expect.
- *
- * <p>{@code to_number} is the exception and does <em>not</em> share that vocabulary: its mask is a
- * numeric template ({@code 9 0 . , D G}), for which there is no translation table, and five of the
- * eight dialects declare the function unsupported outright.
- */
+/** Data type formatting functions, mirroring the PostgreSQL "Data Type Formatting" chapter. */
 public final class FormattingFunctions {
 
     private FormattingFunctions() {}

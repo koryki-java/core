@@ -33,7 +33,7 @@ public class DuckdbDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P
 
     public DuckdbDatabase(String name, Connection connection, ZoneId modelZone) {
         super(name, connection, modelZone);
-        setDecoder(new DuckdbDecoder(modelZone)); // native INTERVAL verbose string -> Interval
+        setDecoder(new DuckdbDecoder(modelZone));
     }
 
     /** Pin the session so TIMESTAMPTZ reads are reproducible (TEMPORAL.md). */
@@ -42,9 +42,6 @@ public class DuckdbDatabase<P extends ResultProcessor<?>> extends JdbcDatabase<P
         return "SET TimeZone = '" + zoneLiteral(zone) + "'";
     }
 
-    /*
-     * Copy resource to tempFile and crate connection
-     */
     public static Connection fromResource(String resource, Path tempFile) {
 
         if (Files.exists(tempFile)) {

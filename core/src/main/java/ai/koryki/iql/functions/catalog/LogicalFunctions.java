@@ -37,13 +37,6 @@ import ai.koryki.iql.functions.ReturnTypes;
  * so they are not enforced at validation. (The grammar cannot express a bare boolean operand
  * anyway: {@code unary_logical_expression} is always a comparison, a parenthesized group or an
  * EXISTS, and there is no boolean literal.)
- *
- * <p>These three share the registry namespace with callable functions, which {@link
- * ai.koryki.iql.SqlDialect#renderComparison} searches by an operator's surface text (filtered to
- * non-PREFIX fixities — which these are). Nothing can reach them today: {@code AND}/{@code
- * OR}/{@code NOT} are keyword tokens, and the grammar's open {@code custom=ID} operator is
- * lowercase-only. A phase that flips the renderer to dispatch logical nodes through the catalog has
- * to keep that separation deliberate rather than inherit it.
  */
 public final class LogicalFunctions {
 

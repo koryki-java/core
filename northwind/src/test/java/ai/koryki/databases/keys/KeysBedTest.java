@@ -50,7 +50,6 @@ class KeysBedTest {
     @CsvSource({
         "check_key_primary, t, 3, 3",
         "check_key_unique, t, 3, 3",
-        // a column is counted without any key
         "check_key_none, t.name, 3, 2"
     })
     void rowsAreCountedByTheKeyThatIsNeverNullAndColumnsWithoutOne(

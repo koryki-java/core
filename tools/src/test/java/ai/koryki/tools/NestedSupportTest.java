@@ -63,7 +63,6 @@ class NestedSupportTest {
         return m;
     }
 
-    /** The violations of a query for a dialect; none when it is accepted. */
     private static List<Violation> violations(SqlDialect dialect, String fetch) {
         try {
             KQLTranspiler.builder("FIND check_complex t FETCH " + fetch, ComplexService.resolver())
@@ -77,7 +76,6 @@ class NestedSupportTest {
         }
     }
 
-    /** The violations of a whole query body, {@code FILTER ... FETCH ...}. */
     private static List<Violation> violationsOf(SqlDialect dialect, String body) {
         try {
             KQLTranspiler.builder("FIND check_complex t " + body, ComplexService.resolver())

@@ -24,15 +24,10 @@ import java.util.regex.Pattern;
  * String)}
  */
 public enum Identifier {
-    /** save identifiers in neutral form */
     neutral(false, false),
-    /** compare identifiers in normal form */
     normal(false, false),
-    /** lowercase is valid for PostgreSQL */
     lowercase(false, true),
-    /** quoted is valid for PostgreSQL */
     quoted(true, false),
-    /** lowercaseQuoted is valid for PostgreSQL */
     lowercaseQuoted(true, true);
 
     private final boolean q;
@@ -51,24 +46,7 @@ public enum Identifier {
         return l;
     }
 
-    /**
-     * What SQL will not take as a bare name, on syntax alone.
-     *
-     * <p>Two kinds. Anything outside {@code [A-Za-z_][A-Za-z0-9_]*} - a space, a hyphen, an umlaut,
-     * a leading digit - is the visible kind: {@code FROM Umsatz 2026} is a syntax error anyone can
-     * see coming.
-     *
-     * <p>The other cost a round trip to Snowflake to find: a name that is not all lower case.
-     * {@code Betrag} breaks no syntax rule and is no keyword, so nothing about it asks for quotes -
-     * but written bare it is folded, to {@code BETRAG} on Snowflake and Oracle and to {@code
-     * betrag} on PostgreSQL, and the column it was meant to reach is stored {@code Betrag}. Quoting
-     * pins it. Lower case stays unquoted, which is what every existing catalog holds and why no
-     * golden moved.
-     *
-     * <p>Keywords are <em>not</em> judged here. Which words an engine refuses is the engine's
-     * property and no two of the eight agree, so it belongs on the dialect - see {@link
-     * SqlDialect#isReserved(String)}.
-     */
+    /** What SQL will not take as a bare name, on syntax alone. */
     public static boolean needsQuoting(String name) {
         if (name == null || name.isEmpty()) {
             return true;
@@ -78,21 +56,7 @@ public enum Identifier {
 
     private static final Pattern PLAIN = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 
-    /**
-     * The bare name this form asks for: surrounding double quotes removed, case folded.
-     *
-     * <p>Split out because the quoting itself is the dialect's business - MariaDB writes backticks
-     * and SQL Server brackets, and {@link #normal} only knows the standard's double quote. A
-     * renderer therefore folds here and lets {@link SqlDialect#quote} wrap the result.
-     *
-     * <p>The stripping is defensive: nothing in the catalog arrives quoted, but a name that did
-     * would otherwise end up quoted twice. It requires <em>both</em> quotes and a name longer than
-     * one character, because the two ends are one pair or they are nothing. Stripping them
-     * independently, as this once did, silently truncates a name that merely contains a quote:
-     * {@code He said "hi"} became {@code He said "hi} and rendered as a column nobody has. An
-     * embedded quote is left alone - {@link SqlDialect#quote} doubles it, which is what every
-     * engine expects.
-     */
+    /** The bare name this form asks for: surrounding double quotes removed, case folded. */
     public static String bare(Identifier i, String id) {
         String raw = id;
         if (raw.length() > 1 && raw.startsWith("\"") && raw.endsWith("\"")) {
@@ -137,12 +101,8 @@ public enum Identifier {
         }
 
         if (i.equals(Identifier.normal)) {
-            if (!n.equals(n.trim())) {
+            if (!n.equals(n.trim())) {}
 
-                // TODO add strict / lenient handling for whitespace, see IdentifierEnum
-                // throw new IllegalArgumentException("can't normalize id with whitespace: '" + n +
-                // "'");
-            }
             return n.toUpperCase(Locale.ROOT);
         }
 
@@ -151,14 +111,7 @@ public enum Identifier {
 
     private static final Pattern P = Pattern.compile("\\d+");
 
-    /**
-     * An all-digit name has to be quoted even though it holds no special character.
-     *
-     * <p>{@code \\d+} and not {@code \\d*}: the latter matches the empty string too, so a name that
-     * had been reduced to nothing came back as a bare pair of quote characters rather than staying
-     * empty. The only callers left are lookup keys (see {@link #normal}), where that pair would
-     * have gone into a map key and matched nothing.
-     */
+    /** An all-digit name has to be quoted even though it holds no special character. */
     private static boolean forceQuote(String raw) {
 
         return P.matcher(raw).matches();

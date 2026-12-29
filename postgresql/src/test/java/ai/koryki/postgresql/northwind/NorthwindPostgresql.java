@@ -30,7 +30,6 @@ public class NorthwindPostgresql<P extends ResultProcessor<?>> extends Postgresq
         this("northwind", connection());
     }
 
-    /** Connect in the given model zone (default UTC). */
     public NorthwindPostgresql(ZoneId modelZone) throws SQLException {
         this("northwind", connection(), modelZone);
     }

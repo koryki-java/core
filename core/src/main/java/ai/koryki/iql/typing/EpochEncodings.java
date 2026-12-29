@@ -33,11 +33,6 @@ import java.util.Optional;
  * is physically an integer, so the literal is rendered as the matching integer count — keeping the
  * column bare and the filter index-friendly (the same approach as {@link
  * IntervalEncodings#durationOperand}).
- *
- * <p>The literal is a model-zone wall-clock value, so an EPOCH count is taken by interpreting it in
- * the {@code modelZone} threaded from the renderer (docs/TEMPORAL.md: comparisons convert the
- * literal, not the column). DATE_FROM_EPOCH_DAY is a zone-free day count. A native / zone-aware
- * (INSTANT) column is left to the dialect's own literal coercion and is not reconciled here.
  */
 public final class EpochEncodings {
 
@@ -51,7 +46,7 @@ public final class EpochEncodings {
         LocalDate date = operand.getLocalDate();
         LocalDateTime dateTime = operand.getLocalDateTime();
         if (date == null && dateTime == null) {
-            return Optional.empty(); // not a date/timestamp literal — nothing to reconcile
+            return Optional.empty();
         }
         TypeEncoding enc = columnType.getTypeEncoding();
         if (enc instanceof EpochTypeEncoding epoch) {
@@ -73,7 +68,7 @@ public final class EpochEncodings {
             case MILLIS -> instant.toEpochMilli();
             case MICROS -> instant.getEpochSecond() * 1_000_000L + instant.getNano() / 1_000L;
             case NANOS -> instant.getEpochSecond() * 1_000_000_000L + instant.getNano();
-            default -> instant.getEpochSecond(); // SECONDS
+            default -> instant.getEpochSecond();
         };
     }
 }

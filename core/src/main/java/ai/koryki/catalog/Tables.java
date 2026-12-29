@@ -32,10 +32,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * What can be asked of a {@link Table}. The table is a bean that holds what the catalog says; the
- * questions about it are here.
- */
 public final class Tables {
 
     private Tables() {}
@@ -51,53 +47,44 @@ public final class Tables {
         return identifier(table.getQualifier(), table.getName());
     }
 
-    /** The table a relation starts from. */
     public static TableIdentifier startIdentifier(Relation relation) {
         return identifier(relation.getStartQualifier(), relation.getStartTable());
     }
 
-    /** The table a relation ends at. */
     public static TableIdentifier endIdentifier(Relation relation) {
         return identifier(relation.getEndQualifier(), relation.getEndTable());
     }
 
-    /** The table an entity is over: its {@code table}, or else its own name, and its qualifier. */
     public static TableIdentifier identifier(Entity entity) {
         return identifier(
                 entity.getTableQualifier(),
                 entity.getTable() != null ? entity.getTable() : entity.getName());
     }
 
-    /** An identifier from its parts; a missing qualifier is an empty one. */
     public static TableIdentifier identifier(List<String> qualifier, String name) {
         return new TableIdentifier(qualifier == null ? List.of() : List.copyOf(qualifier), name);
     }
 
-    /** The identifier as text, for a message: the parts and the name joined with dots. */
     public static String text(TableIdentifier identifier) {
         List<String> parts = new ArrayList<>(identifier.qualifier());
         parts.add(identifier.name());
         return String.join(".", parts);
     }
 
-    /** The table of this identifier. */
     public static Optional<Table> find(Schema schema, TableIdentifier identifier) {
         return schema.getTables().stream()
                 .filter(t -> identifier(t).equals(identifier))
                 .findFirst();
     }
 
-    /** The table of this name that has no qualifier of its own. */
     public static Optional<Table> find(Schema schema, String name) {
         return find(schema, identifier(null, name));
     }
 
-    /** The column of this exact name. */
     public static Optional<Column> column(Table table, String name) {
         return table.getColumns().stream().filter(c -> c.getName().equals(name)).findFirst();
     }
 
-    /** The indexes with a key on this column, whatever the path; empty when none or not known. */
     public static List<Index> indexesOn(Table table, String column) {
         if (table.getIndexes() == null) {
             return List.of();
@@ -107,10 +94,6 @@ public final class Tables {
                 .toList();
     }
 
-    /**
-     * The columns of the primary key, in key order; empty when the table has none or the catalog
-     * does not say.
-     */
     public static List<String> primaryKey(Table table) {
         return table.getPrimaryKey() == null ? List.of() : List.copyOf(table.getPrimaryKey());
     }
@@ -123,7 +106,6 @@ public final class Tables {
         if (table.getUniqueKeys() == null) {
             return List.of();
         }
-        // stable: keys of one size stay in the order of the catalog
         return table.getUniqueKeys().stream()
                 .map(List::copyOf)
                 .sorted(Comparator.comparingInt(List::size))
@@ -149,7 +131,6 @@ public final class Tables {
                 || uniqueKeys(table).stream().anyMatch(k -> given.containsAll(lower(k)));
     }
 
-    /** Whether the catalog says anything about the keys of the table. */
     public static boolean hasKeyInformation(Table table) {
         return table.getPrimaryKey() != null || table.getUniqueKeys() != null;
     }

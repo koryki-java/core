@@ -28,7 +28,7 @@ public class LogicalExpression {
 
     private NodeType type;
     private List<LogicalExpression> children;
-    private UnaryLogicalExpression unary; // only for VAR nodes
+    private UnaryLogicalExpression unary;
 
     public static LogicalExpression value(UnaryLogicalExpression unary) {
         return new LogicalExpression(unary);
@@ -61,20 +61,17 @@ public class LogicalExpression {
         return new LogicalExpression(NodeType.OR, new ArrayList<>(Arrays.asList(left, right)));
     }
 
-    // Constructor for VAR node
     private LogicalExpression(UnaryLogicalExpression unary) {
         this.type = NodeType.VAR;
         this.unary = unary;
         this.children = Collections.emptyList();
     }
 
-    // Constructor for NOT node
     private LogicalExpression(NodeType type, LogicalExpression child) {
         this.type = type;
         this.children = new ArrayList<>(Arrays.asList(child));
     }
 
-    // Constructor for AND/OR node
     private LogicalExpression(NodeType type, List<LogicalExpression> children) {
         this.type = type;
         this.children = children;

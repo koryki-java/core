@@ -31,11 +31,6 @@ import ai.koryki.mssql.northwind.NorthwindMssql;
 import java.sql.SQLException;
 import java.util.Locale;
 
-/**
- * A concept that columns share on SQL Server: the table {@code check_shared}, created by {@code
- * ./gradlew :mssql:createShared}. A position is a JSON object stored as text, and route a JSON
- * array of them.
- */
 @MssqlUnavailable
 public class SharedConceptMssqlTest extends SharedConceptContract {
 

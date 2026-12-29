@@ -23,7 +23,6 @@ import ai.koryki.kql.Headers;
 import ai.koryki.mssql.MssqlUnavailable;
 import ai.koryki.mssql.northwind.NorthwindMssql;
 
-/** The version of the mssql database this suite ran against, for the record of a release. */
 @MssqlUnavailable
 public class MssqlVersionTest extends DatabaseVersionRecorder {
 

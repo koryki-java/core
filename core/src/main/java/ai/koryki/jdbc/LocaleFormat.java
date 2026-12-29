@@ -37,25 +37,9 @@ import java.util.Map;
  * Read-layer presentation: turns a JDBC result value into a display string, driven by the column's
  * resolved {@link TypeDescriptor} (from {@code ColumnInfo.getTypeDescriptor()}) and a {@link
  * Locale}.
- *
- * <p>This is the presentation layer of docs/TEMPORAL.md — it <em>never changes a value</em> (no
- * zone conversion, no rounding beyond display scale); it only chooses how to render the canonical
- * value. SQL generation is unaffected.
- *
- * <p>A {@code null} locale selects canonical, locale-independent output (ISO dates/times, plain
- * decimals) — the deterministic mode for golden tests.
- *
- * <p>Note: currency and percentage are presentation <em>semantics</em>, not base types — they need
- * a presentation hint the {@link TypeDescriptor} does not yet carry, and are intentionally out of
- * scope here.
  */
 public class LocaleFormat implements ValueFormat {
 
-    //    private static final DateTimeFormatter ISO_DATE =
-    // DateTimeFormatter.ofPattern("yyyy-MM-dd");
-    //    private static final DateTimeFormatter ISO_TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
-    //    private static final DateTimeFormatter ISO_TIMESTAMP =
-    // DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter ISO_DATE = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter ISO_TIME = DateTimeFormatter.ISO_LOCAL_TIME;
     private static final DateTimeFormatter ISO_TIMESTAMP = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
@@ -69,9 +53,6 @@ public class LocaleFormat implements ValueFormat {
         this.locale = locale;
     }
 
-    /**
-     * The presentation locale, for subclasses that render on their own; {@code null} = canonical.
-     */
     protected Locale locale() {
         return locale;
     }
@@ -111,19 +92,10 @@ public class LocaleFormat implements ValueFormat {
         return value.toString();
     }
 
-    // ---- nested values: JSON ------------------------------------------------------------------
-
     /**
      * An ARRAY, STRUCT or MAP as JSON: {@code [1,2]}, {@code {"w":1.5,"h":2.5}}. Compact and
      * unambiguous, which {@code toString()} of the driver's objects is not: {@code [a, b]} is a
      * list of two or of one text, and {@code null} is a missing value or the word.
-     *
-     * <p>A struct is an object in field order; a map is an object too, with its keys written as
-     * text, because JSON has no other kind. Numbers are always plain, whatever the locale, since a
-     * grouped {@code 1.234,5} is no JSON number; booleans are {@code true} and {@code false}; a
-     * JSON value inside is embedded as it is. Every other leaf, text, dates, timestamps, intervals,
-     * is a string, written by {@link #format(Object, TypeDescriptor)} so a subclass's rendering of
-     * it applies inside a container as well.
      */
     protected String json(Object value, TypeDescriptor type) {
         StringBuilder out = new StringBuilder();
@@ -210,7 +182,6 @@ public class LocaleFormat implements ValueFormat {
         return format(key, type);
     }
 
-    /** A number as JSON writes it, at the type's scale when it has one; null for NaN, infinity. */
     private static String plainNumber(Number n, TypeDescriptor type) {
         if ((n instanceof Double d && (d.isNaN() || d.isInfinite()))
                 || (n instanceof Float f && (f.isNaN() || f.isInfinite()))) {
@@ -247,7 +218,6 @@ public class LocaleFormat implements ValueFormat {
         out.append('"');
     }
 
-    /** Render a boolean-encoded text ("0"/"1" or "true"/"false") as canonical true/false. */
     private static String bool(Object value) {
         String s = value.toString().trim();
         boolean b = s.equals("1") || s.equalsIgnoreCase("true") || s.equalsIgnoreCase("t");
@@ -256,23 +226,14 @@ public class LocaleFormat implements ValueFormat {
 
     private String time(LocalTime t) {
 
-        //        return locale == null ? t.format(ISO_TIME)
-        //                :
-        // t.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.MEDIUM).withLocale(locale));
         return locale == null ? t.format(ISO_TIME) : t.format(ISO_TIME.withLocale(locale));
     }
 
     private String date(LocalDate d) {
-        //        return locale == null ? d.format(ISO_DATE)
-        //                :
-        // d.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale));
         return locale == null ? d.format(ISO_DATE) : d.format(ISO_DATE.withLocale(locale));
     }
 
     private String dateTime(LocalDateTime dt) {
-        //        return locale == null ? dt.format(ISO_TIMESTAMP)
-        //                :
-        // dt.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(locale));
         return locale == null
                 ? dt.format(ISO_TIMESTAMP)
                 : dt.format(ISO_TIMESTAMP.withLocale(locale));

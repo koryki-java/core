@@ -29,17 +29,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * {@code median}, {@code quantile_cont} and {@code quantile_disc} — the ordered-set aggregates.
- *
- * <p>The default template renders {@code MEDIAN(x)} and the SQL-standard {@code PERCENTILE_CONT(p)
- * WITHIN GROUP (ORDER BY x)} form, which is what DuckDB (tested here), PostgreSQL, Oracle and
- * Snowflake all accept unchanged — see {@code AggregateFunctions} for the measurement. PostgreSQL
- * is the one exception for {@code median} itself, tested in the postgresql module; MariaDB, Trino
- * and SQL Server refuse all three, tested in their own modules, because {@code core} cannot see
- * those dialect classes (same split as {@code CountDistinctTest}). SQLite refuses them too, tested
- * by the violations of the shared fixtures.
- */
 public class MedianQuantileTest {
 
     private static LinkResolver resolver;
@@ -63,7 +52,6 @@ public class MedianQuantileTest {
                         .contains("GROUP BY"));
     }
 
-    /** The fraction comes first in KQL, matching the SQL-standard {@code WITHIN GROUP} shape. */
     @Test
     void quantileContRendersAsPercentileContWithinGroup() {
         String sql = sql("FIND products p FETCH p.category_id, quantile_cont(0.5, p.unit_price) m");

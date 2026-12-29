@@ -57,10 +57,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
     private Map<Object, RuleContext> iqlToContext;
     private final FunctionCatalog functions;
 
-    // Type resolution for operator argument-family checks. Null resolver/visibility
-    // (the arity-only constructors) disables those checks. The scope stack mirrors
-    // the renderer: a child visibility context is pushed per Select so operands
-    // resolve in their own scope (correct alias shadowing, no false positives).
     private final LinkResolver resolver;
     private final IQLVisibilityContext rootVisibility;
     private final Deque<IQLVisibilityContext> scopes = new ArrayDeque<>();
@@ -73,10 +69,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
      * "the validator reported nothing" mean "most checks did not run", which is how `ValidatorTest`
      * spent eleven cases asserting almost nothing. Callers now have to supply all four, or say
      * explicitly with a null argument which checks they are giving up.
-     *
-     * @param functions dialect function catalog for arity/unsupported checks; null = skip those
-     * @param resolver schema resolver for typing operands; null = skip family checks
-     * @param visibility root scope; child contexts are derived per Select during the walk
      */
     public FunctionValidator(
             Map<Object, RuleContext> iqlToContext,
@@ -111,7 +103,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         return true;
     }
 
-    /** The name of the call that reads a measure; see {@link #checkReserved}. */
     public static final String MEASURE_CALL = "agg";
 
     /**
@@ -155,7 +146,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         }
     }
 
-    /** Window functions that are meaningless without an ordering inside the frame. */
     private static final java.util.Set<String> NEEDS_ORDER =
             java.util.Set.of(
                     "rank",
@@ -173,9 +163,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
      * A {@link FunctionKind#WINDOW} function answers "where does this row sit among those rows", so
      * it needs an {@code OVER (…)} saying which rows — and, for the ordered ones, in what order. A
      * {@code rank()} with nothing to rank by is not a query the author meant to write.
-     *
-     * <p>{@code row_number} is deliberately exempt from the ordering rule: numbering the rows of an
-     * unordered partition is a legitimate thing to ask for.
      */
     private void checkWindowOnly(Function function) {
         if (functions == null) {
@@ -241,10 +228,9 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         if (!"calendar_distance".equalsIgnoreCase(function.getFunc())) {
             return;
         }
-        for (Object ancestor :
-                deque) { // nearest first; the function itself is not yet on the deque
+        for (Object ancestor : deque) {
             if (ancestor instanceof Expression) {
-                continue; // pass-through wrapper
+                continue;
             }
             if (!(ancestor instanceof Out)) {
                 violations.add(
@@ -254,7 +240,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                 Range.of(iqlToContext, function),
                                 Message.of("calendar-distance")));
             }
-            return; // decided at the first structural ancestor
+            return;
         }
     }
 
@@ -367,9 +353,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         }
     }
 
-    /**
-     * The {@link BranchedConditional} for {@code name}/{@code argCount}, or null if it is not one.
-     */
     private BranchedConditional branchedConditional(String name, int argCount) {
         for (FunctionDefinition d : functions.overloads(name)) {
             if (d instanceof BranchedConditional bc
@@ -526,22 +509,12 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                                     arity)
                                             : Message.of(
                                                     "function.unsupported", function.getFunc()),
-                                    // A rejection that names a way out is worth more than one that
-                                    // does not; most have none, so the hint is optional.
                                     selected.getUnsupportedHint() != null
                                             ? " — " + selected.getUnsupportedHint()
                                             : "")));
             return;
         }
         if (function.getWindow() != null && selected.isWindowUnsupported()) {
-            // The counterpart of the check above, and it was missing: a dialect could declare that
-            // a function has no OVER form (MySQL's GROUP_CONCAT, LISTAGG on Oracle and Snowflake),
-            // but only {@code FunctionDefinition.render} acted on it — with a bare
-            // UnsupportedOperationException carrying no position and no violation. That never
-            // reached {@code ValidateException.isOnlyDialectLimitation}, so the shared fixture
-            // could not
-            // be skipped automatically and needed a hand-written ignore= marker instead, which then
-            // suppressed the SQL check as well. Same category, so both declarations behave alike.
             violations.add(
                     new Violation(
                             Violation.UNSUPPORTED,
@@ -668,9 +641,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                 .collect(java.util.stream.Collectors.joining(", ", "(", ")"));
     }
 
-    /**
-     * Whether the overloads declare more than one distinct family at argument position {@code i}.
-     */
     private static boolean distinguishes(List<FunctionDefinition> overloads, int i) {
         return overloads.stream().map(d -> d.getSignature().familyAt(i)).distinct().count() > 1;
     }
@@ -740,10 +710,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
      * renderer guards with {@code NULLIF} so every dialect answers NULL — this one is decidable
      * here, and there is no reading of the query under which it was meant. Reporting it at write
      * time beats a report full of blanks.
-     *
-     * <p>Only a literal is checked. {@code x / (3 - 3)} is left alone rather than constant-folded:
-     * the guard makes it NULL, and a validator that half-evaluates arithmetic would be a worse
-     * thing to own than the case it catches.
      */
     private void checkDivisionByZero(Function function) {
         if (!MathOp.divide.name().equals(function.getFunc())) {
@@ -769,18 +735,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
      * no catalog entry renders verbatim into the SQL (see {@code SqlDialect.renderComparison}'s
      * fallback). That is deliberate, but it was silent — unlike the same escape hatch for functions
      * in {@link #validateCall}. Advisory, not fatal, and worded the same way.
-     *
-     * <p>A spelling that differs from a real operator only in case is a <em>fatal</em> error, not
-     * that warning. KQL keywords are upper case throughout — the lexer defines them as literals, so
-     * {@code find} is already a parse error — and {@code DISTINCT} in the {@code operator} rule is
-     * one of them. A lower-case {@code distinct} therefore does not reach that alternative at all;
-     * it becomes a <em>custom</em> operator that happens to share the name. What followed was worse
-     * than the escape hatch it looked like: the pass-through never happened, because {@code
-     * negatedOperatorTemplate} normalises its argument and handed back the ANSI {@code IS NOT
-     * DISTINCT FROM} — while the MariaDB and Oracle overrides, which compare exactly, did not fire.
-     * Both engines reject that form (ERROR 1064, ORA-00908), and the warning that would have hinted
-     * at it was suppressed by the same upper-case retry. Nobody writes a custom operator whose name
-     * collides with a built-in one; they mistyped the built-in.
      */
     private void checkKnownOperator(UnaryLogicalExpression node) {
         String op = node.getOp();
@@ -808,14 +762,10 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                         Message.of("operator.unknown", op)));
     }
 
-    /** True if {@code name} is registered as an operator (any fixity other than a plain call). */
     private boolean isOperatorName(String name) {
         return functions.overloads(name).stream().anyMatch(d -> d.getFixity() != Fixity.PREFIX);
     }
 
-    /**
-     * Ordered relational operators (a total order is required); the rest are equality/membership.
-     */
     private static final java.util.Set<String> ORDERED =
             java.util.Set.of("<", "<=", ">", ">=", "BETWEEN");
 
@@ -910,19 +860,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
      * null} declared or resolved family is a wildcard, and an operand that cannot be typed is
      * skipped (no false positive).
      */
-    /**
-     * An operator's arity against its signature.
-     *
-     * <p>Function calls have long been checked, operators never -- the grammar makes the operand
-     * list optional for EVERY operator ({@code operator (expression? | ...)}), so any arity reached
-     * the renderer. {@code FILTER x IN} thereby produced {@code IN ()}: invalid SQL on all eight
-     * dialects, without a violation and without a warning. The remaining cases ended in a bare
-     * exception from SqlTemplate that shows the author a template instead of a place in their
-     * query.
-     *
-     * <p>Reports a positioned violation instead. An unknown operator (the grammar's open {@code
-     * custom=ID}) has no signature and is skipped.
-     */
     private void checkOperatorArity(UnaryLogicalExpression node) {
         if (!typeChecks() || node.getOp() == null || node.getLeft() == null) {
             return;
@@ -973,8 +910,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
      * BOOLEAN. The grammar cannot tell {@code FILTER starts_with(c.name, 'A')} from {@code FILTER
      * c.company_name}; only the type can, and without this the second would render as a non-boolean
      * WHERE clause and fail at the database with a message pointing nowhere useful.
-     *
-     * <p>An operand that cannot be typed is skipped, as everywhere else in this class.
      */
     private void checkBarePredicate(UnaryLogicalExpression node) {
         if (!typeChecks() || scopes.isEmpty() || node.getLeft() == null) {
@@ -1037,39 +972,9 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         }
     }
 
-    /**
-     * Comparison operators whose operands must meet in one type; all declare {@code Families.ANY}.
-     */
     private static final java.util.Set<String> COMPARABLE =
             java.util.Set.of("=", "<>", "<", "<=", ">", ">=", "BETWEEN", "IN", "DISTINCT");
 
-    /**
-     * Cross-operand type compatibility for the comparison operators.
-     *
-     * <p>{@link #checkOperandFamilies} only tests each operand against its <em>declared</em>
-     * family, and every operator here declares {@code Families.ANY} — so nothing checked that the
-     * two sides can meet at all, and {@code o.order_date = 'foo'} validated silently. The question
-     * is exactly the one {@link ConditionalReconciler} already answers for {@code case}/{@code
-     * coalesce} branches (see {@link #checkConditionalReconciliation}): do these types reconcile to
-     * one type, with numeric widening and a lossless common encoding?
-     *
-     * <p>The two failure modes are not equally serious, so they are not reported alike:
-     *
-     * <ul>
-     *   <li>{@code FAMILY_GROUP} — comparing a DATE to TEXT, a number to TEXT, a TIME to a
-     *       TIMESTAMP — is an <b>error</b>. There is no reading of the query under which it was
-     *       intended, and letting it through is how {@code BETWEEN '1997-01-01' AND '1997-12-31'}
-     *       reached the docs comparing a DATE against two strings.
-     *   <li>{@code ENCODING} — one family, two storage representations with no lossless meeting
-     *       point — is a <b>warning</b>. The representations that <em>do</em> have one are
-     *       converted by the renderer (see {@code SqlDialect.renderComparison}), so what is left
-     *       here really is "nothing can be done", not "not implemented yet".
-     * </ul>
-     *
-     * <p>{@code ISNULL} (one operand) and {@code LIKE} (already family-checked) are excluded, and
-     * an operand that cannot be typed — a NULL literal included — is skipped rather than guessed
-     * at.
-     */
     private void checkComparisonReconciliation(UnaryLogicalExpression node) {
         if (!typeChecks() || scopes.isEmpty() || node.getOp() == null || node.getLeft() == null) {
             return;
@@ -1093,7 +998,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
             }
             operands.add(type);
         }
-        // a single typed operand has nothing to reconcile against
         if (operands.stream().filter(java.util.Objects::nonNull).count() < 2) {
             return;
         }
@@ -1187,7 +1091,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                 return true;
             }
         }
-        // TODO exists
 
         boolean rightScalar =
                 logicalExpression.getRight().stream().anyMatch(r -> isScalarOfColumn(r));
@@ -1228,25 +1131,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         return logicalExpression.getChildren().stream().anyMatch(l -> isScalar(l));
     }
 
-    //    public boolean isAggregate(Join join) {
-    //
-    //        if (isAggregate(join.getSource())) {
-    //            return true;
-    //        }
-    //        return join.getJoin().stream().anyMatch(j -> isAggregate(j));
-    //    }
-
-    //    public boolean isAggregate(Source table) {
-    //        if (table.getFilter() != null && isAggregate(table.getFilter())) {
-    //            return true;
-    //        }
-    //        if (table.getHaving() != null && isAggregate(table.getHaving())) {
-    //            return true;
-    //        }
-    //
-    //        return false;
-    //    }
-
     public boolean isScalar(Exists exists) {
 
         if (exists.getStart().getFilter() != null && isScalar(exists.getStart().getFilter())) {
@@ -1284,7 +1168,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         return StandardFunctions.isAggregate(function.getFunc());
     }
 
-    /** True if the expression contains a windowed call (OVER clause) at any depth. */
     public static boolean containsWindow(Expression expression) {
         if (expression.getFunction() != null) {
             Function f = expression.getFunction();
@@ -1356,10 +1239,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         return function.getArguments().stream().anyMatch(e -> hasColumnOrIdentity(e, aggregate));
     }
 
-    /**
-     * Whether an argument (incl. a logical-expression condition's operands) carries a column or
-     * identity.
-     */
     private static boolean hasColumnOrIdentity(Expression e, boolean aggregate) {
         if (e.getField() != null || e.getIdentity() != null) {
             return true;
@@ -1378,10 +1257,6 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
         return false;
     }
 
-    /**
-     * All operand expressions inside a logical (boolean) condition — the left/right of each
-     * comparison.
-     */
     private static List<Expression> logicalOperands(LogicalExpression logical) {
         List<Expression> operands = new ArrayList<>();
         collectLogicalOperands(logical, operands);
@@ -1399,7 +1274,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                     out.add(unary.getLeft());
                 }
                 out.addAll(unary.getRight());
-                collectLogicalOperands(unary.getNode(), out); // parenthesized nested logical
+                collectLogicalOperands(unary.getNode(), out);
             }
         } else {
             for (LogicalExpression child : logical.getChildren()) {

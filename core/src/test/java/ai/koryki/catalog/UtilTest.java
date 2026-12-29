@@ -35,22 +35,9 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * That {@code Util.text} publishes a file only when it is complete.
- *
- * <p>The occasion was real damage: the shared type goldens under {@code expected/kql/…} have
- * <em>one</em> path per fixture for all dialects, and the eight dialect modules run as separate
- * processes in parallel. When a golden is missing, all eight write it at once. On 2026-08-05 two of
- * 242 new goldens came out mutilated that way and were committed — they surfaced only when
- * Snowflake joined and suddenly made all eight dialects break the same two tests.
- *
- * <p>The test reproduces this with threads rather than processes. That is not the same concurrency,
- * but it hits the same window between truncating and filling, and it fails reliably against the old
- * version ({@code new FileOutputStream(out)}).
- */
+/** That {@code Util.text} publishes a file only when it is complete. */
 class UtilTest {
 
-    /** Two contents of different length — a torn write is then recognisable by its length. */
     private static final String SHORT_TEXT = "Id : TEXT\n";
 
     private static final String LONG_TEXT = "avg_price : FLOAT\nId : INTEGER\nnth : INTEGER\n";

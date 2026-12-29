@@ -29,7 +29,6 @@ public class FileAsserter {
 
     public static void scriptAssert(String expected, String actual, String msg) {
 
-        // List<String> expectedLines = convert(expected);
         List<String> expectedLines = Arrays.asList(expected.split(Text.NL));
         List<String> actuaLines = Arrays.asList(actual.split(Text.NL));
         scriptAssert(expectedLines, actuaLines, msg);

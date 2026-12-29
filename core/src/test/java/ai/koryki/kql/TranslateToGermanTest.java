@@ -53,7 +53,6 @@ public class TranslateToGermanTest {
     public static final String SUFFIX = ".kql";
 
     private static Stream<Path> walk(Path root) throws IOException {
-        // The local root is absent wherever a schema has no core-owned fixtures.
         return Files.isDirectory(root)
                 ? Files.walk(root, FileVisitOption.FOLLOW_LINKS)
                         .filter(p -> p.toString().endsWith(SUFFIX))
@@ -136,10 +135,6 @@ public class TranslateToGermanTest {
         assertTranspilesAgainstGermanModel(kqlDe);
     }
 
-    /**
-     * Invariant: function names are catalog vocabulary, not model vocabulary — they survive
-     * translation untouched while their column arguments are translated.
-     */
     @Test
     public void functionNameIsNeverTranslated() throws IOException {
         String kql =
@@ -161,10 +156,6 @@ public class TranslateToGermanTest {
         assertTranspilesAgainstGermanModel(kqlDe);
     }
 
-    /**
-     * Invariant: operators are syntax, not vocabulary — the operator keyword survives translation
-     * while its operands are translated.
-     */
     @Test
     public void operatorIsNeverTranslated() throws IOException {
         String kql =
@@ -185,10 +176,6 @@ public class TranslateToGermanTest {
         assertTranspilesAgainstGermanModel(kqlDe);
     }
 
-    /**
-     * Invariant: a string literal is data, never vocabulary — it survives translation verbatim even
-     * when it spells an entity name ("orders").
-     */
     @Test
     public void stringLiteralIsNeverTranslated() throws IOException {
         String kql =
@@ -210,10 +197,6 @@ public class TranslateToGermanTest {
         assertTranspilesAgainstGermanModel(kqlDe);
     }
 
-    /**
-     * Invariant: an explicit output header is a user-invented name (like a block ID) and survives
-     * translation, while the underlying attribute is still translated.
-     */
     @Test
     public void explicitOutputHeaderIsNeverTranslated() throws IOException {
         String kql =
@@ -322,7 +305,6 @@ public class TranslateToGermanTest {
     }
 
     private static String ignoreSkip(String kqlDe) {
-        // skip ignore-lines
         kqlDe =
                 kqlDe.lines()
                         .filter(line -> !line.startsWith("// ignore="))

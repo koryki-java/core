@@ -30,28 +30,10 @@ public class Violation {
      */
     public static final String UNSUPPORTED = "unsupported";
 
-    /**
-     * Category of the violation raised when a field names a column the schema does not have.
-     *
-     * <p>Distinct from the general {@code "schema"} category, which means the query is wrong. This
-     * one need not: a shared corpus runs against eight schemas that deliberately differ, and an
-     * interval column exists only where the engine has an interval type at all. A test harness can
-     * therefore skip the fixture on the dialects whose schema lacks the column, the same way it
-     * skips an unsupported function — see {@link ValidateException#isOnlyDialectLimitation()}.
-     *
-     * <p>Its own category rather than a pattern match on the message: the message is prose meant
-     * for the query's author and will be reworded, the category is the claim.
-     */
+    /** Category of the violation raised when a field names a column the schema does not have. */
     public static final String UNKNOWN_COLUMN = "schema.unknown-column";
 
-    /**
-     * Whether a violation makes the query invalid.
-     *
-     * <p>{@link #ERROR} is the default and the only kind that aborts transpilation. A {@link
-     * #WARNING} is advisory: the query still transpiles and runs, but something about it is worth
-     * telling the author — today, a function name the catalog does not know, which is passed
-     * through to SQL verbatim and may not exist on another dialect.
-     */
+    /** Whether a violation makes the query invalid. */
     public enum Severity {
         ERROR,
         WARNING
@@ -64,16 +46,6 @@ public class Violation {
     private Range range;
     private Range related;
 
-    /**
-     * The names the author may have meant, when this violation is about a name that is not known.
-     *
-     * <p>Carried as data as well as prose. A consumer that renders a diagnostic — an editor marker,
-     * the JSON handed to a language model — wants the list, not a sentence it has to take apart
-     * again; and taking it apart again is exactly what the alternative looked like, a regular
-     * expression over {@link #getMessage()} living in another repository, which every rewording of
-     * that message broke silently. See the note on {@link #UNKNOWN_COLUMN}: the message is prose
-     * and will be reworded, so nothing may depend on its shape.
-     */
     private List<String> didYouMean = List.of();
 
     public Violation(String category, Object iql, Range range, String message) {
@@ -84,7 +56,6 @@ public class Violation {
         this(category, Severity.ERROR, iql, range, message, related);
     }
 
-    /** The same with a text that can be read in several languages. */
     public Violation(String category, Object iql, Range range, Message text) {
         this(category, iql, range, text, null);
     }
@@ -126,9 +97,6 @@ public class Violation {
         return severity;
     }
 
-    /**
-     * True when this violation makes the query invalid — the only kind that aborts transpilation.
-     */
     public boolean isError() {
         return severity == Severity.ERROR;
     }
@@ -157,7 +125,6 @@ public class Violation {
         this.related = related;
     }
 
-    /** The message in English. */
     public String getMessage() {
         return message.toString();
     }
@@ -166,7 +133,6 @@ public class Violation {
         return message.in(locale);
     }
 
-    /** The message, to be read in a language. */
     public Message getText() {
         return message;
     }
@@ -188,15 +154,10 @@ public class Violation {
                 + (related != null ? " related [" + related + "]" : "");
     }
 
-    /**
-     * Whether this is the "the dialect cannot express this" violation — an unsupported function, or
-     * a language construct a dialect validator rejected (see {@code SqlDialect#validators}).
-     */
     public boolean isUnsupported() {
         return UNSUPPORTED.equals(category) && isError();
     }
 
-    /** Whether this is the "this schema has no such column" violation. */
     public boolean isUnknownColumn() {
         return UNKNOWN_COLUMN.equals(category) && isError();
     }
@@ -218,20 +179,10 @@ public class Violation {
         return category;
     }
 
-    /** The names the author may have meant; empty when this violation is not about a name. */
     public List<String> getDidYouMean() {
         return didYouMean;
     }
 
-    /**
-     * Records the suggestions and folds them into the message in one move.
-     *
-     * <p>One call rather than a setter and a separate append, so the list and the sentence cannot
-     * drift apart — a violation that carried suggestions no reader could see, or a message
-     * promising names the list did not hold, would both be worse than having neither.
-     *
-     * <p>Returns {@code this} so a construction site stays a single expression.
-     */
     public Violation suggesting(List<String> names) {
         if (names == null || names.isEmpty()) {
             return this;

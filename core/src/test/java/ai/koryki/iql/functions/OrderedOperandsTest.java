@@ -85,7 +85,6 @@ class OrderedOperandsTest {
         }
     }
 
-    /** The rule is only worth having if the declared family is what rejects a BLOB operand. */
     @Test
     void aBlobIsRejectedByTheDeclaredFamilyOfEveryOrderedOperator() {
         FunctionRegistry registry = StandardFunctions.registry();

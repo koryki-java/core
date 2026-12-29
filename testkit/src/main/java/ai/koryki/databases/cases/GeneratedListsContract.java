@@ -37,25 +37,17 @@ import org.junit.jupiter.api.Test;
  * GeneratedLists}) are in every table of the shapes a dialect makes, and what an engine says is
  * compared with what the rows say. A position of a list, a position in a list of structs, what a
  * list says about itself, a membership, and a list made into rows, plain, outer and aggregated.
- *
- * <p>A dialect test extends this, makes its tables and says how to reach them. Every table has the
- * columns of {@link GeneratedListsCatalog}; a table may have more, which is the point of having
- * several: the fault of Oracle in {@code docs/NESTED.md} showed on one shape of table and not on
- * another.
  */
 public abstract class GeneratedListsContract {
 
-    /** The seed of the rows: fixed, so a failure can be run again. */
     protected static final long SEED = 20261017L;
 
     protected static final int COUNT = 60;
 
     protected final List<Row> data = GeneratedLists.rows(SEED, COUNT);
 
-    /** The engine of this dialect over the catalog of the tables. */
     protected abstract Engine<Headers, ListWithSqlResult<Headers>> engine();
 
-    /** The tables that hold the rows, one for each shape. */
     protected abstract List<String> tables();
 
     /** Whether the engine leaves a NULL element out of the rows of a list (Snowflake does). */
@@ -116,7 +108,6 @@ public abstract class GeneratedListsContract {
         assertTrue(wrong.isEmpty(), question + " answered wrongly on " + wrong);
     }
 
-    /** What the questions are worth depends on the rows having the shapes they are about. */
     @Test
     void theRowsHaveTheShapesThatMatter() {
         for (java.util.function.Function<Row, List<?>> list :
@@ -232,7 +223,6 @@ public abstract class GeneratedListsContract {
         everywhere("FIND {t} t FILTER list_contains(t.tags, 'a') FETCH t.id", expected);
     }
 
-    /** The elements of a list as rows: every element of every list that is there. */
     private List<List<String>> elements(boolean outer) {
         List<List<String>> expected = new ArrayList<>();
         for (Row r : data) {

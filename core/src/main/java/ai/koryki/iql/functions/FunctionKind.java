@@ -18,11 +18,6 @@ package ai.koryki.iql.functions;
 
 /**
  * Intrinsic classification of a function — the single source of truth for "is this an aggregate".
- *
- * <p>Whether a call <em>is</em> windowed remains a property of the call — does it carry an OVER
- * clause ({@code Function.getWindow() != null}) — not of the function name: {@code sum} is an
- * aggregate that may or may not be windowed. {@link #WINDOW} says something narrower, and only
- * about the name: this function means nothing <em>without</em> an OVER clause.
  */
 public enum FunctionKind {
     SCALAR,

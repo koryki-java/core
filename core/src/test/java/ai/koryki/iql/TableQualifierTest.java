@@ -42,10 +42,6 @@ import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/**
- * The qualifier of a table: its own parts in front of it, over the schema's prefix; and the
- * identity it makes, which relations and entities refer to.
- */
 class TableQualifierTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
@@ -55,7 +51,6 @@ class TableQualifierTest {
             "FIND customers c, c orders o FETCH c.company_name, o.order_id";
     private static final String ONE = "FIND customers c FETCH c.company_name";
 
-    /** A catalog of its own, that a test may change. */
     private static final class Catalog {
         final Schema db = CatalogLoader.db(DB);
         final Model model = CatalogLoader.model(MODEL, Locale.ENGLISH);
@@ -163,7 +158,6 @@ class TableQualifierTest {
         assertFalse(sql.contains("crm.b"), sql);
     }
 
-    /** One name in front of a table is all Oracle, MariaDB and SQLite write. */
     @Test
     void aDialectRefusesAQualifierDeeperThanItWrites() {
         SqlDialect shallow =
@@ -286,11 +280,9 @@ class TableQualifierTest {
         e.setTable("orders");
         e.setTableQualifier(List.of("a"));
         assertEquals(Tables.startIdentifier(r), Tables.identifier(e));
-        // without a table the entity's own name is the table's
         assertEquals(new TableIdentifier(List.of(), "x"), Tables.identifier(new Entity("x")));
     }
 
-    /** The prefix is the same for every table; it tells none of them apart. */
     @Test
     void theSchemasPrefixIsNotPartOfTheIdentity() {
         Catalog c = new Catalog();
@@ -330,7 +322,6 @@ class TableQualifierTest {
         KorykiaiException e = assertThrows(KorykiaiException.class, () -> TableNames.check(c.db));
         assertTrue(e.getMessage().contains("orders"), e.getMessage());
 
-        // the same name under two qualifiers is fine; under the same one it is not
         Catalog ok = new Catalog();
         ok.table("orders").setQualifier(List.of("a"));
         Table other = SchemaCopy.deepCopy(ok.table("orders"));

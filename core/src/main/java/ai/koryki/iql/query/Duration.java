@@ -52,12 +52,10 @@ public class Duration {
 
     private final List<Component> components;
 
-    /** Single-component duration — backward-compatible constructor. */
     public Duration(int value, Unit unit) {
         this.components = List.of(new Component(value, unit));
     }
 
-    /** Compound duration with multiple components, e.g. 2d4h6min. */
     public Duration(List<Component> components) {
         if (components.isEmpty())
             throw new IllegalArgumentException("Duration requires at least one component");
@@ -68,26 +66,15 @@ public class Duration {
         return components;
     }
 
-    /** Value of the first (or only) component — kept for backward compatibility. */
     public int getValue() {
         return components.getFirst().value();
     }
 
-    /** Unit of the first (or only) component — kept for backward compatibility. */
     public Unit getUnit() {
         return components.getFirst().unit();
     }
 
-    /**
-     * The spelling KQL and IQL can read back.
-     *
-     * <p>The DURATION token has no sign: it is {@code (DIGIT+ unit)+}. A negative {@code -2d4h} is
-     * therefore a minus <em>plus</em> a duration, and the mapper folds the sign into the
-     * components. Printed component-wise that would give {@code -2d-4h} -- of which the lexer would
-     * read only {@code -2d}, and the rest would be a syntax error. A wholly negative duration is
-     * therefore written as one leading minus in front of the positive form, which reads back
-     * byte-identically. Mixed signs cannot be expressed by a literal at all.
-     */
+    /** The spelling KQL and IQL can read back. */
     @Override
     public String toString() {
         boolean allNegative = components.stream().allMatch(c -> c.value() < 0);

@@ -22,15 +22,6 @@ import java.util.Map;
 /**
  * The view of a schema concept in the language of a model: its label, comment and description, and
  * the names its members are written with in a query.
- *
- * <p>A notion belongs to the concept of the same name in {@code Schema.getConcepts()}. The concept
- * says what a thing is, the same in every language; the notion says what this language calls it and
- * its parts. That is the split already made for tables and columns, where {@link Entity} and {@link
- * Attribute} stand to them as this stands to a concept.
- *
- * <p>The name of the concept itself is an identifier of the catalog and is not translated. A
- * concept of a column's own has no name; what a model says about its parts is in {@link
- * Attribute#getMembers()}, and wins over the notion of a concept the column refers to.
  */
 public class Notion {
 
@@ -38,11 +29,6 @@ public class Notion {
     private String comment;
     private String description;
 
-    /**
-     * The members of the concept by their physical name, the key of the entry in the concept; in
-     * the order of the concept. Only members that need a name, a label or a description of their
-     * own have an entry.
-     */
     private Map<String, Member> members = new LinkedHashMap<>();
 
     public Notion() {}

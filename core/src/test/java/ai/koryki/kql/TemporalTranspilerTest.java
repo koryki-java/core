@@ -61,16 +61,13 @@ public class TemporalTranspilerTest {
         resolver = TemporalService.resolver();
     }
 
-    /** Both roots: the shared fixtures and the ones only core has. */
     private static Stream<Path> walk(Path root) throws IOException {
-        // The local root is absent wherever a schema has no core-owned fixtures.
         return Files.isDirectory(root)
                 ? Files.walk(root, FileVisitOption.FOLLOW_LINKS)
                         .filter(p -> p.toString().endsWith(SUFFIX))
                 : Stream.empty();
     }
 
-    /** Which root applies is decided by the one the fixture was found under. */
     private static Path root(Path kql) {
         return kql.startsWith(LOCAL) ? LOCAL : SHARED;
     }
@@ -137,7 +134,6 @@ public class TemporalTranspilerTest {
             Path kql, String sql, KQLParser.QueryContext ctx, String description)
             throws IOException {
         Path expected = TestUtil.expected(kql, root(kql), sqlRoot(kql), ".sql");
-        // Path expected = FileAsserter.getSibling(kql, SUFFIX, ".sql");
         File expectedFile = expected.toFile();
         if (expectedFile.canRead()) {
             String content = Files.readString(expected);
@@ -151,7 +147,6 @@ public class TemporalTranspilerTest {
 
     private static void checkIql(Path kql, Query query) throws IOException {
         Path iql = TestUtil.expected(kql, root(kql), iqlRoot(kql), ".iql");
-        // Path iql = FileAsserter.getSibling(kql, SUFFIX, ".iql");
         String iql2 = ignoreSkip(new IQLSerializer(query).toString());
         if (iql.toFile().canRead()) {
 
@@ -169,10 +164,6 @@ public class TemporalTranspilerTest {
         }
     }
 
-    /**
-     * Strip {@code // ignore=<dialect>} / {@code -- ignore=<dialect>} test directives, like
-     * KqlTranspilerTest.
-     */
     private static String ignoreSkip(String s) {
         return s.lines()
                 .filter(line -> !line.startsWith("-- ignore="))

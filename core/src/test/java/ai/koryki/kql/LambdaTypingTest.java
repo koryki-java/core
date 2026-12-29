@@ -51,11 +51,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * Lambda arguments on the complex test bed: what the parameters are typed as, what the call
- * returns, and what is refused. The same {@code x} is an INTEGER over a list of integers and a
- * struct over a list of structs, so the types are the point; the engine tests show the values.
- */
 class LambdaTypingTest {
 
     private static LinkResolver resolver;
@@ -127,23 +122,18 @@ class LambdaTypingTest {
             value = {
                 "list_transform(t.tags, x -> upper(x))|ARRAY(TEXT)",
                 "list_transform(t.scores, x -> x * 2)|ARRAY(INTEGER)",
-                // the second parameter is the position
                 "list_transform(t.scores, (x, i) -> x * i)|ARRAY(INTEGER)",
-                // the parameter has the type of the element: a struct, and a step selects from it
                 "list_transform(t.items, it -> it@price)|ARRAY(DECIMAL)",
                 "list_transform(t.items, it -> it@opts)|ARRAY(ARRAY(TEXT))",
                 "list_transform(t.events, e -> e@day)|ARRAY(DATE)",
                 "list_transform(t.matrix, row -> row@1)|ARRAY(FLOAT)",
                 "list_filter(t.scores, x -> x > 10)|ARRAY(INTEGER)",
-                // a filter of a fixed-size array is a list
                 "list_filter(t.vec, x -> x > 1)|ARRAY(FLOAT)",
                 "list_filter(t.items, it -> it@qty > 1)|ARRAY(STRUCT(sku:TEXT,qty:INTEGER,price:DECIMAL,opts:ARRAY(TEXT)))",
                 "list_reduce(t.scores, (a, b) -> a + b)|INTEGER",
                 "list_reduce(t.tags, (a, b) -> a + b)|TEXT",
                 "list_transform(t.items, it -> list_transform(it@opts, o -> upper(o)))|ARRAY(ARRAY(TEXT))",
-                // a lambda inside a lambda sees both
                 "list_transform(t.scores, x -> list_transform(t.scores, y -> x + y))|ARRAY(ARRAY(INTEGER))",
-                // and the result is a list like any other
                 "list_transform(t.tags, x -> x)@1|TEXT",
                 "list_transform(t.items, it -> it@sku)@2:3|ARRAY(TEXT)",
             })
@@ -166,7 +156,6 @@ class LambdaTypingTest {
                 "list_transform(t.scores, x -> sum(x))|aggregate sum",
                 "list_transform(t.scores, x -> row_number() OVER (ORDER t.nr))|window function",
                 "list_transform(t.scores, x -> (FIND check_complex u FETCH count(u)))|subselect",
-                // a predicate has to answer yes or no
                 "list_filter(t.scores, x -> x)|answers yes or no, but this one gives INTEGER",
                 "list_filter(t.tags, x -> 'a')|answers yes or no, but this one gives TEXT",
                 "list_any(t.scores, x -> x * 2)|answers yes or no",

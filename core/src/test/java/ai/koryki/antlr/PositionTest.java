@@ -30,19 +30,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Which character a position points at.
- *
- * <p>The convention was never written down and never checked: line came from ANTLR 1-based, column
- * 0-based, and the mixture travelled all the way to the user. It cost nothing to get wrong, because
- * every consumer compared positions only against other positions — and comparisons survive a
- * uniform shift. The first consumer to place a position <em>in text the user reads</em> is where it
- * breaks, and that is what this pins down.
- *
- * <p>The multi-line case is the one worth having: it is the only place the column is computed
- * rather than taken from the token, so it is the only place the offset could be applied twice or
- * not at all.
- */
 public class PositionTest {
 
     private static LinkResolver resolver;
@@ -77,7 +64,6 @@ public class PositionTest {
         assertEquals(24, r.getStart().getPos(), "column counts from 1, like an editor");
     }
 
-    /** A later line keeps its own column count, and the line itself was already 1-based. */
     @Test
     void aLaterLineCountsItsColumnsFromOneAgain() {
         String kql =
@@ -90,10 +76,6 @@ public class PositionTest {
         assertEquals(7, r.getStart().getPos());
     }
 
-    /**
-     * The stop is exclusive: start + length, so the range covers exactly the token and the next
-     * character is already outside it. That is the shape an editor marker expects.
-     */
     @Test
     void theStopIsExclusive() {
         String kql = "FIND customers c FETCH nonsense(1) x";

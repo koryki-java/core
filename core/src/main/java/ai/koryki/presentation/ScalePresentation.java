@@ -24,34 +24,12 @@ import java.util.Locale;
 /**
  * Values divided by a factor and marked with its symbol: {@code SCALE:1000000:M} renders 57000000
  * as {@code 57.00 M}.
- *
- * <p>The one presentation that cannot be concluded from the catalog. Whether a column's numbers run
- * into the millions is a property of <em>this result</em>, not of the column — so it is derived
- * after execution, from the values, by {@code Analyzer}, and only when it has seen all of them.
- *
- * <p>The symbol is an SI prefix ({@code k}, {@code M}, {@code G}) rather than a word, because the
- * derivation happens where no locale is known and "Mio." would be wrong in half the places this
- * result is read. A prefix is the same in every language.
- *
- * <p>Three significant digits, fixed: the whole point of scaling is that the lower digits stopped
- * carrying information at this magnitude.
- *
- * <p><b>This one does change what the reader sees</b> — 57000000 appears as 57. The symbol is what
- * keeps that honest, and it is the reason this presentation belongs to the business-facing
- * formatter only. The canonical path never applies a presentation at all.
  */
 public final class ScalePresentation implements Presentation {
 
     public static final String PREFIX = "SCALE:";
 
-    /**
-     * Decimal places shown after scaling — fixed, not significant.
-     *
-     * <p>Every row of a scaled column shares one magnitude, so fixed places line the digits up in a
-     * table and significant ones would not: 3 scaled by a million is 0.00000300 with three
-     * significant digits and 0.00 with two places. At this magnitude that row <em>is</em> nothing,
-     * and saying so in the same width as its neighbours is the readable answer.
-     */
+    /** Decimal places shown after scaling — fixed, not significant. */
     private static final int DECIMALS = 2;
 
     private final long factor;

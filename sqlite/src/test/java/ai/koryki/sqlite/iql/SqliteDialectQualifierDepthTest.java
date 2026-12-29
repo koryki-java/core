@@ -20,10 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * How many names may stand in front of a table: SQLite writes an attached database or main in front
- * of a table.
- */
 class SqliteDialectQualifierDepthTest {
 
     @Test

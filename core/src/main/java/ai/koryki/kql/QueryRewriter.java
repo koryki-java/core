@@ -18,24 +18,10 @@ package ai.koryki.kql;
 
 import ai.koryki.antlr.Range;
 
-/**
- * Turns a query that uses an extension of KQL into plain KQL, before the transpiler reads it.
- *
- * <p>{@code agg(alias.measure)} of the measures project is one: it is no function of any database,
- * and a rewriter in front of the transpiler makes it into blocks that are. It is attached to the
- * {@link ai.koryki.iql.LinkResolver} of the catalog it belongs to ({@link
- * ai.koryki.iql.LinkResolver#queryRewriter(QueryRewriter)}), so that every way into the transpiler
- * -- the generator, the engine, the chart rules -- applies it without knowing it exists.
- *
- * <p>What this costs, and what the {@link RangeMap} pays back: validation and rendering see the
- * <em>rewritten</em> text, so the {@link Range} of a violation or exception points into text the
- * user never wrote. The transpiler carries those ranges back to the query that was asked, through
- * the map the rewriter returns.
- */
+/** Turns a query that uses an extension of KQL into plain KQL, before the transpiler reads it. */
 @FunctionalInterface
 public interface QueryRewriter {
 
-    /** Rewrites nothing: the default of a resolver. */
     QueryRewriter NONE = kql -> Rewrite.unchanged(kql);
 
     /**
@@ -45,7 +31,6 @@ public interface QueryRewriter {
      */
     Rewrite rewrite(String kql);
 
-    /** The range of the original for a range of the rewritten query. */
     @FunctionalInterface
     interface RangeMap {
         Range toOriginal(Range range);

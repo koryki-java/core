@@ -62,7 +62,6 @@ public class BlockRecursionDetector implements Collector<Boolean> {
                 && right.getCall() == null
                 && left.getCall() == null
                 && join.getKind() != ai.koryki.iql.query.JoinKind.CROSS) {
-            // boolean invers = join.isInvers();
             // An explicit join carries no criterion, and its direction is fixed by what the
             // author wrote -- there is nothing to invert.
             boolean invers = join.getColumns() == null && resolver.isInverse(join.getCrit());

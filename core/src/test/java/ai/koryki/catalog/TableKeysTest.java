@@ -32,7 +32,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The keys a table states in a {@code db.json}: read, checked, written and copied. */
 class TableKeysTest {
 
     private static final String PLAIN = "{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c\"}";

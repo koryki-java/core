@@ -52,13 +52,6 @@ import org.junit.jupiter.api.Test;
 /**
  * A generator and an engine that are built once and used by everyone: what a renderer supplier is
  * for.
- *
- * <p>A {@link SqlRenderer} keeps what it renders in fields, so two threads on one instance render
- * one query into the other. The claim held here is that this stops mattering once the generator is
- * given the means to make a renderer instead of a renderer: every operation asks for its own and
- * nobody ever shares one. The tests hold it with a renderer that is <em>not</em> safe to share
- * ({@link StatefulRenderer}) and with the real one, because a renderer that happens to be safe
- * proves nothing about the mechanism that is meant to make it not matter.
  */
 class SharedGeneratorTest {
 
@@ -116,7 +109,6 @@ class SharedGeneratorTest {
         }
     }
 
-    /** Says which of its instances was asked for what, in order. */
     private static final class TrackingRenderer implements SqlRenderer {
 
         private final SqlRenderer inner = duckdb();
@@ -176,7 +168,6 @@ class SharedGeneratorTest {
         return (String) result.getRows().get(0).get(0);
     }
 
-    /** What each query is on its own, with nothing else going on -- the yardstick. */
     private static List<String> alone() {
         Generator<Headers> generator =
                 new Generator<>(resolver(), SharedGeneratorTest::duckdb, Headers::of);
@@ -189,10 +180,6 @@ class SharedGeneratorTest {
         return sql;
     }
 
-    /**
-     * Runs {@code work} for every round of every thread, all released together, and returns what it
-     * reported as wrong.
-     */
     private static List<String> hammer(int threads, int rounds, Work work) throws Exception {
         List<String> wrong = Collections.synchronizedList(new ArrayList<>());
         CountDownLatch start = new CountDownLatch(1);
@@ -231,7 +218,6 @@ class SharedGeneratorTest {
 
     @FunctionalInterface
     private interface Work {
-        /** Returns what was wrong, or null. */
         String run(int query);
     }
 
@@ -245,8 +231,6 @@ class SharedGeneratorTest {
                                 + " results were not the query's own; first:\n"
                                 + wrong.get(0));
     }
-
-    // ---- shared, and correct
 
     @Test
     void oneGeneratorServesManyThreadsBecauseEachOperationHasARendererOfItsOwn() throws Exception {
@@ -285,7 +269,6 @@ class SharedGeneratorTest {
         assertNoneWrong(wrong, 8 * 150);
     }
 
-    /** The class that is actually shipped -- and about which the measurement was made. */
     @Test
     void theRealRendererWorksTheSameWayWhenTheEngineIsBuiltFromASupplier() throws Exception {
         List<String> alone = alone();
@@ -343,8 +326,6 @@ class SharedGeneratorTest {
         assertNoneWrong(wrong, 8 * 150);
     }
 
-    // ---- one renderer for one operation
-
     @Test
     void theSupplierIsNotAskedWhenTheGeneratorIsBuilt() {
         AtomicInteger asked = new AtomicInteger();
@@ -387,7 +368,6 @@ class SharedGeneratorTest {
         engine.getRenderer();
         assertEquals(6, asked.get(), "getRenderer");
 
-        // no rendering, and no catalog: nothing to ask for
         engine.formatKQL(CUSTOMERS);
         engine.executeSQL("SELECT 1", ListResult::new);
         engine.runSql("SELECT 1");
@@ -450,8 +430,6 @@ class SharedGeneratorTest {
         assertNotSame(other.getRenderer(), other.getRenderer());
         assertEquals(2, asked.get(), "and the copy asks the same supplier");
     }
-
-    // ---- what a wrong supplier says
 
     @Test
     void aSupplierThatReturnsNothingIsNamedWhereItIsUsed() {

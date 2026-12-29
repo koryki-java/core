@@ -32,18 +32,7 @@ import java.util.Map;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Reads the nested values Snowflake's JDBC driver hands back as JSON text.
- *
- * <p>An ARRAY, an OBJECT (the struct), a MAP and a VARIANT (the JSON) all arrive as one string,
- * pretty-printed, whatever the type inside. The text is parsed and walked along the column's type
- * tree: a struct reads its fields in the order the type declares, found by name without regard to
- * case, a map's keys become integers where the type says so, and every leaf becomes the Java value
- * of its family, so dates, timestamps and decimals inside a container are what they would be in a
- * column of their own. The result is handed to {@link CoreDecoder}, which does the rest.
- *
- * <p>A JSON value is only compacted, so it prints the same as on the other dialects.
- */
+/** Reads the nested values Snowflake's JDBC driver hands back as JSON text. */
 public class SnowflakeDecoder extends CoreDecoder {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -101,7 +90,6 @@ public class SnowflakeDecoder extends CoreDecoder {
         return out.toString();
     }
 
-    /** The Java value of one node, by the type it has in the tree. */
     static Object read(JsonNode node, TypeDescriptor td) {
         if (node == null || node.isNull() || node.isMissingNode()) {
             return null;

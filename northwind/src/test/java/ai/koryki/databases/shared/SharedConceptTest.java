@@ -43,16 +43,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A concept that columns share, end to end on DuckDB: {@code home}, {@code work} and the elements
- * of {@code route} are all the one concept {@code point}, defined once in the schema, and what the
- * model says of it, its wording and the names of its fields, is said once in its notion.
- *
- * <p>The German model calls the fields {@code breitengrad} and {@code laengengrad}, and a query
- * that writes those names reaches {@code lat} and {@code lon} in all three places, through a column
- * that refers to the concept and through a list whose element does. The other tests of selector
- * names run on columns with concepts of their own, which is the other way round.
- */
 class SharedConceptTest {
 
     private static final String DB = "/ai/koryki/duckdb/databases/shared";
@@ -88,7 +78,6 @@ class SharedConceptTest {
                 locale, CatalogLoader.db(DB), CatalogLoader.model(ROOT, locale), true);
     }
 
-    /** The first column of every row, as text, for one query. */
     private static List<String> run(LinkResolver resolver, String kql) throws SQLException {
         String sql =
                 KQLTranspiler.builder(kql, resolver)
@@ -145,7 +134,6 @@ class SharedConceptTest {
         assertEquals(
                 List.of("13.4", "null"),
                 run(resolver, "FIND geteilt g FETCH g.arbeit@laengengrad"));
-        // through the element of a list whose element is the concept
         assertEquals(
                 List.of("52.5", "null"),
                 run(resolver, "FIND geteilt g FETCH g.strecke@2@breitengrad"));

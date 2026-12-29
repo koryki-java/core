@@ -29,12 +29,6 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * The PostgreSQL catalog of the complex-types test bed loads, and every column reads as the tree
- * the table was designed to be: arrays, composite types as structs, and jsonb for the maps
- * PostgreSQL does not have. No connection is needed: the resolver parses every column when it is
- * built, so one type it cannot read fails here.
- */
 class ComplexCatalogTest {
 
     public static final String DB = "/ai/koryki/postgresql/databases/complex";

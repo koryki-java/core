@@ -33,7 +33,6 @@ public class LimitExceededException extends GrammarException {
         this.interval = interval;
     }
 
-    /** Where the limit was crossed, as a panic interval. */
     public Interval getInterval() {
         return interval;
     }

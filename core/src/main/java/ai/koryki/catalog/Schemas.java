@@ -21,12 +21,10 @@ import ai.koryki.catalog.schema.Schema;
 import ai.koryki.catalog.schema.TableIdentifier;
 import java.util.List;
 
-/** What can be asked of a {@link Schema}. */
 public final class Schemas {
 
     private Schemas() {}
 
-    /** The relations from one table to another, by name of the foreign key when it is given. */
     public static List<Relation> linkRelations(
             Schema schema,
             TableIdentifier startTable,

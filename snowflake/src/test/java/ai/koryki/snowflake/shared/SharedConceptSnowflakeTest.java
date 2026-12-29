@@ -30,11 +30,6 @@ import ai.koryki.snowflake.iql.SqlQueryRenderer;
 import ai.koryki.snowflake.northwind.NorthwindSnowflake;
 import java.util.Locale;
 
-/**
- * A concept that columns share on Snowflake: the table {@code check_shared}, created by {@code
- * ./gradlew :snowflake:createShared}. A position is a structured OBJECT, and route an ARRAY of
- * them.
- */
 @SnowflakeUnavailable
 public class SharedConceptSnowflakeTest extends SharedConceptContract {
 

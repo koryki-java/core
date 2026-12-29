@@ -27,7 +27,6 @@ import ai.koryki.catalog.schema.Table;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** When columns pin down at most one row: the primary key, or a unique key. */
 class TablesTest {
 
     private static Table table(String... pk) {

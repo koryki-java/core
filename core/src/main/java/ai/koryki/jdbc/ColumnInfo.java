@@ -20,23 +20,7 @@ import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.presentation.Presentation;
 import ai.koryki.quantity.Quantity;
 
-/**
- * What the read layer knows about one output column.
- *
- * <p>Every statement has one place. The {@link TypeDescriptor} says what form a value has and how
- * it is stored, the {@link Quantity} what it measures, and the {@link Presentation} how it is
- * shown, decimal places included.
- *
- * <p>What holds for the result as a whole, such as what a row stands for, is not said here but by
- * {@link ResultInfo}, which lists the columns.
- *
- * <p>This is the reader family's own vocabulary — {@code ResultConsumer}, {@code ResultProcessor},
- * {@code ListResult}, {@code CSVFileResult} and {@code XMLFileResult} read the columns of their
- * {@link ResultInfo} through it — which is why it belongs here. It once moved to {@code
- * ai.koryki.derivation} on the theory that a column description is a result description; the
- * measurement disagreed. It depends on nothing in that package, and of its two implementations only
- * {@code Finding} lives there — the other is {@code kql.HeaderInfo}.
- */
+/** What the read layer knows about one output column. */
 public interface ColumnInfo {
 
     default String toString(Object o) {
@@ -45,7 +29,6 @@ public interface ColumnInfo {
 
     void setHeader(String header);
 
-    /** The heading a reader sees above the column; null when it has none. */
     default String getHeader() {
         return null;
     }
@@ -73,12 +56,7 @@ public interface ColumnInfo {
         return null;
     }
 
-    /**
-     * The name the query gives this column in FETCH; {@code null} when it gives none.
-     *
-     * <p>Not {@link #getHeader()}: that is the heading for a reader, which may be the metric or a
-     * translated text. This is the name another clause of the query refers to the column by.
-     */
+    /** The name the query gives this column in FETCH; {@code null} when it gives none. */
     default String getAlias() {
         return null;
     }
@@ -86,9 +64,6 @@ public interface ColumnInfo {
     /**
      * The figure the column is the value of; {@code null} = none is known, or the column is
      * calculated from several and is none of them.
-     *
-     * <p>Not {@link #getHeader()}: every column can have a heading, and a label written in the
-     * query wins there. This says which figure it is, whatever the heading reads.
      */
     default Metric getMetric() {
         return null;
@@ -96,9 +71,6 @@ public interface ColumnInfo {
 
     /**
      * What the values measure, and in which unit; never {@code null}, but {@link Quantity#UNKNOWN}.
-     *
-     * <p>A column of the type INTERVAL has no unit here: each of its values carries its own. The
-     * unit in {@link TypeDescriptor#getTypeEncoding()} says how such a value is stored.
      */
     default Quantity getQuantity() {
         return Quantity.UNKNOWN;
@@ -123,7 +95,6 @@ public interface ColumnInfo {
         return false;
     }
 
-    /** How the query orders by this column; {@code null} when it does not. */
     default ColumnOrder getOrder() {
         return null;
     }

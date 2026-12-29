@@ -47,10 +47,8 @@ public class SqlQueryRenderer implements SqlRenderer {
     protected IQLVisibilityContext visibilityContext;
     protected Map<Object, RuleContext> iqlToContext;
 
-    // Per-render output schema: resolved once in toSql, exposed for the read layer (ColumnInfo).
     private ai.koryki.iql.functions.FunctionRenderer functionRenderer;
 
-    /** See {@link #setSignature}. */
     private String signature;
 
     @Override
@@ -63,12 +61,6 @@ public class SqlQueryRenderer implements SqlRenderer {
 
     /**
      * The usual renderer: names as the catalog holds them, quoted only where the dialect needs it.
-     *
-     * <p>{@link Identifier#lowercase} for every engine, and that is not a simplification. Unquoted,
-     * PostgreSQL folds a name down and Oracle folds it up, so one lowercase catalog resolves on
-     * both; and what happens to a name that cannot go unquoted is decided by {@link
-     * SqlDialect#renderIdentifier}, not by this constant. The other constructor forces quoting on
-     * everything, which is a different question and one only {@code OraviewTest} asks.
      */
     public SqlQueryRenderer(SqlDialect dialect, ZoneId modelZone) {
         this(Identifier.lowercase, dialect, modelZone);
@@ -81,10 +73,6 @@ public class SqlQueryRenderer implements SqlRenderer {
         dialect.checkModelZone(modelZone);
     }
 
-    /**
-     * The model zone this renderer transpiles for (docs/TEMPORAL.md), threaded to the select
-     * renderers.
-     */
     @Override
     public ZoneId getModelZone() {
         return modelZone;
@@ -170,19 +158,7 @@ public class SqlQueryRenderer implements SqlRenderer {
         return b;
     }
 
-    /**
-     * One name of a block's column list -- {@code WITH b (this, that) AS (...)}.
-     *
-     * <p>Quoted here, and it was not before: this is the only identifier position that never
-     * reached {@link #normal}, and both of its branches can produce a name SQL will not take bare.
-     * The first is an alias, so a reserved word reaches it -- {@code WITH b (order) AS} does not
-     * parse. The second is a <em>physical</em> column straight out of the catalog, so anything the
-     * database allows reaches it. The same names inside the block body came out correctly quoted
-     * the whole time, which is what made the mismatch hard to see rather than obvious.
-     *
-     * <p>Quoting inside this method rather than at the join that calls it, so that a second caller
-     * inherits it instead of having to remember.
-     */
+    /** One name of a block's column list -- {@code WITH b (this, that) AS (...)}. */
     private String toHeader(LinkResolver resolver, IQLVisibilityContext v, Out out) {
 
         if (out.getHeader() != null) {
@@ -358,9 +334,6 @@ public class SqlQueryRenderer implements SqlRenderer {
         return s2s.toSql(select, indent + 1);
     }
 
-    /**
-     * An identifier, rendered as the dialect needs it -- see {@link SqlDialect#renderIdentifier}.
-     */
     private String normal(String text) {
         return dialect.renderIdentifier(identifier, text);
     }
@@ -411,22 +384,7 @@ public class SqlQueryRenderer implements SqlRenderer {
         return out;
     }
 
-    /**
-     * Puts a collected clause back into the order the author wrote it in FETCH.
-     *
-     * <p>Three rewrite rules move entries off the select and onto the source they belong to —
-     * {@code PushOutRule}, {@code PushGroupRule}, {@code PushOrderRule}, all three with the same
-     * {@code removeIf} / {@code add} shape. Collection afterwards runs over the query tree: the
-     * leading source, then the join tree, then whatever stayed behind. That is an order nobody
-     * chose, so each rule records the FETCH position as {@code idx} and it is restored here. A 0
-     * means the entry never had one and belongs at the end.
-     *
-     * <p>Shared because it was written four times and forgotten once. GROUP BY on the main query
-     * was the omission: {@code FETCH c.category_name, p.product_name} over {@code o → od → p → c}
-     * grouped by product before category, and reversing the FETCH order changed nothing at all —
-     * the position was being ignored rather than used. Written out per clause, a fifth path can
-     * repeat that by simply not mentioning it; here it has to remove a call.
-     */
+    /** Puts a collected clause back into the order the author wrote it in FETCH. */
     static <T> void sortByFetchPosition(List<T> list, java.util.function.ToIntFunction<T> idx) {
         list.sort(
                 Comparator.comparingInt(

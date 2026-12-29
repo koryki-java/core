@@ -37,11 +37,6 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/**
- * A nested value from the read boundary to its text: the decoder turns whatever the driver hands
- * over (a {@code java.sql.Array}, a {@code java.sql.Struct}, a Map, an object array) into plain
- * lists and maps typed leaf by leaf, and {@link LocaleFormat} writes those as JSON.
- */
 class NestedValueTest {
 
     private static final TypeDescriptorParser PARSER = new TypeDescriptorParser() {};
@@ -74,7 +69,6 @@ class NestedValueTest {
         return FORMAT.format(decode(v, td), td);
     }
 
-    /** A java.sql.Array over the given elements, as a driver would hand it over. */
     private static java.sql.Array sqlArray(Object... elements) {
         return (java.sql.Array)
                 Proxy.newProxyInstance(
@@ -100,8 +94,6 @@ class NestedValueTest {
                             throw new SQLException("not needed: " + method.getName());
                         });
     }
-
-    // ---- decoding -----------------------------------------------------------------------------
 
     @Test
     void anSqlArrayBecomesAList() {
@@ -188,8 +180,6 @@ class NestedValueTest {
     void nullStaysNull() {
         assertEquals(null, decode(null, type("ARRAY", "INTEGER[]")));
     }
-
-    // ---- JSON ---------------------------------------------------------------------------------
 
     @Test
     void aListIsAJsonArray() {

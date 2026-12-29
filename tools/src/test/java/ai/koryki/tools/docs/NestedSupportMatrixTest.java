@@ -23,7 +23,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
-/** The table in docs/NESTED.md is what the dialects declare. */
 class NestedSupportMatrixTest {
 
     @Test

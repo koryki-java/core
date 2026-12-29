@@ -22,7 +22,6 @@ import ai.koryki.databases.cases.StableFormat;
 import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
-/** Golden tolerance: StableFormat normalizes dialect-specific to_text(...) string output. */
 class StableFormatTest {
 
     private final StableFormat f = new StableFormat(Locale.ROOT);
@@ -33,27 +32,26 @@ class StableFormatTest {
      */
     @Test
     void decimalStringsKeepTheirValueAndLoseOnlyPaddingAndNoise() {
-        assertEquals("12345.6789", f.format("12345.6789", null)); // precision is kept
-        assertEquals("1.618034", f.format("1.618033988749", null)); // cut at six decimals
-        assertEquals("39", f.format("39.00", null)); // trailing zeros dropped
-        assertEquals("830", f.format("830.0", null)); // a row count, not 830.0
-        assertEquals("0.1", f.format("0.10000001", null)); // float noise absorbed
-        assertEquals("0.15", f.format("0.15", null)); // distinct from 0.14
+        assertEquals("12345.6789", f.format("12345.6789", null));
+        assertEquals("1.618034", f.format("1.618033988749", null));
+        assertEquals("39", f.format("39.00", null));
+        assertEquals("830", f.format("830.0", null));
+        assertEquals("0.1", f.format("0.10000001", null));
+        assertEquals("0.15", f.format("0.15", null));
         assertEquals("0.14", f.format("0.14", null));
     }
 
     @Test
     void integersAndNonNumericTextAreUntouched() {
-        assertEquals("123", f.format("123", null)); // no '.', not rounded
+        assertEquals("123", f.format("123", null));
         assertEquals("Hallo VARCHAR", f.format("Hallo VARCHAR", null));
         assertEquals(
                 "550e8400-e29b-41d4-a716-446655440000",
-                f.format("550e8400-e29b-41d4-a716-446655440000", null)); // UUID, not a date
+                f.format("550e8400-e29b-41d4-a716-446655440000", null));
     }
 
     @Test
     void temporalStringsNormalizeToWholeSecondIso() {
-        // MSSQL DATETIME2/TIME add fractional seconds; DuckDB doesn't — normalize both.
         assertEquals("14:30:45", f.format("14:30:45.0000000", null));
         assertEquals("14:30:45", f.format("14:30:45", null));
         assertEquals("2026-05-17 14:30:45", f.format("2026-05-17 14:30:45.0000000", null));

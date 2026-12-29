@@ -41,8 +41,6 @@ public class SnowflakeEngineTest extends BaseEngineTest<Headers> {
         return "northwind";
     }
 
-    // The parse_* fixtures are dialect-specific here (their own format masks) and therefore live
-    // in the module, not in the shared corpus.
     @Override
     protected Path localQueries() {
         return Path.of("src/test/resources/ai/koryki/snowflake/queries/northwind");
@@ -73,7 +71,6 @@ public class SnowflakeEngineTest extends BaseEngineTest<Headers> {
                         .build();
     }
 
-    /** Customers live in 21 countries, two of which have employees too: UK and USA. */
     @Test
     public void minusLeavesWhatOnlyTheFirstQueryReturns() {
         List<String> countries =

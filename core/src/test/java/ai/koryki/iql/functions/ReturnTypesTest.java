@@ -30,14 +30,12 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Phase 3 — DECIMAL multiplication precision propagation, with fallback to LEAST_RESTRICTIVE. */
 class ReturnTypesTest {
 
     private static TypeDescriptor decimal(int p, int s) {
         return new TypeDescriptor(TypeNames.TYPE_DECIMAL, null, CoreTypeFamily.DECIMAL, p, s);
     }
 
-    /** A FunctionBinding whose i-th operand resolves to operandTypes[i]. */
     private static FunctionBinding binding(TypeDescriptor... operandTypes) {
         Function f = new Function();
         f.setFunc("multiply");

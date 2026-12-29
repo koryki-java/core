@@ -27,16 +27,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/**
- * Every model of the catalogs this repository ships says in its own words what the schema says: for
- * each column, for each part of a nested column and for each shared concept. What a model leaves
- * out is read from the schema in the language of the schema, so a German heading that shows an
- * English word is one nobody wrote. A word that is still the schema's is not checked: some are the
- * same in both languages.
- */
 class CatalogWordingTest {
 
-    /** The database and the root of its models, as the catalogs of this repository lay them out. */
     private record Catalog(String db, String models, String language) {
         @Override
         public String toString() {
@@ -76,7 +68,6 @@ class CatalogWordingTest {
                                 d ->
                                         Stream.of("complex", "temporal", "typecheck", "shared")
                                                 .map(n -> "/ai/koryki/" + d + "/databases/" + n))
-                        // a bed has the models it has: the shared one is in German too
                         .flatMap(
                                 root ->
                                         Stream.of("en", "de")

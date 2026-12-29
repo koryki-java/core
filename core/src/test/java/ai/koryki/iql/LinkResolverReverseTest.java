@@ -28,18 +28,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * A relation asked for in the opposite of its declared direction.
- *
- * <p>{@code findRelation} searches both ways and accepts a reverse match when the relation is
- * symmetric, but used to hand the relation back describing itself in its own direction. Every
- * caller pairs {@code getStartColumns()} with the side it asked about first, so the columns landed
- * on the wrong alias.
- *
- * <p>Almost every relation hides this, because a foreign key usually carries the name of the column
- * it points at — 26 of Northwind's 34 have identical column lists, and for those a swap and no swap
- * are the same SQL. {@code fk_orders_shippers} is the one that does not.
- */
+/** A relation asked for in the opposite of its declared direction. */
 class LinkResolverReverseTest {
 
     private static final Range ANY = new Range(1, 1, 1, 1);
@@ -114,8 +103,6 @@ class LinkResolverReverseTest {
     @Test
     void whatLinksBetweenPromisesNowHolds() {
 
-        // The javadoc says a link is listed "exactly when a startEntity VIA link endEntity clause
-        // would resolve". This is the pair where it did not.
         assertTrue(resolver.linksBetween("shippers", "orders").contains("same_shipper"));
 
         Relation r = found("shippers", "orders");
@@ -143,7 +130,6 @@ class LinkResolverReverseTest {
         return found(start, end, null);
     }
 
-    /** The link name only where the pair alone is ambiguous — a self-join has two of them. */
     private static Relation found(String start, String end, String link) {
 
         Optional<Relation> r = resolver.findRelation(ANY, start, end, link);

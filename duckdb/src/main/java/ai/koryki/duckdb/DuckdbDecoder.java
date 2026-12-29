@@ -52,7 +52,6 @@ public class DuckdbDecoder extends CoreDecoder {
         return super.decode(v, info);
     }
 
-    /** A DuckDB-native INTERVAL value: the INTERVAL family minus the encodings CoreDecoder owns. */
     private static boolean isNativeInterval(ColumnInfo info) {
         TypeDescriptor td = info != null ? info.getTypeDescriptor() : null;
         if (td == null || !CoreTypeFamily.INTERVAL.equals(td.getTypeFamily())) {
@@ -65,7 +64,6 @@ public class DuckdbDecoder extends CoreDecoder {
                 || CoreTypeEncoding.CALENDAR_DISTANCE.equals(enc));
     }
 
-    /** {@code "[N year[s]] [N month[s]] [N day[s]] [HH:MM:SS[.ffffff]]"} -> {@link Interval}. */
     static Interval parseVerbose(String s) {
         s = s.trim();
         if (s.isEmpty()) {
@@ -76,11 +74,11 @@ public class DuckdbDecoder extends CoreDecoder {
         String[] tok = s.split("\\s+");
         for (int i = 0; i < tok.length; i++) {
             String t = tok[i];
-            if (t.indexOf(':') >= 0) { // HH:MM:SS[.f] time component
+            if (t.indexOf(':') >= 0) {
                 nanos += parseClock(t);
                 continue;
             }
-            long n = Long.parseLong(t); // a count, unit word follows
+            long n = Long.parseLong(t);
             String unit = i + 1 < tok.length ? tok[++i].toLowerCase() : "";
             if (unit.startsWith("year")) months += (int) (n * 12);
             else if (unit.startsWith("mon")) months += (int) n;
@@ -93,7 +91,6 @@ public class DuckdbDecoder extends CoreDecoder {
         return Interval.of(months, days, nanos);
     }
 
-    /** {@code "[-]HH:MM:SS[.fffffffff]"} -> signed nanoseconds. */
     private static long parseClock(String t) {
         int sign = 1;
         if (t.startsWith("-")) {

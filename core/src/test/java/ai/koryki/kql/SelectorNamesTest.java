@@ -85,11 +85,9 @@ class SelectorNamesTest {
                 "t.address@strasse|t.address['street']",
                 "t.address@position@breitengrad|t.address['geo']['lat']",
                 "t.address@position@'Laengengrad'|t.address['geo']['lon']",
-                // no name of the model: the physical key still works
                 "t.address@phones@1|t.address['phones'][1]",
                 "t.address@geo@lat|t.address['geo']['lat']",
                 "t.address@'position'@breitengrad|t.address['geo']['lat']",
-                // a member of a JSON document the catalog declares is named the same way
                 "t.doc@zahl|(t.doc ->> '$.n')",
             })
     void aNameOfTheModelIsTheKeyOfTheSchema(String expression, String expected) {
@@ -98,7 +96,6 @@ class SelectorNamesTest {
         assertTrue(actual.contains(expected), () -> expected + " not in: " + actual);
     }
 
-    /** The whole SQL of a query, for the cases where the SELECT list is not what is asked. */
     private static String query(String kql) {
         return KQLTranspiler.builder(kql, german())
                 .functions(DuckdbBaseDialect.INSTANCE.getFunctionRenderer())
@@ -180,9 +177,6 @@ class SelectorNamesTest {
         assertEquals("lat", selector.get(1).key());
     }
 
-    /**
-     * The message of the failure of a query, for the cases where it is the message that is asked.
-     */
     private static String failure(String kql) {
         return assertThrows(RuntimeException.class, () -> query(kql)).getMessage();
     }
@@ -191,7 +185,6 @@ class SelectorNamesTest {
     void aFieldTheStructDoesNotHaveIsRefusedInTheNamesOfTheModel() {
         String message = failure("FIND check_complex t FETCH t.address@hoehe");
 
-        // the fields the reader may write, and the type they are in, by the names of the model
         assertTrue(message.contains("its fields are strasse, position, phones"), message);
         assertTrue(
                 message.contains(

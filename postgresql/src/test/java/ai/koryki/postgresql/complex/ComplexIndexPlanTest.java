@@ -48,29 +48,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * Whether an index can serve the SQL the transpiler writes for a filter on the complex bed.
- *
- * <p>The other suites show what SQL is written and what it returns. Neither says whether the
- * database could answer it from an index, and a filter that can only be answered by reading every
- * row is a different thing at a million rows than at three. Here the planner is asked: {@code
- * EXPLAIN} of the generated SQL, with sequential scans switched off so that a table of three rows
- * does not decide for the scan on cost alone. If an index <em>can</em> serve the predicate, the
- * plan names it.
- *
- * <p>Two kinds of index sit on {@code check_complex} (see {@code data_check_complex.sql} in the
- * northwind repository):
- *
- * <ul>
- *   <li><b>btree on an expression</b> -- {@code ((attrs ->> 'color'))}, {@code (((doc ->>
- *       'n')::integer))}. It serves a comparison of exactly that expression, and the transpiler
- *       writes exactly that for a selection that is compared.
- *   <li><b>GIN</b> -- serves containment ({@code @>}). The transpiler writes {@code @>} for a
- *       membership in a native array, so {@code tags} is served. For jsonb it writes {@code ->>},
- *       which GIN does not serve; those cases are asserted too, as the limit they are: if the
- *       dialect ever writes containment for a map key, they are the ones that change.
- * </ul>
- */
+/** Whether an index can serve the SQL the transpiler writes for a filter on the complex bed. */
 @PostgreSQLUnavailable
 class ComplexIndexPlanTest {
 
@@ -223,12 +201,9 @@ class ComplexIndexPlanTest {
             delimiter = '|',
             quoteCharacter = '"',
             value = {
-                // a selection compared with a literal: the btree on that very expression
                 "t.attrs@color = 'red'|idx_check_complex_attrs_color",
-                // the cast has to be the index's: ->> is text, the index is on the integer
                 "to_integer(t.doc@n) > 0|idx_check_complex_doc_n",
                 "t.doc@n > 0|idx_check_complex_doc_n",
-                // membership in a native array is containment: GIN
                 "'red' IN t.tags|idx_check_complex_tags_gin",
             })
     void anIndexServesThePredicate(String filter, String index) throws SQLException {
@@ -249,7 +224,6 @@ class ComplexIndexPlanTest {
                 "to_text(t.doc@n) = '1'|idx_check_complex_doc_gin",
                 // another cast is another expression: the text of n is not the integer of n
                 "to_text(t.doc@n) = '1'|idx_check_complex_doc_n",
-                // a key the index is not on
                 "t.attrs@size = 'L'|idx_check_complex_attrs_color",
             })
     void anIndexDoesNotServeThePredicate(String filter, String index) throws SQLException {
@@ -342,7 +316,6 @@ class ComplexIndexPlanTest {
                     contained.add(rows.getInt(1));
                 }
             }
-            // a string "1" is found by both; the number 1 only by the extracted text
             assertEquals(List.of(1, 2), extracted);
             assertEquals(List.of(1), contained);
 

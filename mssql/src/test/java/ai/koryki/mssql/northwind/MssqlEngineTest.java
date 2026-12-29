@@ -58,7 +58,6 @@ public class MssqlEngineTest extends BaseEngineTest<Headers> {
                         .build();
     }
 
-    /** Customers live in 21 countries, two of which have employees too: UK and USA. */
     @Test
     public void minusLeavesWhatOnlyTheFirstQueryReturns() {
         List<String> countries =

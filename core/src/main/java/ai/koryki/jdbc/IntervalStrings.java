@@ -19,22 +19,11 @@ package ai.koryki.jdbc;
 /**
  * Parses the two SQL-standard interval spellings a driver may hand back as plain text: {@code
  * "[-]Y-M"} for YEAR TO MONTH and {@code "[-]D H:M:S[.fff]"} for DAY TO SECOND.
- *
- * <p>Shared because two dialects meet the same strings. Oracle has parsed them since its decoder
- * existed; Trino returns exactly the same shapes ({@code "3-6"}, {@code "0 01:02:03.000"}) and had
- * no decoder at all, so its intervals reached the result as raw driver text while every other
- * engine produced a koryki {@link Interval}. That was visible only as two fixtures whose {@code
- * ignore=trino} marker said "results differ" — they did not differ in value, only in spelling.
- *
- * <p>Which of the two a string is can be read off its shape without knowing the column's type: a
- * YEAR TO MONTH value is digits, one dash, digits; a DAY TO SECOND value always carries a space and
- * colons. {@link #parse} uses that, so a caller with no sub-family information can still decode.
  */
 public final class IntervalStrings {
 
     private IntervalStrings() {}
 
-    /** Decodes either spelling, telling them apart by shape; null when the text is neither. */
     public static Interval parse(String s) {
         if (s == null) {
             return null;
@@ -66,7 +55,6 @@ public final class IntervalStrings {
         return true;
     }
 
-    /** {@code "[-]Y-M"} (e.g. {@code "2-3"}, {@code "-1-6"}) -> {@link Interval}. */
     public static Interval parseYearMonth(String s) {
         s = s.trim();
         int sign = 1;
@@ -82,7 +70,6 @@ public final class IntervalStrings {
         return Interval.ofMonths(sign * (years * 12 + months));
     }
 
-    /** {@code "[-]D H:M:S[.fffffffff]"} (e.g. {@code "4 5:6:7.0"}) -> {@link Interval}. */
     public static Interval parseDaySecond(String s) {
         s = s.trim();
         int sign = 1;

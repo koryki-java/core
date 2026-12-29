@@ -30,29 +30,17 @@ import java.util.function.Function;
 /**
  * What a join to a query block can compare: the columns the block returns, and behind them the
  * columns of the entity it leads with.
- *
- * <p>Written-out columns ({@code x b y [country]}) name what the block returns, whichever of its
- * sources that comes from. A link ({@code VIA name}) is declared between entities, so it needs the
- * entity a block leads with, also when other blocks lie between the two, and the name under which
- * the block returns that entity's column.
- *
- * <p>One place for these questions, because the rule that adds join columns to a block, the
- * validator and the renderer must answer them alike.
  */
 public class BlockColumns {
 
     private final LinkResolver resolver;
     private final Function<String, Block> blocks;
 
-    /**
-     * @param blocks the block of an id, or {@code null} if there is none
-     */
     public BlockColumns(LinkResolver resolver, Function<String, Block> blocks) {
         this.resolver = resolver;
         this.blocks = blocks;
     }
 
-    /** The source a block leads with; empty if this is no block, or one without a query. */
     public Optional<Source> leading(String source) {
         if (resolver.isEntity(source)) {
             return Optional.empty();
@@ -63,15 +51,10 @@ public class BlockColumns {
                 : Optional.ofNullable(SelectScopeCollector.getLeading(block.getSet()));
     }
 
-    /**
-     * The entity behind a source: itself, or the one its block leads with, through any number of
-     * blocks. Empty when there is none.
-     */
     public Optional<String> entity(String source) {
         return entity(source, s -> leading(s).orElse(null), resolver);
     }
 
-    /** As {@link #entity(String)}, for a caller that has the leading sources at hand. */
     public static Optional<String> entity(
             String source, Function<String, Source> leading, LinkResolver resolver) {
         Set<String> seen = new HashSet<>();
@@ -86,7 +69,6 @@ public class BlockColumns {
         return Optional.empty();
     }
 
-    /** The columns a block returns, by the names the query around it uses. */
     public List<String> names(String block) {
         Block b = blocks.apply(block);
         if (b == null || b.getSet() == null) {
@@ -131,7 +113,6 @@ public class BlockColumns {
         return Optional.of(name + "_" + n);
     }
 
-    /** Whether {@code source} is a block that returns a column of this name. */
     public boolean returns(String source, String column) {
         return !resolver.isEntity(source) && names(source).contains(column);
     }
@@ -151,7 +132,6 @@ public class BlockColumns {
         if (source == null || !seen.add(block)) {
             return Optional.empty();
         }
-        // what the leading source itself calls the column: a block by its own output
         Optional<String> inner =
                 resolver.isEntity(source.getName())
                         ? Optional.of(column)
@@ -204,9 +184,6 @@ public class BlockColumns {
                 : field;
     }
 
-    /**
-     * The name of an output: its header, else the column it reads; null for a nameless expression.
-     */
     public static String name(Out out) {
         if (out.getHeader() != null) {
             return out.getHeader();

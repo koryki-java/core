@@ -33,10 +33,6 @@ import java.time.ZoneId;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 
-/**
- * Measures on mssql: the rewritten queries of the schema {@code measures} (what {@code AggRewriter}
- * returns for the agg() queries of the northwind project), their rows, and their SQL.
- */
 @MssqlUnavailable
 public class MeasuresDBEngineTest extends BaseEngineTest<Headers> {
 

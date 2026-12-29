@@ -19,18 +19,7 @@ package ai.koryki.presentation;
 import java.math.BigDecimal;
 import java.util.Locale;
 
-/**
- * A number written out as itself: no grouping, no rounding. Spelled {@code PLAIN}.
- *
- * <p>For numbers that are <em>names</em> rather than quantities. Order 10248 is not "10,248", and
- * the year 2026 is not "2,026" — a thousands separator says "this is a magnitude", and for an
- * identifier or a calendar part that is simply false. Measured on the demo UI: switching cells onto
- * the formatter turned every order id into a grouped number, which reads as a quantity a hundred
- * times smaller than it is.
- *
- * <p>The rest of the presentation family answers "how precise"; this one answers "not a quantity at
- * all", which is why it takes no parameter.
- */
+/** A number written out as itself: no grouping, no rounding. Spelled {@code PLAIN}. */
 public final class PlainPresentation implements Presentation {
 
     public static final String NAME = "PLAIN";

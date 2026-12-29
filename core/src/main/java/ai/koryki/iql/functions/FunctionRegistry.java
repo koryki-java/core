@@ -31,15 +31,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-/**
- * Function catalog: maps a name to its overload set and renders calls.
- *
- * <p>Registration semantics: a new definition supersedes existing overloads it collides with.
- * Definitions without a signature claim the whole name (the legacy replace-by-name behavior);
- * definitions with signatures coexist as overloads as long as their arity ranges don't overlap. All
- * overloads of a name must share the same {@link FunctionKind} — classification (GROUP BY / HAVING
- * inference) works on names before argument types are known.
- */
+/** Function catalog: maps a name to its overload set and renders calls. */
 public class FunctionRegistry implements FunctionRenderer {
 
     private final Map<String, List<FunctionDefinition>> functions = new LinkedHashMap<>();
@@ -100,7 +92,6 @@ public class FunctionRegistry implements FunctionRenderer {
         return this;
     }
 
-    /** Arity-specific overlay for one overload of an overloaded function. */
     public FunctionRegistry override(String name, int arity, String template) {
         FunctionDefinition base =
                 overloads(name).stream()
@@ -127,11 +118,6 @@ public class FunctionRegistry implements FunctionRenderer {
      * in {@code SqlTemplate}'s surplus-argument guard — a {@code KorykiaiException} with no
      * position, no {@code UNSUPPORTED} category, and therefore a hand-written {@code ignore=}
      * marker on the fixture whose own comment had to explain it was not a result divergence.
-     *
-     * <p>Splits the base overload: the arities below {@code arity} keep rendering, {@code arity}
-     * itself becomes a declared-unsupported overload. Deliberately limited to dropping <em>trailing
-     * optional</em> arguments, which is what a dialect actually lacks; a hole in the middle would
-     * need two surviving ranges and has no caller.
      */
     public FunctionRegistry unsupported(String name, int arity) {
         FunctionDefinition base =
@@ -174,18 +160,7 @@ public class FunctionRegistry implements FunctionRenderer {
         return register(copyForOverlay(base).args(dropped).unsupported());
     }
 
-    /**
-     * Dialect overlay: the function exists, but not with a <em>variable</em> number of values.
-     *
-     * <p>A sibling of {@link #unsupported(String, int)} rather than a loosening of it: that one
-     * refuses variadic signatures on purpose, because dropping one arity out of an open-ended range
-     * would leave a hole it cannot express. Here the whole variadic overload goes, which is exactly
-     * what a dialect lacks — {@code COUNT(DISTINCT a, b)} is measured to work on mariadb and
-     * snowflake, {@code COUNT(DISTINCT (a, b))} on duckdb, postgresql and trino, and neither on
-     * oracle, mssql or sqlite. The fixed-arity overloads keep rendering untouched.
-     *
-     * @param hint what the author can do instead; it reaches the violation message
-     */
+    /** Dialect overlay: the function exists, but not with a <em>variable</em> number of values. */
     public FunctionRegistry unsupportedVariadic(String name, String hint) {
         List<FunctionDefinition> variadic =
                 overloads(name).stream()
@@ -200,7 +175,6 @@ public class FunctionRegistry implements FunctionRenderer {
         return this;
     }
 
-    /** Dialect overlay: marks a catalog function as rejected by this dialect. */
     public FunctionRegistry unsupported(String name) {
         List<FunctionDefinition> set = overloads(name);
         if (set.isEmpty()) {
@@ -230,12 +204,9 @@ public class FunctionRegistry implements FunctionRenderer {
     }
 
     private static FunctionDefinition copyForOverlay(FunctionDefinition base) {
-        // Full-fidelity copy (incl. fixity + paragraph); callers then set the new template
-        // or mark it unsupported. See FunctionDefinition's copy constructor.
         return new FunctionDefinition(base);
     }
 
-    /** Representative definition for name-level questions (kind, existence). */
     public FunctionDefinition lookup(String name) {
         List<FunctionDefinition> set = functions.get(name);
         return set == null || set.isEmpty() ? null : set.get(0);
@@ -322,14 +293,7 @@ public class FunctionRegistry implements FunctionRenderer {
         return Collections.unmodifiableCollection(functions.values());
     }
 
-    /**
-     * The names a query may write as {@code name(...)}, sorted and without repeats.
-     *
-     * <p>Overloads collapse to one name — a suggestion is about spelling, and offering {@code
-     * round} three times says nothing three times. Operators are left out (see {@link
-     * FunctionCatalog#names()}), and so is anything this dialect declares unsupported: naming a
-     * function the engine has just refused would be a worse answer than none.
-     */
+    /** The names a query may write as {@code name(...)}, sorted and without repeats. */
     @Override
     public List<String> names() {
         return all().stream()

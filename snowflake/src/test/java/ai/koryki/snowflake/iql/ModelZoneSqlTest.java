@@ -29,13 +29,6 @@ import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * The SQL Snowflake writes for a non-UTC model zone, checked without a server (no database of this
- * kind is needed to run it): the model zone reaches {@code now()}, {@code today()}, an INSTANT
- * column that a calendar function reads and a declared wall-clock, and never a DATE. The values
- * these produce are checked against a live database by {@code ModelZoneTest}, which skips where
- * there is none.
- */
 class ModelZoneSqlTest {
 
     private static final ZoneId UTC = ZoneId.of("UTC");
@@ -99,10 +92,6 @@ class ModelZoneSqlTest {
                 .getSql(new SqlQueryRenderer(SnowflakeDialect.INSTANCE, zone));
     }
 
-    /**
-     * A point in time that a function reads is read in the model zone whatever the argument is, not
-     * only when it is a bare column.
-     */
     @Test
     void aPointInTimeInANestedArgumentIsReadInTheModelZone() {
         for (String arg :
@@ -132,7 +121,6 @@ class ModelZoneSqlTest {
                 "Asia/Kolkata has no daylight saving time");
     }
 
-    /** The declared zone is the model zone: nothing to convert, nothing to decide. */
     @Test
     void aWallClockInTheModelZoneIsLeftAlone() {
         String sql = sql(ZoneId.of("America/New_York"), "c.ts_new_york");

@@ -28,7 +28,6 @@ import ai.koryki.iql.functions.FunctionRegistry;
 import ai.koryki.iql.functions.ReturnTypeInference;
 import ai.koryki.iql.functions.ReturnTypes;
 
-/** String functions, mirroring the PostgreSQL "String Functions" chapter. */
 public final class StringFunctions {
 
     private static final CoreTypeFamily TEXT = CoreTypeFamily.TEXT;
@@ -300,7 +299,6 @@ public final class StringFunctions {
         r.register(positionFunction());
     }
 
-    /** ANSI {@code POSITION(substr IN str)}; dialects without it override (e.g. Oracle INSTR). */
     public static FunctionDefinition positionFunction() {
         return def("position", ReturnTypes.INTEGER)
                 .args(

@@ -40,7 +40,6 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
-/** The engine of every sample service asks for a renderer for every query, so it can be shared. */
 class ServiceRendererTest {
 
     private static final Database<ListResult<ResultInfo>> NO_DATABASE = () -> {};

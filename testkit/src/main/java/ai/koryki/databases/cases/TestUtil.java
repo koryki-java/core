@@ -45,9 +45,6 @@ public class TestUtil {
      * or any mixture of the two. The fixture is then skipped, without a marker in the corpus that
      * would restate the reason and drift from it; a {@code // ignore=<dialect>} marker means one
      * thing only: same SQL, different answer.
-     *
-     * <p>Deliberately narrow: only when <em>every</em> error is such a limitation. A query that is
-     * unsupported <em>and</em> wrong still fails.
      */
     public static boolean cannotRunOnThisDialect(Throwable t) {
         for (Throwable e = t; e != null; e = e.getCause()) {
@@ -92,9 +89,6 @@ public class TestUtil {
         }
     }
 
-    /**
-     * The wording of the rejection: the violations themselves, otherwise the exception's message.
-     */
     private static String violationText(Throwable t) {
         for (Throwable e = t; e != null; e = e.getCause()) {
             if (e instanceof ValidateException v) {
@@ -110,7 +104,6 @@ public class TestUtil {
         return String.valueOf(t.getMessage());
     }
 
-    /** Compares the rendered SQL against this dialect's golden, or writes it when absent. */
     private static <D extends ResultInfo> void checkSqlGolden(
             String sql, Path kql, Path core, Path expSql, CSVAssert<D> csv) throws IOException {
         if (sql == null) {
@@ -129,10 +122,6 @@ public class TestUtil {
         }
     }
 
-    /**
-     * @param expViolations where the violation golden lives; null disables the check. See {@code
-     *     BaseEngineTest#expectedViolations()} for why it exists.
-     */
     public static <D extends ResultInfo> void test(
             Path kql,
             String suffix,
@@ -196,7 +185,7 @@ public class TestUtil {
             if (!cannotRunOnThisDialect(e)) {
                 throw e;
             }
-            unsupported = true; // the dialect cannot express this query; skip it
+            unsupported = true;
             result = null;
             checkViolations(kql, core, expViolations, e);
         } finally {
@@ -237,37 +226,10 @@ public class TestUtil {
     /**
      * Compares the <em>types</em> of the output columns against a golden — the physical type each
      * engine reports next to the family and encoding koryki declared for it.
-     *
-     * <p>This block used to call {@code writeValue} unconditionally: it overwrote the golden on
-     * every run and therefore could not fail, whatever the engines answered. That is exactly what
-     * {@code Fixtures.writeOrFail}'s own message warns about — a golden written every time only
-     * confirms the current behaviour. Compounding it, no caller ever passed {@code checktype}, so
-     * the block never ran at all and its 51 goldens sat unread.
-     *
-     * <p>It now behaves like the CSV and SQL goldens: present means compare, absent means write
-     * once. Because the file lives under the shared {@code kql/} root, the first dialect to run
-     * writes it and the other seven are held against it — which is what makes a type difference
-     * between engines visible instead of merely recorded.
      */
     /**
      * The part of an output column's type that every engine must agree on: its family and its
      * encoding — koryki's promise about the column — plus the header it answers under.
-     *
-     * <p>Deliberately <em>only</em> the family. The rest of the descriptor describes how this
-     * dialect happens to store the value and legitimately differs:
-     *
-     * <ul>
-     *   <li>{@code physicalTypeName}/{@code precision}/{@code scale} — the engine's own name for
-     *       its type: {@code INTEGER} on DuckDB, {@code INT} on MariaDB and SQL Server, {@code
-     *       DECIMAL(5,0)} on PostgreSQL.
-     *   <li>{@code typeEncoding} — the storage shape the schema declares. A boolean is {@code
-     *       NATIVE} where the engine has one and {@code BOOLEAN_FROM_INT} on Trino, Oracle and
-     *       SQLite, which do not; intervals and times split the same way. That is what the {@code
-     *       bool_encodings} fixture exists to exercise, so it cannot also be a shared claim.
-     * </ul>
-     *
-     * The family is what koryki promises regardless of storage — a TIME column answers as a TIME
-     * everywhere — and a shared golden can only assert what must be the same everywhere.
      */
     private static String portableTypes(List<? extends ColumnInfo> columns) {
         StringBuilder b = new StringBuilder();

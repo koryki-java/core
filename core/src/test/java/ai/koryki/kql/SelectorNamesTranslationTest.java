@@ -34,10 +34,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * A query moves from the language of one model to another with the names of struct fields in its
- * selectors: English {@code location@latitude} is German {@code position@breitengrad}.
- */
 class SelectorNamesTranslationTest {
 
     private static final Schema SCHEMA = CatalogLoader.db(ComplexService.DB);
@@ -93,7 +89,6 @@ class SelectorNamesTranslationTest {
                 "t.address@road|t.address@strasse",
                 "t.address@location@latitude|t.address@position@breitengrad",
                 "t.address@'location'@longitude|t.address@'position'@laengengrad",
-                // what the model does not name, and what is no field, stays
                 "t.address@phones@1|t.address@phones@1",
                 "t.tags@1:2|t.tags@1:2",
             })
@@ -164,7 +159,6 @@ class SelectorNamesTranslationTest {
         assertNotNull(KQLTranspiler.builder(kql, DE).build());
     }
 
-    /** The usual case: the model the query comes from leaves the fields to their keys. */
     @Test
     void aFieldTheSourceDoesNotNameIsNamedByTheTarget() throws IOException {
         LinkResolver plain = ComplexService.resolver();

@@ -43,10 +43,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Dialect-aware function validation: arity against the dialect's overload sets, unsupported
- * markers.
- */
 public class FunctionValidationTest {
 
     private static final FunctionRenderer FUNCTIONS =
@@ -96,14 +92,7 @@ public class FunctionValidationTest {
                 e.getMessage());
     }
 
-    /**
-     * Both sides of an explicit join are checked, and both are reported.
-     *
-     * <p>The columns used to be resolved while rendering, where the first unknown one threw and the
-     * run stopped — a query with two mistakes revealed them one per attempt. They are violations
-     * now, of the same category an unknown column anywhere else produces, so the author sees the
-     * whole list at once and in the same form.
-     */
+    /** Both sides of an explicit join are checked, and both are reported. */
     @Test
     void bothSidesOfAnExplicitJoinAreReported() {
         List<Violation> v =
@@ -168,9 +157,6 @@ public class FunctionValidationTest {
         assertEquals("unknown column 'tippfehler' on orders", v.getFirst().getMessage());
     }
 
-    /**
-     * freight is a column of orders, not of customers — the alias decides which entity is asked.
-     */
     @Test
     void theAliasDecidesWhichEntityTheColumnIsLookedUpOn() {
         List<Violation> v = transpiler("FIND customers c, c orders o FETCH c.freight").violations();
@@ -218,7 +204,6 @@ public class FunctionValidationTest {
         assertTrue(v.getFirst().isError(), "a mistyped operator must be fatal, not advisory");
     }
 
-    /** The escape hatch itself is unchanged: a genuinely foreign operator still only warns. */
     @Test
     void anUnknownOperatorIsStillOnlyAWarning() {
         KQLTranspiler t =
@@ -326,7 +311,6 @@ public class FunctionValidationTest {
         assertTrue(v.getFirst().isUnsupported(), v.getFirst().getMessage());
     }
 
-    /** An arity nobody declares is still an arity error, not an unsupported one. */
     @Test
     void anArityNoOverloadCoversIsStillAnArityViolation() {
         FunctionRegistry registry = StandardFunctions.registry();
@@ -346,9 +330,6 @@ public class FunctionValidationTest {
         assertFalse(v.getFirst().isUnsupported(), v.getFirst().getMessage());
     }
 
-    /**
-     * Without the OVER clause the same declaration must not fire: only the window form is barred.
-     */
     @Test
     void plainUseOfAWindowUnsupportedFunctionIsFine() {
         FunctionRegistry registry = StandardFunctions.registry();
@@ -391,9 +372,6 @@ public class FunctionValidationTest {
         assertTrue(t.violations().isEmpty());
     }
 
-    /**
-     * Catalog with two same-arity, distinct-family overloads of {@code to_text} (int vs double).
-     */
     private static FunctionRegistry toTextIntOrDouble() {
         FunctionRegistry registry = StandardFunctions.registry();
         registry.register(
@@ -409,14 +387,12 @@ public class FunctionValidationTest {
     void unknownFunctionNamesPassThrough() {
         KQLTranspiler t =
                 transpiler("FIND customers c FETCH c.company_name, my_native_fn(c.company_name)");
-        // still valid — the escape hatch survives; the name reaches SQL verbatim
         assertTrue(t.errors().isEmpty());
         assertTrue(
                 t.getSql(
                                 new SqlQueryRenderer(
                                         DuckdbBaseDialect.INSTANCE, java.time.ZoneId.of("UTC")))
                         .contains("my_native_fn("));
-        // but it is no longer silent
         assertEquals(1, t.warnings().size());
         assertTrue(
                 t.warnings().getFirst().getMessage().contains("my_native_fn")
@@ -662,8 +638,6 @@ public class FunctionValidationTest {
         assertEquals(PlaceholderValidator.PLACEHOLDER, v.getFirst().getCategory());
         assertTrue(v.getFirst().getMessage().contains("#x"), v.getFirst().getMessage());
 
-        // the ordinary two-expression form sits right next to it in the grammar and must be
-        // unaffected
         assertTrue(
                 transpiler("FIND orders o FILTER o.freight BETWEEN 10 AND 20 FETCH o.order_id")
                         .violations()
@@ -684,23 +658,7 @@ public class FunctionValidationTest {
         assertTrue(v.getFirst().getMessage().contains("'#p'"), v.getFirst().getMessage());
     }
 
-    /**
-     * What a placeholder is made of, pinned on both front ends at once.
-     *
-     * <p>{@code PLACEHOLDER: HASHMARK (LOWER | DIGIT)+} — at least one character after the hash.
-     * The {@code +} was a {@code *} until 2026-08-07, and the two spellings behave identically
-     * today: {@code HASHMARK} is declared before {@code PLACEHOLDER} in both grammars, so a lone
-     * {@code #} matched both at length 1 and ANTLR gave it to the earlier rule. Measured: reverting
-     * both grammars to {@code *} fails no test.
-     *
-     * <p>So this does not pin the {@code +} — nothing can, while the two agree. It pins the
-     * language surface the {@code +} makes independent of declaration order: reordering the token
-     * rules under a {@code *} would silently turn {@code #} into a placeholder, and that lands
-     * here.
-     *
-     * <p>Both front ends, because the grammars are separate files and only a test keeps them saying
-     * the same thing. IQL is where a serialized query re-enters the pipeline.
-     */
+    /** What a placeholder is made of, pinned on both front ends at once. */
     @Test
     void aPlaceholderNeedsAtLeastOneCharacterAfterTheHash() {
         for (String name : List.of("#x", "#1", "#a1")) {
@@ -723,7 +681,6 @@ public class FunctionValidationTest {
                     PlaceholderValidator.PLACEHOLDER, iql.getFirst().getCategory(), "IQL " + name);
         }
 
-        // A bare '#' is not a placeholder: it lexes as HASHMARK, which no parser rule accepts.
         assertThrows(
                 KorykiaiException.class,
                 () ->
@@ -741,7 +698,6 @@ public class FunctionValidationTest {
                 "IQL: a bare # must not be a placeholder");
     }
 
-    /** A query without placeholders must not acquire one — the rule only fires on a real hole. */
     @Test
     void aQueryWithoutPlaceholdersIsUnaffected() {
         assertTrue(

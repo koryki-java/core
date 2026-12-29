@@ -38,15 +38,6 @@ import org.antlr.v4.runtime.RuleContext;
  * SQLite-specific validation — the dialect analogue of the core validators, a {@link Collector} run
  * via {@code Walker.apply}. It rejects constructs SQLite cannot express, so a query fails with a
  * located {@link Violation} instead of an opaque runtime error from the driver.
- *
- * <p>Currently the only rule: SQLite has no {@code GROUP BY ROLLUP}. Other dialects spell it
- * differently — MariaDB uses a trailing {@code WITH ROLLUP} via {@code SqlDialect#rollupSuffix()} —
- * but that hook only chooses the wording; there is none for refusing it, so without this check
- * SQLite receives the standard {@code ROLLUP (...)} and the driver rejects the finished statement.
- *
- * <p>The category is {@link Violation#UNSUPPORTED}, not something like {@code "rollup"}: that is
- * what marks the failure as "this dialect cannot express this query" rather than "this query is
- * wrong", and it is what lets a shared fixture be skipped here instead of failing the suite.
  */
 public class SqliteValidator implements Visitor, Collector<List<Violation>> {
 
@@ -67,14 +58,6 @@ public class SqliteValidator implements Visitor, Collector<List<Violation>> {
      * and their kin. SQLite ships no time-zone database at all, and its {@code 'localtime'}
      * modifier follows the machine's setting rather than a named zone, so the conversion has no
      * expression here. The other seven dialects all implement it.
-     *
-     * <p>This used to surface as {@code SqlDialect.wallClockToModelZone}'s default throwing a bare
-     * {@code KorykiaiException} while rendering — no position, no violation, and so a hand-written
-     * {@code ignore=sqlite} marker on the fixture, which suppressed its SQL check along with it. It
-     * is the same shape as {@code at_zone}/{@code to_utc}, which are functions and could simply be
-     * declared unsupported; a column's <em>storage</em> has no such declaration, and saying it here
-     * needs the schema — which is why {@code validators} now receives a {@link
-     * ai.koryki.iql.validate.ValidationContext} rather than the position map alone.
      */
     @Override
     public boolean visit(Deque<Object> deque, Expression expression) {
