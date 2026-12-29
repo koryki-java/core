@@ -127,8 +127,6 @@ Both kinds serve that proof. To tell rows apart (`count(x)`, `count_distinct(x)`
 and without one the smallest unique key whose columns are all declared `"nullable" : false`. What differs is the role: the
 primary key is the handle of a row, which a reader is not offered to group by, and a unique key is often a name.
 
-The key used to be said by `pkPos` at the columns. That property is no longer read: a catalog that has only `pkPos` is
-one without a key, and nothing says so. A version of koryki before `primaryKey` does not read that one either.
 In code, ask `Tables.primaryKey`, `Tables.uniqueKeys`, `Tables.identifying` and `Tables.isKey`.
 
 
