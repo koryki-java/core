@@ -39,6 +39,8 @@ public class Column {
     private Concept concept;
 
     private Boolean nullable;
+
+    /** Position in the primary key, from 1, or 0; see {@link #getPkPos}. */
     private int pkPos;
 
     /**
@@ -82,6 +84,14 @@ public class Column {
         this.nullable = nullable;
     }
 
+    /**
+     * Position in the primary key, from 1, or 0 when the column is not part of it.
+     *
+     * @deprecated {@link Table#getPrimaryKey} says the key in one place. A catalog may still use
+     *     this, and the loader fills it in where only the table says the key; read a key with
+     *     {@link ai.koryki.catalog.Tables#primaryKey}, which knows both.
+     */
+    @Deprecated
     public int getPkPos() {
         return pkPos;
     }

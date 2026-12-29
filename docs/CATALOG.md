@@ -105,6 +105,32 @@ objects and provides name-based column lookup.
 | `comment` | `String` | Short inline comment, typically sourced from `COMMENT ON TABLE` DDL metadata. |
 | `description` | `String` | Longer free-text description of the table's purpose. |
 | `columns` | `List<Column>` | Ordered list of columns in this table. Never `null`. |
+| `primaryKey` | `List<String>` | The columns of the primary key, in key order. Absent when the catalog does not say it here, empty when the table has none. |
+| `uniqueKeys` | `List<List<String>>` | The other keys, each a list of columns. Absent when the catalog says nothing about them. |
+| `indexes` | `List<Index>` | The access paths, see [`Index`](#index). |
+
+#### Keys
+
+```json
+"primaryKey" : [ "nr" ],
+"uniqueKeys" : [ [ "email" ], [ "country", "tax_id" ] ]
+```
+
+A key is a statement about the rows, whether the database enforces it or not, so a view can have one.
+Columns are named as the database names them. When the catalog loads, a key that names an unknown column or
+one column twice is refused, and so is a primary key with a column declared `nullable`.
+
+**A key that does not hold gives wrong numbers**: a join over a key counts as one that meets at most one
+row, and measures are calculated on that proof.
+
+Both kinds serve that proof. To tell rows apart (`count(x)`, `count_distinct(x)`) the primary key is used,
+and without one the smallest unique key whose columns are all declared `"nullable" : false`. What differs is the role: the
+primary key is the handle of a row, which a reader is not offered to group by, and a unique key is often a name.
+
+The older form is `pkPos` at the columns. It is still read, and may stand next to `primaryKey` if both say
+the same key; a contradiction is refused. Where only `primaryKey` is given, the loader fills in `pkPos`. A
+version of koryki before this property ignores `primaryKey` and sees no key, so write both while one is in use.
+In code, ask `Tables.primaryKey`, `Tables.uniqueKeys`, `Tables.identifying` and `Tables.isKey`.
 
 
 ### `Column`
@@ -124,7 +150,7 @@ position.
 | `genericType` | `String` | Database-agnostic type name (e.g. `INTEGER`, `VARCHAR`). Used for portability. |
 | `dialectType` | `String` | Raw DDL type from the target database (e.g. `nvarchar(15)`, `timestamp(6)`). |
 | `nullable` | `Boolean` | Tri-state nullability flag: `true` = nullable, `false` = NOT NULL, `null` = unknown. |
-| `pkPos` | `int` | Primary-key ordinal position. `0` means the column is not part of the primary key; a positive value indicates its 1-based position in a (potentially composite) PK. |
+| `pkPos` | `int` | Superseded by `Table.primaryKey`, still read. Primary-key ordinal position. `0` means the column is not part of the primary key; a positive value indicates its 1-based position in a (potentially composite) PK. |
 
 
 ### `Index`
@@ -136,7 +162,9 @@ is one the catalog says nothing about, and it is written and rendered exactly as
 The catalog states facts, and no more: the method, the operator class, the keys. What a method can
 answer (`=`, a range, containment) differs by database and belongs to its dialect. Nothing may depend
 on an index being there for a result to be right: an index only decides between two spellings of the
-same question, so a catalog that is out of date makes a query slower and never wrong.
+same question, so a catalog that is out of date makes a query slower and never wrong. The one exception
+is a `unique` index over all rows and plain columns: it counts as a key of the table, like one of
+`uniqueKeys`, and has to hold like one.
 
 | Field | Type | Description |
 |---|---|---|

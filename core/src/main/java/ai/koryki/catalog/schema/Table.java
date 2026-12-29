@@ -27,6 +27,8 @@ public class Table {
     private String description;
     private List<String> qualifier;
     private List<Column> columns;
+    private List<String> primaryKey;
+    private List<List<String>> uniqueKeys;
     private List<Index> indexes;
 
     public Table() {
@@ -95,6 +97,44 @@ public class Table {
 
     public void addColumn(Column column) {
         this.columns.add(column);
+    }
+
+    /**
+     * The columns of the primary key, in key order and by their physical names; null when the
+     * catalog does not say it here, empty when the table is known to have none. The columns may say
+     * it instead, with {@link Column#getPkPos}, so ask {@link ai.koryki.catalog.Tables#primaryKey},
+     * which knows both.
+     */
+    public List<String> getPrimaryKey() {
+        return primaryKey;
+    }
+
+    public void setPrimaryKey(List<String> primaryKey) {
+        this.primaryKey = primaryKey == null ? null : new ArrayList<>(primaryKey);
+    }
+
+    /**
+     * The other keys of the table, each a list of columns by their physical names: no two rows have
+     * the same values in all of them. Null when the catalog says nothing about them.
+     *
+     * <p>A statement about the rows, whether the database enforces it or not: a view or a table of
+     * a warehouse has keys too. It is relied on like the primary key, so a key that does not hold
+     * makes a query count rows twice. A column of a key may be null; such a key then tells apart
+     * only the rows without a null.
+     */
+    public List<List<String>> getUniqueKeys() {
+        return uniqueKeys;
+    }
+
+    public void setUniqueKeys(List<List<String>> uniqueKeys) {
+        if (uniqueKeys == null) {
+            this.uniqueKeys = null;
+            return;
+        }
+        this.uniqueKeys = new ArrayList<>();
+        for (List<String> key : uniqueKeys) {
+            this.uniqueKeys.add(key == null ? null : new ArrayList<>(key));
+        }
     }
 
     /**

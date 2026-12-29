@@ -26,6 +26,7 @@ import ai.koryki.catalog.MemberNames;
 import ai.koryki.catalog.RelationCondition;
 import ai.koryki.catalog.SchemaCopy;
 import ai.koryki.catalog.Schemas;
+import ai.koryki.catalog.TableKeys;
 import ai.koryki.catalog.TableNames;
 import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.domain.Attribute;
@@ -116,6 +117,7 @@ public class LinkResolver {
         this.defaults = new LinkDefaults(db, model);
         defaults.check();
         TableNames.check(db);
+        TableKeys.check(db);
         CatalogLoader.checkRelations(db);
 
         db.getTables()

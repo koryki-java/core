@@ -129,6 +129,8 @@ public class CatalogLoader {
     private static Schema checked(Schema schema) {
         new ConceptResolver(schema).check(new TypeDescriptorParser() {});
         TableNames.check(schema);
+        TableKeys.check(schema);
+        TableKeys.fillPositions(schema);
         checkRelations(schema);
         return schema;
     }

@@ -17,7 +17,6 @@
 package ai.koryki.iql.rules;
 
 import ai.koryki.catalog.Tables;
-import ai.koryki.catalog.schema.Column;
 import ai.koryki.iql.BlockColumns;
 import ai.koryki.iql.BlockRegistryCollector;
 import ai.koryki.iql.LinkResolver;
@@ -192,16 +191,7 @@ public class IdentityRule {
             if (select == null || select.isRollup() || entity == null) {
                 return false;
             }
-            List<String> key =
-                    resolver.getTableIdentifier(entity)
-                            .flatMap(t -> Tables.find(resolver.getSchema(), t))
-                            .map(
-                                    t ->
-                                            t.getColumns().stream()
-                                                    .filter(c -> c.getPkPos() > 0)
-                                                    .map(Column::getName)
-                                                    .toList())
-                            .orElse(List.of());
+            List<String> key = rowKey(entity);
             return !key.isEmpty()
                     && key.stream().allMatch(c -> blockColumns.nameOf(block, c).isPresent());
         }
@@ -281,16 +271,24 @@ public class IdentityRule {
             expression.setIdentity(null);
         }
 
+        /**
+         * The columns that tell the rows of an entity apart: its primary key, else its first unique
+         * key over columns that are not null. Empty when the catalog states none.
+         */
+        private List<String> rowKey(String entity) {
+            return resolver.getTableIdentifier(entity)
+                    .flatMap(t -> Tables.find(resolver.getSchema(), t))
+                    .flatMap(t -> Tables.identifying(t).stream().findFirst())
+                    .orElse(List.of());
+        }
+
         /** How many columns make up the source's key, following a block to its leading source. */
         private int keyCount(Source source) {
             Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
             if (blockSource != null) {
                 return keyCount(blockSource);
             }
-            return resolver.getTableIdentifier(source.getName())
-                    .flatMap(t -> Tables.find(resolver.getSchema(), t))
-                    .map(t -> (int) t.getColumns().stream().filter(c -> c.getPkPos() > 0).count())
-                    .orElse(0);
+            return rowKey(source.getName()).size();
         }
 
         private String enrichPkColumn(
@@ -334,10 +332,6 @@ public class IdentityRule {
                 }
             } else {
 
-                Optional<ai.koryki.catalog.schema.Table> ot =
-                        resolver.getTableIdentifier(source.getName())
-                                .flatMap(table -> Tables.find(resolver.getSchema(), table));
-
                 // The pkPos-th key column. count asks for the first only -- a key is never null, so
                 // counting
                 // one column counts rows. count_distinct asks for every one of them, because two
@@ -345,14 +339,8 @@ public class IdentityRule {
                 // by their whole key: over order_details it is (order_id, product_id), and the
                 // first column
                 // alone answered 830 instead of 2155.
-                String pkColumn =
-                        ot.flatMap(
-                                        t ->
-                                                t.getColumns().stream()
-                                                        .filter(c -> c.getPkPos() == pkPos)
-                                                        .map(Column::getName)
-                                                        .findFirst())
-                                .orElse(null);
+                List<String> key = rowKey(source.getName());
+                String pkColumn = pkPos <= key.size() ? key.get(pkPos - 1) : null;
 
                 // The key is read off the schema, but it is about to become a field of the query,
                 // and the query speaks model names. The two coincide only while no attribute

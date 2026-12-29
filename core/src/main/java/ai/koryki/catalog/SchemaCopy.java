@@ -68,6 +68,8 @@ public final class SchemaCopy {
         copy.setDescription(tabpe.getDescription());
         copy.setColumns(
                 tabpe.getColumns().stream().map(c -> deepCopy(c)).collect(Collectors.toList()));
+        copy.setPrimaryKey(tabpe.getPrimaryKey());
+        copy.setUniqueKeys(tabpe.getUniqueKeys());
         if (tabpe.getIndexes() != null) {
             copy.setIndexes(
                     tabpe.getIndexes().stream().map(i -> deepCopy(i)).collect(Collectors.toList()));

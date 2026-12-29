@@ -33,6 +33,8 @@ A single database table.
 | `comment` | `String` | Short comment |
 | `description` | `String` | Long description |
 | `columns` | `List<Column>` | Columns of this table |
+| `primaryKey` | `List<String>` | The columns of the primary key, in key order |
+| `uniqueKeys` | `List<List<String>>` | The other keys of the table, each a list of columns |
 
 ### `Column`
 A single column within a table. What the type of the column is, and how it is worded, is said by
@@ -44,7 +46,7 @@ its concept.
 | `concept` | `Concept` | The concept of this column alone |
 | `conceptRef` | `String` | The name of a concept in `Schema.concepts`, instead of `concept` |
 | `nullable` | `Boolean` | Whether the column allows NULL |
-| `pkPos` | `int` | Primary key position (0 = not part of PK) |
+| `pkPos` | `int` | Primary key position (0 = not part of PK). Superseded by `primaryKey` of the table, still read |
 | `namePos` | `int` | Position in the business name of the row (0 = not part of it) |
 
 ### `Concept`

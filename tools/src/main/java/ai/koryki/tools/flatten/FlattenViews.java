@@ -33,7 +33,6 @@ import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeDescriptorParser;
 import ai.koryki.iql.typing.ConceptNodes;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -104,9 +103,8 @@ public final class FlattenViews {
                 Tables.find(db, tableName)
                         .orElseThrow(() -> new IllegalArgumentException("no table " + tableName));
         List<Column> keys =
-                table.getColumns().stream()
-                        .filter(c -> c.getPkPos() > 0)
-                        .sorted(Comparator.comparingInt(Column::getPkPos))
+                Tables.primaryKey(table).stream()
+                        .map(name -> Tables.column(table, name).orElseThrow())
                         .toList();
         if (keys.isEmpty()) {
             throw new IllegalArgumentException(
@@ -166,9 +164,8 @@ public final class FlattenViews {
                 Tables.find(db, tableName)
                         .orElseThrow(() -> new IllegalArgumentException("no table " + tableName));
         List<Column> keys =
-                table.getColumns().stream()
-                        .filter(c -> c.getPkPos() > 0)
-                        .sorted(Comparator.comparingInt(Column::getPkPos))
+                Tables.primaryKey(table).stream()
+                        .map(name -> Tables.column(table, name).orElseThrow())
                         .toList();
         if (keys.isEmpty()) {
             throw new IllegalArgumentException(
@@ -345,7 +342,7 @@ public final class FlattenViews {
             own.setDialectType(keyConcept == null ? null : keyConcept.getDialectType());
             copy.setConcept(own);
             copy.setNullable(false);
-            copy.setPkPos(key.getPkPos());
+            copy.setPkPos(columns.size() + 1);
             columns.add(copy);
         }
         Column ordinal = new Column("ordinal");

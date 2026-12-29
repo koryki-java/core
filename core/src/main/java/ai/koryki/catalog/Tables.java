@@ -109,12 +109,46 @@ public final class Tables {
     }
 
     /**
+     * The columns of the primary key, in key order; empty when the table has none or the catalog
+     * does not say. What the table says goes first ({@link Table#getPrimaryKey}), else what its
+     * columns say ({@link Column#getPkPos}).
+     */
+    public static List<String> primaryKey(Table table) {
+        return table.getPrimaryKey() != null
+                ? List.copyOf(table.getPrimaryKey())
+                : TableKeys.byPosition(table);
+    }
+
+    /**
+     * The keys of the table besides the primary key, each the list of its columns, smallest first:
+     * those the table states ({@link Table#getUniqueKeys}) and its unique indexes that cover every
+     * row and index plain columns. Their columns may be null, see {@link #identifying}.
+     */
+    public static List<List<String>> uniqueKeys(Table table) {
+        List<List<String>> keys = new ArrayList<>();
+        if (table.getUniqueKeys() != null) {
+            table.getUniqueKeys().forEach(k -> keys.add(List.copyOf(k)));
+        }
+        if (table.getIndexes() != null) {
+            table.getIndexes().stream()
+                    .filter(i -> Boolean.TRUE.equals(i.getUnique()))
+                    .filter(i -> !i.getKeys().isEmpty() && Indexes.coversAllRows(i))
+                    .filter(i -> i.getKeys().stream().noneMatch(Indexes::hasPath))
+                    .sorted(Comparator.comparing((Index i) -> String.valueOf(i.getName())))
+                    .map(i -> i.getKeys().stream().map(IndexKey::getColumn).toList())
+                    .forEach(keys::add);
+        }
+        // stable: among keys of one size, the stated ones and then the indexes by name
+        keys.sort(Comparator.comparingInt(List::size));
+        return keys;
+    }
+
+    /**
      * Whether a join that compares these columns, each with one value, meets at most one row of the
-     * table: they contain the whole primary key, or all the keys of a unique index that covers
-     * every row and indexes plain columns.
+     * table: they contain the whole primary key, or all the columns of one of its {@link
+     * #uniqueKeys}.
      *
-     * <p>Answers <em>false</em> when the catalog does not say: a table without a primary key and
-     * with {@code indexes == null} is not known to have a key. A caller that wants the benefit of
+     * <p>Answers <em>false</em> when the catalog does not say. A caller that wants the benefit of
      * the doubt asks {@link #hasKeyInformation} first. Names are compared without case.
      *
      * <p>For joins only. A unique key over nullable columns allows several rows with NULL, and none
@@ -122,48 +156,26 @@ public final class Tables {
      * where NULLs are equal, that reasoning does not hold.
      */
     public static boolean isKey(Table table, Collection<String> columns) {
-        Set<String> given = new HashSet<>();
-        columns.forEach(c -> given.add(c.toLowerCase(Locale.ROOT)));
-
-        Set<String> pk = new HashSet<>();
-        for (Column c : table.getColumns()) {
-            if (c.getPkPos() > 0) {
-                pk.add(c.getName().toLowerCase(Locale.ROOT));
-            }
-        }
-        if (!pk.isEmpty() && given.containsAll(pk)) {
-            return true;
-        }
-        if (table.getIndexes() == null) {
-            return false;
-        }
-        for (Index index : table.getIndexes()) {
-            if (!Boolean.TRUE.equals(index.getUnique())
-                    || index.getKeys().isEmpty()
-                    || !Indexes.coversAllRows(index)
-                    || index.getKeys().stream().anyMatch(Indexes::hasPath)) {
-                continue;
-            }
-            if (index.getKeys().stream()
-                    .allMatch(k -> given.contains(k.getColumn().toLowerCase(Locale.ROOT)))) {
-                return true;
-            }
-        }
-        return false;
+        Set<String> given = lower(columns);
+        List<String> primary = primaryKey(table);
+        return !primary.isEmpty() && given.containsAll(lower(primary))
+                || uniqueKeys(table).stream().anyMatch(k -> given.containsAll(lower(k)));
     }
 
-    /** Whether the catalog says anything about the keys of the table: a primary key or indexes. */
+    /** Whether the catalog says anything about the keys of the table: its keys or its indexes. */
     public static boolean hasKeyInformation(Table table) {
-        return table.getIndexes() != null
-                || table.getColumns().stream().anyMatch(c -> c.getPkPos() > 0);
+        return table.getPrimaryKey() != null
+                || table.getUniqueKeys() != null
+                || table.getIndexes() != null
+                || !primaryKey(table).isEmpty();
     }
 
     /**
      * The keys that tell the rows of a table apart, for a caller that needs a row's identity
-     * ({@code DISTINCT} of it, a count of it): the primary key first, then each unique index that
-     * covers every row, indexes plain columns and has only columns that are declared NOT NULL,
-     * smallest first (by name among equals). A key that repeats the columns of an earlier one is
-     * left out. Each key is the list of its column names, in key order.
+     * ({@code DISTINCT} of it, a count of it): the primary key first, then each of its {@link
+     * #uniqueKeys} that has only columns that are declared NOT NULL, smallest first. A key that
+     * repeats the columns of an earlier one is left out. Each key is the list of its column names,
+     * in key order.
      *
      * <p>Not {@link #isKey}: a join never meets a NULL, but {@code GROUP BY} and {@code DISTINCT}
      * treat NULLs as equal, so a unique key over nullable columns does not identify rows here.
@@ -173,26 +185,11 @@ public final class Tables {
      */
     public static List<List<String>> identifying(Table table) {
         List<List<String>> keys = new ArrayList<>();
-        List<String> primary =
-                table.getColumns().stream()
-                        .filter(c -> c.getPkPos() > 0)
-                        .sorted(Comparator.comparingInt(Column::getPkPos))
-                        .map(Column::getName)
-                        .toList();
+        List<String> primary = primaryKey(table);
         if (!primary.isEmpty()) {
             keys.add(primary);
         }
-        if (table.getIndexes() == null) {
-            return keys;
-        }
-        table.getIndexes().stream()
-                .filter(i -> Boolean.TRUE.equals(i.getUnique()))
-                .filter(i -> !i.getKeys().isEmpty() && Indexes.coversAllRows(i))
-                .filter(i -> i.getKeys().stream().noneMatch(Indexes::hasPath))
-                .sorted(
-                        Comparator.comparingInt((Index i) -> i.getKeys().size())
-                                .thenComparing(i -> String.valueOf(i.getName())))
-                .map(i -> i.getKeys().stream().map(IndexKey::getColumn).toList())
+        uniqueKeys(table).stream()
                 .filter(columns -> allNotNull(table, columns))
                 .filter(columns -> keys.stream().noneMatch(k -> sameColumns(k, columns)))
                 .forEach(keys::add);
@@ -215,7 +212,7 @@ public final class Tables {
         return lower(a).equals(lower(b));
     }
 
-    private static Set<String> lower(List<String> columns) {
+    private static Set<String> lower(Collection<String> columns) {
         Set<String> set = new HashSet<>();
         columns.forEach(c -> set.add(c.toLowerCase(Locale.ROOT)));
         return set;
