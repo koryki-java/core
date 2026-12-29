@@ -95,13 +95,31 @@ public class SchemaValidator implements Collector<List<Violation>> {
 
     /**
      * An entity written as a value, {@code count(p)}: {@code IdentityRule} replaces it by its key
-     * and clears the identity, so one still here names no source of its select.
+     * and clears the identity, so one still here names no source of its select, or one whose rows
+     * have no key.
      */
     @Override
     public boolean visit(Deque<Object> deque, Expression expression) {
         String identity = expression.getIdentity();
-        if (identity != null && source(identity) == null) {
+        if (identity == null) {
+            return true;
+        }
+        Source source = source(identity);
+        if (source == null) {
             reportOnce(unknownAlias(expression, identity));
+            return true;
+        }
+        while (blockIdToLeadingSourceMap.get(source.getName()) != null) {
+            source = blockIdToLeadingSourceMap.get(source.getName());
+        }
+        // an unknown entity is reported at its source
+        if (resolver.isEntity(source.getName())) {
+            reportOnce(
+                    new Violation(
+                            IdentityUseValidator.IDENTITY,
+                            expression,
+                            Range.of(iqlToContext, expression),
+                            Message.of("entity.no-key", identity, source.getName())));
         }
         return true;
     }

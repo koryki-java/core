@@ -17,13 +17,12 @@
 package ai.koryki.databases.keys;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.iql.DuckdbBaseDialect;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlQueryRenderer;
+import ai.koryki.iql.validate.Violation;
 import ai.koryki.kql.KQLTranspiler;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -32,23 +31,34 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Locale;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Counting the rows of a table by the key its catalog states, over the bed {@code keys}. Each table
- * has three rows and a unique key that is NULL in two of them, so counting by the wrong key shows.
+ * with a key has three rows and a unique key that is NULL in two of them, so counting by the wrong
+ * key shows.
  */
 class KeysBedTest {
 
     private static final String BED = "/ai/koryki/databases/keys";
 
     @ParameterizedTest
-    @ValueSource(strings = {"check_key_primary", "check_key_unique"})
-    void theRowsAreCountedByTheKeyThatIsNeverNull(String table) throws Exception {
-        String sql = sql("FIND " + table + " t FETCH count(t) n, count_distinct(t) m");
+    @CsvSource({
+        "check_key_primary, t, 3, 3",
+        "check_key_unique, t, 3, 3",
+        // a column is counted without any key
+        "check_key_none, t.name, 3, 2"
+    })
+    void rowsAreCountedByTheKeyThatIsNeverNullAndColumnsWithoutOne(
+            String table, String counted, int count, int distinct) throws Exception {
+        String sql =
+                sql(
+                        "FIND %s t FETCH count(%s) n, count_distinct(%s) m"
+                                .formatted(table, counted, counted));
 
         try (InputStream script = KeysBedTest.class.getResourceAsStream(BED + "/keys.sql");
                 Connection connection = DriverManager.getConnection("jdbc:duckdb:");
@@ -56,26 +66,41 @@ class KeysBedTest {
             s.execute(new String(script.readAllBytes(), StandardCharsets.UTF_8));
             try (ResultSet rs = s.executeQuery(sql)) {
                 rs.next();
-                assertEquals(3, rs.getInt("n"), sql);
-                assertEquals(3, rs.getInt("m"), sql);
+                assertEquals(count, rs.getInt("n"), sql);
+                assertEquals(distinct, rs.getInt("m"), sql);
             }
         }
     }
 
-    @Test
-    void theRowsOfATableWithoutAKeyAreNotCounted() {
-        assertThrows(KorykiaiException.class, () -> sql("FIND check_key_none t FETCH count(t) n"));
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "FIND check_key_none t FETCH count(t) n",
+                "FIND check_key_none t FETCH count_distinct(t) n",
+                "WITH b AS (FIND check_key_none x FETCH x.name f) FIND b t FETCH count(t) n"
+            })
+    void countingTheRowsOfATableWithoutAKeySaysWhatIsMissing(String kql) {
+        List<Violation> violations = transpiler(kql).violations();
+
+        assertEquals(1, violations.size(), violations.toString());
+        assertEquals(
+                "the rows of 't' cannot be counted: the catalog states no key for 'check_key_none'"
+                        + " that is never null — count a column of it instead",
+                violations.get(0).getMessage());
     }
 
     private static String sql(String kql) {
+        return transpiler(kql)
+                .getSql(new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")));
+    }
+
+    private static KQLTranspiler transpiler(String kql) {
         LinkResolver resolver =
                 new LinkResolver(
                         Locale.ENGLISH,
                         CatalogLoader.db(BED),
                         CatalogLoader.model(BED + "/model", Locale.ENGLISH),
                         true);
-        return KQLTranspiler.builder(kql, resolver)
-                .build()
-                .getSql(new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")));
+        return KQLTranspiler.builder(kql, resolver).build();
     }
 }

@@ -128,6 +128,11 @@ public class IdentityRule {
                                         return;
                                     }
 
+                                    if (missesKey(table)) {
+                                        // left in place: the SchemaValidator says what is missing
+                                        return;
+                                    }
+
                                     enrichPkColumn(table, expression, alias, 1);
 
                                     // count_distinct asks how many *different* rows, and rows
@@ -280,6 +285,19 @@ public class IdentityRule {
                     .flatMap(t -> Tables.find(resolver.getSchema(), t))
                     .flatMap(t -> Tables.identifying(t).stream().findFirst())
                     .orElse(List.of());
+        }
+
+        /**
+         * Whether the rows of the source are those of an entity without a key, following a block to
+         * its leading source.
+         */
+        private boolean missesKey(Source source) {
+            Source blockSource = blockIdToLeadingSourceMap.get(source.getName());
+            if (blockSource == null) {
+                return rowKey(source.getName()).isEmpty();
+            }
+            // rows a block makes itself are counted by a marker and need no key
+            return !makesRows(source.getName()) && missesKey(blockSource);
         }
 
         /** How many columns make up the source's key, following a block to its leading source. */

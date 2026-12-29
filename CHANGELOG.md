@@ -15,6 +15,8 @@ All notable changes to this project are documented here.
 
 - `count(x)` and `count_distinct(x)` over a table without a primary key use its smallest unique key over columns that
   are declared not null.
+- Over a table without such a key they are refused with a message that says so. It was "identity is not allowed here",
+  or "unknown column 'null'" through a block.
 
 ### Removed
 
