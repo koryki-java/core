@@ -76,7 +76,7 @@ class QueryRewriterTest {
         LinkResolver resolver = NorthwindService.resolver().queryRewriter(rewriter);
         return new Generator<>(
                 resolver,
-                new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
+                () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
                 Headers::of);
     }
 

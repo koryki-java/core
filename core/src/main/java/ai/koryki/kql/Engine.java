@@ -44,11 +44,9 @@ import java.util.function.Supplier;
  * <p>Nothing is overridden, and every Generator operation is correct on an Engine -- this is
  * specialization, not reuse by inheritance.
  *
- * <p><b>Shareable, if built from a supplier.</b> Every query is rendered on a renderer made for it
- * -- see {@link Generator} -- so an engine built from a {@code Supplier<SqlRenderer>} can be used
- * by several threads at once as far as rendering goes. The connection is a separate matter, and the
- * database's to answer: {@code Database.allowsConcurrentExecution}. An engine built from a renderer
- * instance (deprecated) renders every query on that one instance and is for one caller at a time.
+ * <p><b>Shareable.</b> Every query is rendered on a renderer made for it -- see {@link Generator}
+ * -- so an engine can be used by several threads at once as far as rendering goes. The connection
+ * is a separate matter, and the database's to answer: {@code Database.allowsConcurrentExecution}.
  */
 public class Engine<D extends ResultInfo, C extends ResultConsumer<D>> extends Generator<D> {
 
@@ -100,34 +98,6 @@ public class Engine<D extends ResultInfo, C extends ResultConsumer<D>> extends G
         super(resolver, renderers, info, signature);
         this.database = database;
         this.valueFormat = valueFormat;
-    }
-
-    /**
-     * @deprecated one renderer for every query this engine will ever render, and so an engine for
-     *     one caller at a time. Pass a supplier: {@code () -> new SqlQueryRenderer(dialect, zone)}.
-     */
-    @Deprecated
-    public Engine(
-            Database<C> database,
-            LinkResolver resolver,
-            SqlRenderer renderer,
-            Function<KQLTranspiler, D> info) {
-        this(database, resolver, shared(renderer), info, null);
-    }
-
-    /**
-     * @deprecated see {@link #Engine(Database, LinkResolver, SqlRenderer, Function)}
-     * @param valueFormat how values become text, or null for the legacy {@code ColumnInfo.toString}
-     *     path
-     */
-    @Deprecated
-    public Engine(
-            Database<C> database,
-            LinkResolver resolver,
-            SqlRenderer renderer,
-            Function<KQLTranspiler, D> info,
-            ValueFormat valueFormat) {
-        this(database, resolver, shared(renderer), info, valueFormat);
     }
 
     /**

@@ -50,11 +50,6 @@ import java.util.function.Supplier;
  * this way <em>can</em> be shared: what it holds is the {@link LinkResolver}, the supplier and the
  * result-info function, none of which changes. That takes a supplier that is itself safe to call
  * from several threads, and a lambda that makes a new renderer is.
- *
- * <p>The constructors that take a renderer instance are deprecated. They still work, but a
- * generator built from one renders every query on that one instance and so is for one caller at a
- * time -- the opposite of "immutable, and therefore shareable", which this class used to say of
- * every generator. Passing a supplier instead costs a lambda.
  */
 public class Generator<D extends ResultInfo> {
 
@@ -96,29 +91,6 @@ public class Generator<D extends ResultInfo> {
         this.renderers = Objects.requireNonNull(renderers, "renderers");
         this.info = Objects.requireNonNull(info, "info");
         this.signature = signature;
-    }
-
-    /**
-     * @deprecated one renderer for every operation there will ever be, and so a generator for one
-     *     caller at a time. Pass a supplier: {@code () -> new SqlQueryRenderer(dialect, zone)}.
-     */
-    @Deprecated
-    public Generator(LinkResolver resolver, SqlRenderer renderer, Function<KQLTranspiler, D> info) {
-        this(resolver, shared(renderer), info);
-    }
-
-    /**
-     * The supplier behind the deprecated constructors: the same instance every time, which is what
-     * they always meant. Not checked for null here -- a null renderer has always been accepted and
-     * has failed on first use.
-     *
-     * @deprecated exists only for the deprecated constructors that take a renderer instance, and
-     *     goes with them. Nothing new should call it: a renderer that is handed out again and again
-     *     is what a supplier is there to avoid.
-     */
-    @Deprecated
-    static Supplier<SqlRenderer> shared(SqlRenderer renderer) {
-        return () -> renderer;
     }
 
     /** What {@code withInfo} and the like hand on: the means, not a renderer made from them. */
@@ -204,8 +176,7 @@ public class Generator<D extends ResultInfo> {
 
     /**
      * A renderer for one use. Made by the supplier the generator was built with, so a new one on
-     * every call; a generator built from an instance (deprecated) returns that instance every time.
-     * Do not keep it, and do not give it to another thread.
+     * every call. Do not keep it, and do not give it to another thread.
      *
      * <p>Carries this generator's {@link #signature}: passed to {@link SqlRenderer#setSignature}
      * before the renderer is handed out, so a caller's own {@code Supplier} lambda never has to

@@ -17,6 +17,7 @@ All notable changes to this project are documented here.
   are declared not null.
 - Over a table without such a key they are refused with a message that says so. It was "identity is not allowed here",
   or "unknown column 'null'" through a block.
+- `KQLReader` and `IQLReader` share their flow in `AbstractReader`; a reader names its lexer, parser and start rule.
 
 ### Removed
 
@@ -24,6 +25,11 @@ All notable changes to this project are documented here.
   without a message and without a key: turn it into `primaryKey` first. The Northwind catalog is one that did.
 - **Breaking: `Index.unique` is gone.** An index is an access path and no key; `Table.uniqueKeys` says what is unique. A
   `"unique" : true` in a `db.json` is ignored without a message: move its columns to `uniqueKeys` first.
+- **Breaking: the deprecated forms that take a renderer instance are gone** from `Generator`, `Engine` and
+  `EngineBuilder`. Pass a supplier: `() -> new SqlQueryRenderer(dialect, zone)`.
+- **Breaking: the sample services have two constructors each**, `(database, renderers, info)` and `(database, renderers,
+  locale, info)`. `build(...)` did the same as the first: write `new NorthwindService<>(...)`. For a resolver of one's
+  own use `EngineBuilder`. What the five have in common is now in `SampleService`.
 - **Breaking: public code that nothing used is gone.**
   - Classes: `PositionedTreeWalker`, `JdbcQueryRenderer`, `JdbcSelectRenderer`, and `RowAssert` and `StableFormatInfo`
     of the testkit.

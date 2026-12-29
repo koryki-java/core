@@ -117,9 +117,8 @@ public interface Database<C extends ResultConsumer<?>> extends AutoCloseable {
      * <p>This is a statement about the database alone. It does not make the processors safe to
      * share: every call brings its own, and a processor is written by one thread. Nor does it make
      * the rest of a call safe: calls that overlap must each render on a renderer of their own,
-     * because a {@code SqlRenderer} keeps what it renders in fields. An {@code Engine} built from a
-     * renderer supplier does that by itself; one built from a renderer instance (deprecated) does
-     * not. The reason to say so here is that the lock this method takes away used to hide it.
+     * because a {@code SqlRenderer} keeps what it renders in fields. An {@code Engine} does that by
+     * itself, with the renderer supplier it is built from.
      */
     default boolean allowsConcurrentExecution() {
         return false;

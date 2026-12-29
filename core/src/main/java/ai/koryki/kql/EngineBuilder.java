@@ -41,9 +41,7 @@ import java.util.function.Supplier;
  * concurrent use ({@link SqlRenderer}), so the builder takes the means to make one, a {@code
  * Supplier}, and the engine asks it for a renderer for every query. What such an engine holds --
  * the link resolver, the supplier, the result-info function -- may be shared, and the database as
- * its {@code allowsConcurrentExecution} says; the engine can therefore be built once. The
- * constructor and {@link #headers} that take a renderer instance are deprecated: that instance is
- * then every query's renderer, and the engine is for one caller at a time.
+ * its {@code allowsConcurrentExecution} says; the engine can therefore be built once.
  */
 public final class EngineBuilder<D extends ResultInfo, C extends ResultConsumer<D>> {
 
@@ -67,15 +65,6 @@ public final class EngineBuilder<D extends ResultInfo, C extends ResultConsumer<
     }
 
     /**
-     * @deprecated one renderer for every query, and so an engine for one caller at a time. Pass a
-     *     supplier: {@code () -> new SqlQueryRenderer(dialect, zone)}.
-     */
-    @Deprecated
-    public EngineBuilder(Database<C> database, LinkResolver resolver, SqlRenderer renderer) {
-        this(database, resolver, Generator.shared(renderer));
-    }
-
-    /**
      * The common {@link Headers} case: a builder whose info function is already {@code
      * Headers::of}, so that only {@link #valueFormat} is left to choose.
      *
@@ -90,16 +79,6 @@ public final class EngineBuilder<D extends ResultInfo, C extends ResultConsumer<
             Supplier<? extends SqlRenderer> renderers) {
 
         return new EngineBuilder<Headers, C>(database, resolver, renderers).info(Headers::of);
-    }
-
-    /**
-     * @deprecated see {@link #EngineBuilder(Database, LinkResolver, SqlRenderer)}
-     */
-    @Deprecated
-    public static <C extends ResultConsumer<Headers>> EngineBuilder<Headers, C> headers(
-            Database<C> database, LinkResolver resolver, SqlRenderer renderer) {
-
-        return headers(database, resolver, Generator.shared(renderer));
     }
 
     /**
