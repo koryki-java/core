@@ -140,6 +140,9 @@ is determined by the position of each `fetch_item` in the `fetch`.
 An optional integer index overrides this default
 and explicitly controls sort priority.
 
+`NULL` sorts last, for `ASC` and for `DESC`, on every database. `ASC_NULLS_FIRST` and `DESC_NULLS_FIRST`
+sort in the same direction and put `NULL` first. They stand wherever `ASC` and `DESC` do.
+
 ## KQL Limit Rule
 
 ![EBNF Railroad diagram for limit rule](kql/limit.png)
@@ -460,7 +463,8 @@ further to a subset of rows relative to the current row.
 ![EBNF Railroad diagram for order rule](kql/order.png)
 
 The `ORDER` clause inside a `window` defines the sequence in which rows are processed within each partition. It accepts 
-one or more expressions and an optional `ASC` or `DESC` direction.
+one or more expressions and an optional direction, `ASC`, `DESC`, `ASC_NULLS_FIRST` or `DESC_NULLS_FIRST`, that is said
+of the last one. `NULL` sorts last without `_NULLS_FIRST`.
 
 ## KQL Frame Rule
 
@@ -570,6 +574,7 @@ first only, so `-2d4h` meant `-2d + 4h`: eight hours off, with no error anywhere
 | Sorting          | `ORDER BY` (separate clause) | `ASC`/`DESC` inline on `fetch_item` | 
 | Sub-queries      | `WITH ... AS` (...)         | `WITH` block                      | 
 | Existence check  | `EXISTS (SELECT 1 FROM ...)` | `EXISTS`(existslink ...)          | 
+| `NULL` in a sort | `NULLS LAST` / `NULLS FIRST` | last / `ASC_NULLS_FIRST`, `DESC_NULLS_FIRST` | 
 | Row limit        | `FETCH FIRST n ROWS ONLY`   | `LIMIT` n                         | 
 | Identifiers      | case-insensitive            | strictly lowercase                | 
 | Keywords         | case-insensitive            | strictly uppercase                |

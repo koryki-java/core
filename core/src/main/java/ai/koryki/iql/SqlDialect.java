@@ -575,6 +575,40 @@ public interface SqlDialect {
         return Identifier.indent(indent) + "FETCH FIRST " + limit + " ROWS ONLY" + SqlRenderer.NL;
     }
 
+    /**
+     * Where this database puts NULL in a sort that does not say it: {@code TRUE} first, {@code
+     * FALSE} last, null when it depends on a setting. The default is a database for which NULL is
+     * the highest value.
+     */
+    default Boolean sortsNullsFirst(boolean descending) {
+        return descending;
+    }
+
+    /**
+     * One sort key that says where NULL goes. {@code direction} is empty, {@code " ASC"} or {@code
+     * " DESC"}. Only called where {@link #sortsNullsFirst} is not what the query wants.
+     */
+    default String orderNulls(String sql, String direction, boolean nullsFirst) {
+        return sql + direction + (nullsFirst ? " NULLS FIRST" : " NULLS LAST");
+    }
+
+    /** {@link #orderNulls} for a database without {@code NULLS LAST}: a key of its own before. */
+    static String orderNullsByCase(String sql, String direction, boolean nullsFirst) {
+        return "CASE WHEN "
+                + sql
+                + (nullsFirst ? " IS NULL THEN 0 ELSE 1 END, " : " IS NULL THEN 1 ELSE 0 END, ")
+                + sql
+                + direction;
+    }
+
+    /**
+     * Whether the sort keys of {@code SELECT DISTINCT} have to be columns of the result and {@link
+     * #orderNulls} writes one that is not: the sort then goes around the select.
+     */
+    default boolean sortsDistinctOutside() {
+        return false;
+    }
+
     default String lambda(List<String> parameters, String body) {
         throw new KorykiaiException(getClass().getSimpleName() + " cannot render lambdas yet");
     }

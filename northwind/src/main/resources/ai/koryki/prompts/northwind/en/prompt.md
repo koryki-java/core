@@ -106,7 +106,8 @@ Use exists expression if user asks for absent entities. Do not use property ISNU
 
 **FETCH** is followed by a comma-separated list of expressions the query should give as result-columns.
 
-Each FETCH-expression can have an optional header and optional ASC/DESC for ordering. Order-Position is optional.
+Each FETCH-expression can have an optional header and optional ASC/DESC for ordering. Order-Position is optional. NULL sorts last
+in both directions; ASC_NULLS_FIRST and DESC_NULLS_FIRST put it first.
 
     FIND employees e FETCH e.last_name ASC 1
 

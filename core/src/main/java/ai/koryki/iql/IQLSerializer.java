@@ -505,11 +505,7 @@ public class IQLSerializer {
         if (!window.getOrder().isEmpty()) {
             b.append(" ORDER ");
             b.append(toString(window.getOrder(), indent));
-            if (window.isOrderDesc() == Order.SORT.DESC) {
-                b.append(" DESC");
-            } else if (window.isOrderDesc() == Order.SORT.ASC) {
-                b.append(" ASC");
-            }
+            b.append(toDirection(window.isOrderDesc(), window.isNullsFirst()));
         }
 
         if (window.getLower() != null) {
@@ -567,13 +563,18 @@ public class IQLSerializer {
         return b.toString();
     }
 
+    private static String toDirection(Order.SORT sort, boolean nullsFirst) {
+        if (nullsFirst) {
+            return sort == Order.SORT.DESC ? " DESC_NULLS_FIRST" : " ASC_NULLS_FIRST";
+        }
+        return sort == null ? "" : " " + sort;
+    }
+
     private String toOrder(Order order, int indent) {
         StringBuilder b = new StringBuilder();
         b.append("ORDER ");
         b.append(toString(order.getExpression(), indent));
-        if (order.getSort() != null) {
-            b.append(" " + (order.getSort().equals(Order.SORT.ASC) ? "ASC" : "DESC"));
-        }
+        b.append(toDirection(order.getSort(), order.isNullsFirst()));
         if (order.getIdx() > 0) {
             b.append(" " + order.getIdx());
         }

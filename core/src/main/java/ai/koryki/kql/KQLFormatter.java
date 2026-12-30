@@ -472,6 +472,10 @@ public class KQLFormatter {
                 b.append(" " + ret.ASC().getText());
             } else if (ret.DESC() != null) {
                 b.append(" " + ret.DESC().getText());
+            } else if (ret.ASC_NULLS_FIRST() != null) {
+                b.append(" " + ret.ASC_NULLS_FIRST().getText());
+            } else if (ret.DESC_NULLS_FIRST() != null) {
+                b.append(" " + ret.DESC_NULLS_FIRST().getText());
             }
             if (ret.idx != null) {
                 b.append(" " + ret.idx.getText());
@@ -726,6 +730,10 @@ public class KQLFormatter {
                     b.append(" DESC");
                 } else if (window.ASC() != null) {
                     b.append(" ASC");
+                } else if (window.ASC_NULLS_FIRST() != null) {
+                    b.append(" ASC_NULLS_FIRST");
+                } else if (window.DESC_NULLS_FIRST() != null) {
+                    b.append(" DESC_NULLS_FIRST");
                 }
             }
 

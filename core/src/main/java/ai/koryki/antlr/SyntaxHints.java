@@ -21,7 +21,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.Vocabulary;
+import org.antlr.v4.runtime.misc.Interval;
 
 /**
  * What ANTLR's own message cannot say: that a word is a keyword written in the wrong case, or one
@@ -34,6 +36,8 @@ public final class SyntaxHints {
     private static final Pattern WORD = Pattern.compile("^[A-Za-z_]{3,}");
 
     private static final int LETTERS_PER_EDIT = 3;
+
+    private static final int NULLS_REACH = 40;
 
     private SyntaxHints() {}
 
@@ -95,6 +99,38 @@ public final class SyntaxHints {
             }
         }
         return best == null ? null : new Hint(best, Message.of("syntax.did-you-mean", best));
+    }
+
+    private static final Pattern NULLS =
+            Pattern.compile(
+                    "(?:\\b(ASC|DESC)[\\s_]+)?\\bNULLS[\\s_]+(FIRST|LAST)\\b"
+                            + "|\\b(ASC|DESC)_NULLS_LAST\\b");
+
+    /** SQL's {@code NULLS FIRST} or {@code NULLS LAST}, up to {@code stop} in the input. */
+    public record Nulls(int stop, String text, Hint hint) {}
+
+    /** The {@code NULLS FIRST} or {@code NULLS LAST} that {@code at} lies in, or null. */
+    public static Nulls nulls(CharStream input, int at) {
+        int from = Math.max(0, at - NULLS_REACH);
+        int to = Math.min(input.size() - 1, at + NULLS_REACH);
+        var m = NULLS.matcher(input.getText(Interval.of(from, to)));
+        while (m.find()) {
+            if (from + m.start() <= at && at < from + m.end()) {
+                String direction = m.group(1) != null ? m.group(1) : m.group(3);
+                direction = direction == null ? "ASC" : direction;
+                boolean first = "FIRST".equals(m.group(2));
+                String keyword = first ? direction + "_NULLS_FIRST" : direction;
+                return new Nulls(
+                        from + m.end() - 1,
+                        m.group(),
+                        new Hint(
+                                keyword,
+                                Message.of(
+                                        first ? "syntax.nulls-first" : "syntax.nulls-last",
+                                        keyword)));
+            }
+        }
+        return null;
     }
 
     public static int distance(String a, String b) {

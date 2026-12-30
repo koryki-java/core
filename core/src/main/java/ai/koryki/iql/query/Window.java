@@ -23,6 +23,7 @@ public class Window {
     private List<Expression> order;
 
     private Order.SORT sort;
+    private boolean nullsFirst;
     private Limit upper;
     private Limit lower;
 
@@ -48,6 +49,15 @@ public class Window {
 
     public void setOrderDesc(Order.SORT orderDesc) {
         this.sort = orderDesc;
+    }
+
+    /** Like the direction, this is said of the last expression of the order only. */
+    public boolean isNullsFirst() {
+        return nullsFirst;
+    }
+
+    public void setNullsFirst(boolean nullsFirst) {
+        this.nullsFirst = nullsFirst;
     }
 
     public Limit getUpper() {

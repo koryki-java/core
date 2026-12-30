@@ -134,7 +134,7 @@ function
 // 2. No ORDER BY outside window-function
 // 3. avoid mixing aggregate and window-function, enforce to use CTE/block
 window
-    : OVER LEFT_PAREN (PARTITION partitionex+=expression (COMMA partitionex+=expression)*)? (ORDER orderex+=expression (COMMA orderex+=expression)* (ASC|DESC)?)? frame? RIGHT_PAREN
+    : OVER LEFT_PAREN (PARTITION partitionex+=expression (COMMA partitionex+=expression)*)? (ORDER orderex+=expression (COMMA orderex+=expression)* (ASC | DESC | ASC_NULLS_FIRST | DESC_NULLS_FIRST)?)? frame? RIGHT_PAREN
    ;
 
 // Default frame for ORDER: RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
@@ -185,7 +185,7 @@ group
 ;
 
 order
-    : ORDER (expression) (ASC | DESC)? (idx=INT)?
+    : ORDER (expression) (ASC | DESC | ASC_NULLS_FIRST | DESC_NULLS_FIRST)? (idx=INT)?
 ;
 
 filter
@@ -403,6 +403,15 @@ ASC
 
 DESC
     : 'DESC'
+;
+
+// NULL sorts last in either direction; these two put it first.
+ASC_NULLS_FIRST
+    : 'ASC_NULLS_FIRST'
+;
+
+DESC_NULLS_FIRST
+    : 'DESC_NULLS_FIRST'
 ;
 
 AS

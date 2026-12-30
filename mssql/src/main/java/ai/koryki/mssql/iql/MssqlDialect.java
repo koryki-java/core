@@ -49,6 +49,22 @@ public class MssqlDialect implements SqlDialect {
 
     private MssqlDialect() {}
 
+    // NULL is the lowest value
+    @Override
+    public Boolean sortsNullsFirst(boolean descending) {
+        return !descending;
+    }
+
+    @Override
+    public String orderNulls(String sql, String direction, boolean nullsFirst) {
+        return SqlDialect.orderNullsByCase(sql, direction, nullsFirst);
+    }
+
+    @Override
+    public boolean sortsDistinctOutside() {
+        return true;
+    }
+
     /**
      * SQL Server {@code AT TIME ZONE} uses Windows zone names, not IANA, and has no way to map one
      * to the other: this is the table. A zone that is not in it is refused, with its name in the
@@ -539,7 +555,12 @@ public class MssqlDialect implements SqlDialect {
         // declared it; SQL Server was the one that did not, so its half of the restriction lived
         // only in a hand-written ignore= marker on the fixture.
         // T-SQL spells the sort as WITHIN GROUP, not inline in the aggregate.
-        registry.override("string_agg", 3, "STRING_AGG({0}, {1}) WITHIN GROUP (ORDER BY {2})");
+        registry.override(
+                "string_agg",
+                3,
+                "STRING_AGG({0}, {1}) WITHIN GROUP (ORDER BY "
+                        + SqlDialect.orderNullsByCase("{2}", "", false)
+                        + ")");
         registry.windowUnsupported("string_agg");
         registry.overrideAll("to_text", "CAST({0} AS VARCHAR(MAX))");
         registry.override("ceil", "CEILING({*})");
