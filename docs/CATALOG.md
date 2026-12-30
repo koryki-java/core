@@ -107,6 +107,7 @@ objects and provides name-based column lookup.
 | `columns` | `List<Column>` | Ordered list of columns in this table. Never `null`. |
 | `primaryKey` | `List<String>` | The columns of the primary key, in key order. Absent when the catalog does not say, empty when the table has none. |
 | `uniqueKeys` | `List<List<String>>` | The other keys, each a list of columns. Absent when the catalog says nothing about them. |
+| `businessKey` | `List<BusinessKeyColumn>` | The columns by which people know which thing a row is about, see [Business key](#business-key). Absent when the catalog does not say. |
 | `indexes` | `List<Index>` | The access paths, see [`Index`](#index). |
 
 #### Keys
@@ -128,6 +129,32 @@ and without one the smallest unique key whose columns are all declared `"nullabl
 primary key is the handle of a row, which a reader is not offered to group by, and a unique key is often a name.
 
 In code, ask `Tables.primaryKey`, `Tables.uniqueKeys`, `Tables.identifying` and `Tables.isKey`.
+
+#### Business key
+
+```json
+"primaryKey" : [ "store_sk" ],
+"businessKey" : [ { "column" : "store_id" }, { "column" : "valid_to", "ordered" : true, "nulls" : "last" } ]
+```
+
+The primary key says which row it is, the business key which **thing**: the store with this number, the customer
+with that one. It consists of values that people know, and not of a number that only the database uses.
+
+Where a thing has several rows, one for each of its versions, at least one column is `ordered`. The columns without it
+say which thing it is, the ordered ones which version: the newest has the highest value, and of several ordered columns
+the first counts first. Without an ordered column a thing has one row.
+
+| Field | Type | Description |
+|---|---|---|
+| `column` | `String` | The column, as the database names it. |
+| `ordered` | `Boolean` | `true` when the column orders the versions. It is never guessed from the type: the line number of an order counts up too. |
+| `nulls` | `String` | What an ordered column without a value means: `first` is the oldest version, `last` the newest. |
+
+The whole key is a unique key, so it need not be repeated in `uniqueKeys`. When the catalog loads, a business key is
+refused that names an unknown column or one twice, that has only ordered columns, that is ordered by a text, that is
+ordered by a column declared `nullable` without saying `nulls`, or that says `nulls` for a column that is not ordered.
+
+In code, ask `Tables.thingKey` and `Tables.versionOrder`.
 
 
 ### `Column`

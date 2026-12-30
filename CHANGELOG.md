@@ -6,6 +6,9 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **A table says which thing a row is about**: `Table.businessKey`, the columns people know it by. Where a thing has
+  several versions, the columns that order them are `ordered`, and `nulls` says whether a missing value is the oldest
+  version or the newest. The whole key counts as a unique key. `Tables.thingKey` and `Tables.versionOrder` read it.
 - `ASC_NULLS_FIRST` and `DESC_NULLS_FIRST` in KQL and IQL, wherever `ASC` and `DESC` stand. SQL's `NULLS FIRST` and
   `NULLS LAST` get a message that names the word to write.
 - `SqlDialect.sortsNullsFirst`, `orderNulls` and `sortsDistinctOutside`, for a dialect of your own: the default is a

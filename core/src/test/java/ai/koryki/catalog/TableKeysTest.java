@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.catalog.schema.BusinessKeyColumn.Nulls;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.catalog.schema.Table;
 import java.io.File;
@@ -36,7 +37,8 @@ class TableKeysTest {
 
     private static final String PLAIN = "{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c\"}";
     private static final String KEYS =
-            "\"primaryKey\":[\"b\",\"a\"],\"uniqueKeys\":[[\"c\"],[\"a\",\"c\"]],";
+            "\"primaryKey\":[\"b\",\"a\"],\"uniqueKeys\":[[\"c\"],[\"a\",\"c\"]],"
+                    + "\"businessKey\":[{\"column\":\"c\"},{\"column\":\"b\",\"ordered\":true,\"nulls\":\"first\"}],";
 
     private static Schema read(String keys, String columns) {
         return CatalogLoader.readSchemaJson(
@@ -76,11 +78,47 @@ class TableKeysTest {
     }
 
     @Test
+    void aBusinessKeyThatCannotBeOneIsRefused() {
+        String order = "{\"column\":\"b\",\"ordered\":true}";
+        refused("\"businessKey\":[{\"column\":\"x\"}],", PLAIN, "unknown column: x");
+        refused(
+                "\"businessKey\":[{\"column\":\"b\"}," + order + "],",
+                PLAIN,
+                "names a column twice: b");
+        refused("\"businessKey\":[],", PLAIN, "needs a column that is not ordered");
+        refused("\"businessKey\":[" + order + "],", PLAIN, "needs a column that is not ordered");
+        refused(
+                "\"businessKey\":[{\"column\":\"a\",\"nulls\":\"last\"}],",
+                PLAIN,
+                "says nulls for a, which is not ordered");
+        refused(
+                "\"businessKey\":[{\"column\":\"a\"}," + order + "],",
+                "{\"name\":\"a\"},{\"name\":\"b\",\"concept\":{\"typeFamily\":\"TEXT\"}}",
+                "is ordered by the text b");
+    }
+
+    @Test
+    void anOrderedColumnThatMayBeNullSaysWhatThatMeans() {
+        String columns = "{\"name\":\"a\",\"nullable\":true},{\"name\":\"b\",\"nullable\":true}";
+        String key = "\"businessKey\":[{\"column\":\"a\"},{\"column\":\"b\",\"ordered\":true%s}],";
+        refused(key.formatted(""), columns, "ordered by the nullable column b: say \"nulls\"");
+
+        Table t = table(read(key.formatted(",\"nulls\":\"last\""), columns));
+        assertEquals(Nulls.LAST, Tables.versionOrder(t).get(0).getNulls());
+        assertEquals(List.of("a"), Tables.thingKey(t), "which thing it is may be unknown");
+    }
+
+    @Test
     void theKeysSurviveAWriteAndACopy(@TempDir Path dir) throws IOException {
         File out = dir.resolve("db.json").toFile();
         Util.write(SchemaCopy.deepCopy(read(KEYS, PLAIN)), out);
 
-        Table t = table(CatalogLoader.readSchemaJson(Files.readString(out.toPath())));
+        String json = Files.readString(out.toPath());
+        assertTrue(json.replaceAll("\\s", "").contains("{\"column\":\"c\"}"), json);
+        Table t = table(CatalogLoader.readSchemaJson(json));
+        assertEquals(List.of("c"), Tables.thingKey(t));
+        assertEquals("b", Tables.versionOrder(t).get(0).getColumn());
+        assertEquals(Nulls.FIRST, Tables.versionOrder(t).get(0).getNulls());
         assertEquals(List.of("b", "a"), t.getPrimaryKey());
         assertEquals(List.of(List.of("c"), List.of("a", "c")), t.getUniqueKeys());
     }
@@ -90,6 +128,6 @@ class TableKeysTest {
         File out = dir.resolve("db.json").toFile();
         Util.write(read("", PLAIN), out);
         String json = Files.readString(out.toPath());
-        assertFalse(json.contains("primaryKey") || json.contains("uniqueKeys"), json);
+        assertFalse(json.contains("Key"), json);
     }
 }

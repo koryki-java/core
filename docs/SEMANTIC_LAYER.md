@@ -35,6 +35,7 @@ A single database table.
 | `columns` | `List<Column>` | Columns of this table |
 | `primaryKey` | `List<String>` | The columns of the primary key, in key order |
 | `uniqueKeys` | `List<List<String>>` | The other keys of the table, each a list of columns |
+| `businessKey` | `List<BusinessKeyColumn>` | Which thing a row is about, and what orders its versions, see [CATALOG.md](CATALOG.md#business-key) |
 
 ### `Column`
 A single column within a table. What the type of the column is, and how it is worded, is said by

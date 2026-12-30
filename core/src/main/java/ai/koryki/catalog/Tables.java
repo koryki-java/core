@@ -17,6 +17,7 @@
 package ai.koryki.catalog;
 
 import ai.koryki.catalog.domain.Entity;
+import ai.koryki.catalog.schema.BusinessKeyColumn;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.Relation;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 public final class Tables {
 
@@ -99,17 +101,48 @@ public final class Tables {
     }
 
     /**
-     * The keys of the table besides the primary key ({@link Table#getUniqueKeys}), each the list of
-     * its columns, smallest first. Their columns may be null, see {@link #identifying}.
+     * The keys of the table besides the primary key, each the list of its columns, smallest first:
+     * {@link Table#getUniqueKeys} and the whole {@link Table#getBusinessKey}. Their columns may be
+     * null, see {@link #identifying}.
      */
     public static List<List<String>> uniqueKeys(Table table) {
-        if (table.getUniqueKeys() == null) {
-            return List.of();
-        }
-        return table.getUniqueKeys().stream()
+        Stream<List<String>> stated =
+                table.getUniqueKeys() == null ? Stream.of() : table.getUniqueKeys().stream();
+        Stream<List<String>> business =
+                table.getBusinessKey() == null
+                        ? Stream.of()
+                        : Stream.of(
+                                table.getBusinessKey().stream()
+                                        .map(BusinessKeyColumn::getColumn)
+                                        .toList());
+        return Stream.concat(stated, business)
                 .map(List::copyOf)
                 .sorted(Comparator.comparingInt(List::size))
                 .toList();
+    }
+
+    /**
+     * The columns that say which thing a row is about: the {@linkplain Table#getBusinessKey
+     * business key} without its ordered columns. Two rows with the same values in them are two
+     * versions of one thing. Empty when the catalog states no business key.
+     */
+    public static List<String> thingKey(Table table) {
+        return table.getBusinessKey() == null
+                ? List.of()
+                : table.getBusinessKey().stream()
+                        .filter(k -> !k.ordered())
+                        .map(BusinessKeyColumn::getColumn)
+                        .toList();
+    }
+
+    /**
+     * What orders the versions of a thing from the oldest to the newest, the first column counting
+     * first. Empty when a thing has one row, or when the catalog states no business key.
+     */
+    public static List<BusinessKeyColumn> versionOrder(Table table) {
+        return table.getBusinessKey() == null
+                ? List.of()
+                : table.getBusinessKey().stream().filter(BusinessKeyColumn::ordered).toList();
     }
 
     /**
@@ -132,7 +165,9 @@ public final class Tables {
     }
 
     public static boolean hasKeyInformation(Table table) {
-        return table.getPrimaryKey() != null || table.getUniqueKeys() != null;
+        return table.getPrimaryKey() != null
+                || table.getUniqueKeys() != null
+                || table.getBusinessKey() != null;
     }
 
     /**
