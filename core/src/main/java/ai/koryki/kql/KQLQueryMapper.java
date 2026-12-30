@@ -534,8 +534,6 @@ public class KQLQueryMapper {
             o.setHeader(fetch.h.getText());
         }
 
-        fetch.ASC();
-        fetch.DESC();
         int i = 0;
         if (fetch.idx != null) {
             i = Integer.parseInt(fetch.idx.getText());
@@ -549,17 +547,18 @@ public class KQLQueryMapper {
 
     private Order toOrder(KQLParser.FetchItemContext fetch, int idx) {
 
-        if (fetch.ASC() == null && fetch.DESC() == null) {
+        boolean nullsFirst = fetch.ASC_NULLS_FIRST() != null || fetch.DESC_NULLS_FIRST() != null;
+        if (fetch.ASC() == null && fetch.DESC() == null && !nullsFirst) {
             return null;
         }
 
         Order o = build(fetch, Order::new);
         o.setIdx(idx);
-        if (fetch.ASC() != null) {
-            o.setSort(Order.SORT.ASC);
-        } else if (fetch.DESC() != null) {
-            o.setSort(Order.SORT.DESC);
-        }
+        o.setSort(
+                fetch.DESC() != null || fetch.DESC_NULLS_FIRST() != null
+                        ? Order.SORT.DESC
+                        : Order.SORT.ASC);
+        o.setNullsFirst(nullsFirst);
         int i = 0;
         if (fetch.idx != null) {
             i = Integer.parseInt(fetch.idx.getText());
@@ -826,8 +825,13 @@ public class KQLQueryMapper {
         }
         if (window.orderex != null) {
             bean.setOrder(toExpression(window.orderex));
-            if (window.DESC() != null) bean.setOrderDesc(Order.SORT.DESC);
-            else if (window.ASC() != null) bean.setOrderDesc(Order.SORT.ASC);
+            if (window.DESC() != null || window.DESC_NULLS_FIRST() != null) {
+                bean.setOrderDesc(Order.SORT.DESC);
+            } else if (window.ASC() != null || window.ASC_NULLS_FIRST() != null) {
+                bean.setOrderDesc(Order.SORT.ASC);
+            }
+            bean.setNullsFirst(
+                    window.ASC_NULLS_FIRST() != null || window.DESC_NULLS_FIRST() != null);
         }
         if (window.frame() != null) {
             bean.setLower(toFrameBound(window.frame().lower));

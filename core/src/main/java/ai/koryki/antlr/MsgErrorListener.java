@@ -69,6 +69,12 @@ public class MsgErrorListener extends BaseErrorListener {
             int to = Math.max(from, input.index());
             String text = input.getText(org.antlr.v4.runtime.misc.Interval.of(from, to));
             SyntaxHints.Hint hint = SyntaxHints.unknownWord(lexer.getVocabulary(), text);
+            SyntaxHints.Nulls nulls = SyntaxHints.nulls(input, from);
+            if (nulls != null) {
+                to = nulls.stop();
+                text = nulls.text();
+                hint = nulls.hint();
+            }
             Message unknown = Message.of("syntax.unrecognized", text.strip());
             Message hinted =
                     hint == null ? unknown : Message.join(unknown, " \u2014 ", hint.message());

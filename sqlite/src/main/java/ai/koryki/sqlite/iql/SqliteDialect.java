@@ -59,6 +59,12 @@ public class SqliteDialect implements SqlDialect {
 
     private SqliteDialect() {}
 
+    // NULL is the lowest value
+    @Override
+    public Boolean sortsNullsFirst(boolean descending) {
+        return !descending;
+    }
+
     /**
      * SQLite ships no time-zone database: {@code CURRENT_TIMESTAMP}, {@code datetime('now')} and
      * the stored text instants are all UTC, and its {@code 'localtime'} modifier follows the
@@ -409,6 +415,7 @@ public class SqliteDialect implements SqlDialect {
         // ignore= marker.
         r.unsupported("at_zone");
         r.unsupported("to_utc");
+        r.override("string_agg", 3, "string_agg({0}, {1} ORDER BY {2} NULLS LAST)");
         // No ordered-set aggregate syntax at all: WITHIN GROUP, and MEDIAN as a plain aggregate,
         // are both rejected outright. Measured 2026-09-27.
         for (String fn : List.of("median", "quantile_cont", "quantile_disc")) {

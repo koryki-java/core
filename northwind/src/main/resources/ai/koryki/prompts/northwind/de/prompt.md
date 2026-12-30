@@ -113,6 +113,7 @@ EXISTS verwenden, wenn der Nutzer nach fehlenden Verknüpfungen fragt. Kein ISNU
 Auf **FETCH** folgt eine kommagetrennte Liste von Ausdrücken, die die Abfrage als Ergebnisspalten zurückgeben soll.
 
 Jeder FETCH-Ausdruck kann einen optionalen Spaltennamen und ASC/DESC für die Sortierung haben. Die Sortierposition ist optional.
+NULL steht in beiden Richtungen hinten; ASC_NULLS_FIRST und DESC_NULLS_FIRST stellen es nach vorn.
 
     FIND mitarbeiter m FETCH m.nachname ASC 1
 

@@ -25,6 +25,7 @@ public class Order {
 
     private Expression expression;
     private SORT sort;
+    private boolean nullsFirst;
     private int idx;
 
     public Expression getExpression() {
@@ -41,6 +42,15 @@ public class Order {
 
     public void setSort(SORT sort) {
         this.sort = sort;
+    }
+
+    /** NULL sorts last in either direction, unless this is set. */
+    public boolean isNullsFirst() {
+        return nullsFirst;
+    }
+
+    public void setNullsFirst(boolean nullsFirst) {
+        this.nullsFirst = nullsFirst;
     }
 
     public int getIdx() {

@@ -352,6 +352,7 @@ public class FunctionDefinition {
             whole.setPartition(w.getPartition());
             whole.setOrder(w.getOrder());
             whole.setOrderDesc(w.isOrderDesc());
+            whole.setNullsFirst(w.isNullsFirst());
             whole.setLower(ai.koryki.iql.query.Limit.UNBOUNDED_PRECEDING());
             whole.setUpper(ai.koryki.iql.query.Limit.UNBOUNDED_FOLLOWING());
             return renderer.toSql(whole, indent);

@@ -41,6 +41,17 @@ public class MariadbDialect implements SqlDialect {
 
     private MariadbDialect() {}
 
+    // NULL is the lowest value
+    @Override
+    public Boolean sortsNullsFirst(boolean descending) {
+        return !descending;
+    }
+
+    @Override
+    public String orderNulls(String sql, String direction, boolean nullsFirst) {
+        return SqlDialect.orderNullsByCase(sql, direction, nullsFirst);
+    }
+
     /**
      * A MariaDB {@code TIMESTAMP} is an instant that the session shows in its own zone, so the
      * value is converted from {@code @@session.time_zone} to the model zone. UTC is spelled as an
@@ -480,7 +491,12 @@ public class MariadbDialect implements SqlDialect {
         registry.override("starts_with", "(LEFT({0}, CHAR_LENGTH({1})) = {1})");
         registry.override("overlay", "INSERT({0}, {2}, {3}, {1})");
         registry.override("string_agg", 2, "GROUP_CONCAT({0} SEPARATOR {1})");
-        registry.override("string_agg", 3, "GROUP_CONCAT({0} ORDER BY {2} SEPARATOR {1})");
+        registry.override(
+                "string_agg",
+                3,
+                "GROUP_CONCAT({0} ORDER BY "
+                        + SqlDialect.orderNullsByCase("{2}", "", false)
+                        + " SEPARATOR {1})");
         registry.override("week", "WEEKOFYEAR({0})");
         registry.override("dayofweek", "(WEEKDAY({0}) + 1)");
         // MariaDB's LAG/LEAD take only (expr, offset) -- they have no third parameter for the

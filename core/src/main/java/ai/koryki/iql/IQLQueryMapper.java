@@ -515,11 +515,13 @@ public class IQLQueryMapper {
         }
         if (window.orderex != null) {
             bean.setOrder(toExpression(window.orderex));
-            if (window.DESC() != null) {
+            if (window.DESC() != null || window.DESC_NULLS_FIRST() != null) {
                 bean.setOrderDesc(Order.SORT.DESC);
-            } else if (window.ASC() != null) {
+            } else if (window.ASC() != null || window.ASC_NULLS_FIRST() != null) {
                 bean.setOrderDesc(Order.SORT.ASC);
             }
+            bean.setNullsFirst(
+                    window.ASC_NULLS_FIRST() != null || window.DESC_NULLS_FIRST() != null);
         }
         if (window.frame() != null) {
             bean.setLower(toLimit(window.frame().lower));
@@ -710,11 +712,12 @@ public class IQLQueryMapper {
         if (order.expression() != null) {
             bean.setExpression(toExpression(order.expression()));
         }
-        if (order.DESC() != null) {
+        if (order.DESC() != null || order.DESC_NULLS_FIRST() != null) {
             bean.setSort(Order.SORT.DESC);
-        } else if (order.ASC() != null) {
+        } else if (order.ASC() != null || order.ASC_NULLS_FIRST() != null) {
             bean.setSort(Order.SORT.ASC);
         }
+        bean.setNullsFirst(order.ASC_NULLS_FIRST() != null || order.DESC_NULLS_FIRST() != null);
         if (order.idx != null) {
             bean.setIdx(Integer.parseInt(order.idx.getText()));
         }

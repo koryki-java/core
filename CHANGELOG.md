@@ -4,6 +4,20 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `ASC_NULLS_FIRST` and `DESC_NULLS_FIRST` in KQL and IQL, wherever `ASC` and `DESC` stand. SQL's `NULLS FIRST` and
+  `NULLS LAST` get a message that names the word to write.
+- `SqlDialect.sortsNullsFirst`, `orderNulls` and `sortsDistinctOutside`, for a dialect of your own: the default is a
+  database that takes NULL as the highest value and knows `NULLS LAST`.
+
+### Changed
+
+- **Breaking: NULL sorts last, for `ASC` and for `DESC`, on every database**, in the sort of a query, in `OVER (ORDER ...)`
+  and in `string_agg` with a sort. The database decided it before: PostgreSQL, Oracle and Snowflake put NULL first for
+  `DESC`, SQL Server, MariaDB and SQLite for `ASC`, so a `LIMIT` could return other rows. The SQL says it only where the
+  database would do otherwise and the sort key can be NULL (see `nullable` in `db.json`).
+
 ## [0.6.0] - 2026-12-29
 
 0.5.2 was not published to Maven Central: coming from 0.5.1, read its section too.

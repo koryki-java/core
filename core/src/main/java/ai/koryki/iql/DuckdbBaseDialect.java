@@ -62,6 +62,11 @@ public class DuckdbBaseDialect implements SqlDialect {
     protected DuckdbBaseDialect() {}
 
     @Override
+    public Boolean sortsNullsFirst(boolean descending) {
+        return false;
+    }
+
+    @Override
     public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
         return "timezone('" + zone.getId() + "', " + instantSql + ")";
     }

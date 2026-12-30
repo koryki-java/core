@@ -48,6 +48,12 @@ public class SnowflakeDialect implements SqlDialect {
 
     private SnowflakeDialect() {}
 
+    // the parameter DEFAULT_NULL_ORDERING decides, so every sort says it
+    @Override
+    public Boolean sortsNullsFirst(boolean descending) {
+        return null;
+    }
+
     @Override
     public String instantToWallClock(String instantSql, java.time.ZoneId zone) {
         return "CAST(CONVERT_TIMEZONE('"
@@ -577,7 +583,8 @@ public class SnowflakeDialect implements SqlDialect {
         registry.override("starts_with", "STARTSWITH({0}, {1})");
         registry.override("overlay", "INSERT({0}, {2}, {3}, {1})");
         registry.override("string_agg", 2, "LISTAGG({0}, {1})");
-        registry.override("string_agg", 3, "LISTAGG({0}, {1}) WITHIN GROUP (ORDER BY {2})");
+        registry.override(
+                "string_agg", 3, "LISTAGG({0}, {1}) WITHIN GROUP (ORDER BY {2} NULLS LAST)");
         registry.windowUnsupported(
                 "string_agg"); // LISTAGG OVER () accepts only PARTITION BY, no window ORDER
         registry.override(

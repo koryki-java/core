@@ -26,6 +26,8 @@ import ai.koryki.antlr.Interval;
 import java.io.IOException;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class KqlSyntaxErrorTest {
 
@@ -73,6 +75,22 @@ class KqlSyntaxErrorTest {
         assertEquals(18, i.getCol());
         assertTrue(i.getMsg().contains("did you mean FILTER?"), i.getMsg());
         assertEquals(List.of("FILTER"), i.getDidYouMean());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "DESC NULLS FIRST, DESC_NULLS_FIRST, 47",
+        "ASC NULLS FIRST, ASC_NULLS_FIRST, 46",
+        "NULLS FIRST, ASC_NULLS_FIRST, 42",
+        "DESC NULLS LAST, DESC, 47",
+        "DESC_NULLS_LAST, DESC, 46"
+    })
+    void theNullsOfSqlAreNamedInKql(String sql, String kql, int column) throws IOException {
+        List<Interval> panic = panic("FIND products p FETCH p.name, p.unit_price " + sql);
+
+        assertEquals(1, panic.size(), panic.toString());
+        assertEquals(List.of(kql), panic.get(0).getDidYouMean());
+        assertTrue(panic.get(0).getMsg().endsWith("write " + kql), panic.get(0).getMsg());
     }
 
     @Test

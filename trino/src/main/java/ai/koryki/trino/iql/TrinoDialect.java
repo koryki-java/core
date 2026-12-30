@@ -47,6 +47,11 @@ public class TrinoDialect implements SqlDialect {
 
     private TrinoDialect() {}
 
+    @Override
+    public Boolean sortsNullsFirst(boolean descending) {
+        return false;
+    }
+
     /**
      * Trino rejects the ISO/{@code T} form from {@code LocalDateTime.toString()}; emit
      * space-separated with seconds.

@@ -49,6 +49,9 @@ AS : 'AS';
 LIMIT : 'LIMIT';
 DESC : 'DESC';
 ASC : 'ASC';
+// NULL sorts last in either direction; these two put it first.
+DESC_NULLS_FIRST : 'DESC_NULLS_FIRST';
+ASC_NULLS_FIRST : 'ASC_NULLS_FIRST';
 FIND : 'FIND';
 FILTER : 'FILTER';
 FETCH : 'FETCH';

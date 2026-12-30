@@ -157,7 +157,7 @@ fetchClause
 ;
 
 fetchItem
- : expression (h=ID (label=STRING)?)? ((ASC | DESC) idx=INT?)?
+ : expression (h=ID (label=STRING)?)? ((ASC | DESC | ASC_NULLS_FIRST | DESC_NULLS_FIRST) idx=INT?)?
 ;
 
 expression
@@ -214,7 +214,7 @@ function
 // 2. No ORDER BY outside window-function
 // 3. avoid mixing aggregate and window-function, enforce to use CTE/block
 window
-    : OVER LEFT_PAREN (PARTITION partitionex+=expression (COMMA partitionex+=expression)*)? (ORDER orderex+=expression (COMMA orderex+=expression)* (ASC|DESC)? )? frame? RIGHT_PAREN
+    : OVER LEFT_PAREN (PARTITION partitionex+=expression (COMMA partitionex+=expression)*)? (ORDER orderex+=expression (COMMA orderex+=expression)* (ASC | DESC | ASC_NULLS_FIRST | DESC_NULLS_FIRST)? )? frame? RIGHT_PAREN
    ;
 
 // Default frame for ORDER: RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW

@@ -99,6 +99,11 @@ public class SqlSelectRenderer {
 
     protected String toSql(Select select, int indent) {
         ordinalAliases = ai.koryki.iql.typing.UnnestColumnUse.ordinalAliases(select);
+        filledSources = filledSources(select);
+        String outside = distinctSortedOutside(select, indent);
+        if (outside != null) {
+            return outside;
+        }
         StringBuilder b = new StringBuilder();
 
         b.append(selectClause(select, indent));
@@ -113,6 +118,67 @@ public class SqlSelectRenderer {
 
         if (select.getLimit() > 0) {
             b.append(dialect.limitClause(select.getLimit(), !orderBy.isBlank(), indent));
+        }
+        return b.toString();
+    }
+
+    /**
+     * {@code SELECT DISTINCT} with a sort that needs a key besides the columns of the result, for a
+     * database that refuses such a key there: the distinct rows become a derived table and the sort
+     * goes around it. Null when the plain form will do.
+     */
+    private String distinctSortedOutside(Select select, int indent) {
+        List<Order> orders = orders(select);
+        if (!select.isDistinct()
+                || !dialect.sortsDistinctOutside()
+                || orders.stream()
+                        .noneMatch(
+                                o -> saysNulls(o.getExpression(), o.getSort(), o.isNullsFirst()))) {
+            return null;
+        }
+        List<Out> out = SqlQueryRenderer.collectOut(select);
+        List<String> columns = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        Map<String, String> byExpression = new HashMap<>();
+        for (int i = 0; i < out.size(); i++) {
+            Out o = out.get(i);
+            String column = "c" + (i + 1);
+            String sql = toSql(o.getExpression(), indent + 1);
+            names.add(column);
+            byExpression.putIfAbsent(sql, column);
+            String header = null;
+            if (o.getHeader() != null) {
+                header = normal(o.getHeader());
+            } else if (o.getExpression().getField() != null) {
+                header = sql.substring(sql.lastIndexOf('.') + 1);
+            }
+            columns.add(header == null ? column : column + " AS " + header);
+        }
+        List<String> keys = new ArrayList<>();
+        for (Order o : orders) {
+            String column = byExpression.get(toSql(o.getExpression(), indent + 1));
+            if (column == null) {
+                // not in the result: the database refuses the query, whatever its form
+                return null;
+            }
+            keys.add(orderItem(column, o.getExpression(), o.getSort(), o.isNullsFirst()));
+        }
+        StringBuilder b = new StringBuilder();
+        b.append(indent(indent)).append(SELECT).append(SqlRenderer.NL);
+        b.append(indent(indent + 2));
+        b.append(String.join(SqlRenderer.NL + indent(indent) + ", ", columns));
+        b.append(SqlRenderer.NL);
+        b.append(indent(indent)).append("FROM (").append(SqlRenderer.NL);
+        b.append(selectClause(select, indent + 1));
+        b.append(fromClause(select, indent + 1));
+        b.append(filterClause(select, indent + 1));
+        b.append(groupbyClause(select, indent + 1));
+        b.append(havingClause(select, indent + 1));
+        b.append(indent(indent)).append(") AS distinct_rows (");
+        b.append(String.join(", ", names)).append(")").append(SqlRenderer.NL);
+        b.append(orderbyClause(keys, indent));
+        if (select.getLimit() > 0) {
+            b.append(dialect.limitClause(select.getLimit(), true, indent));
         }
         return b.toString();
     }
@@ -416,7 +482,11 @@ public class SqlSelectRenderer {
     }
 
     private String orderbyClause(Select select, int indent) {
+        return orderbyClause(
+                orders(select).stream().map(o -> toSql(o, indent + 1)).toList(), indent);
+    }
 
+    private List<Order> orders(Select select) {
         List<Order> list = new ArrayList<>();
         if (select.getStart().getOrder() != null) {
             list.addAll(select.getStart().getOrder());
@@ -425,15 +495,12 @@ public class SqlSelectRenderer {
         list.addAll(select.getOrder());
         sortByFetchPosition(list, Order::getIdx);
 
-        return orderbyClause(list, select.getJoin(), indent);
+        return list;
     }
 
-    private String orderbyClause(List<Order> list, List<Join> join, int indent) {
+    private String orderbyClause(List<String> list, int indent) {
 
-        String order =
-                list.stream()
-                        .map(o -> toSql(o, indent + 1))
-                        .collect(Collectors.joining(SqlRenderer.NL + indent(indent) + ", "));
+        String order = String.join(SqlRenderer.NL + indent(indent) + ", ", list);
 
         if (order.length() > 0) {
             StringBuilder b = new StringBuilder();
@@ -448,13 +515,100 @@ public class SqlSelectRenderer {
     }
 
     protected String toSql(Order order, int indent) {
-        StringBuilder b = new StringBuilder();
+        return orderItem(
+                toSql(order.getExpression(), indent),
+                order.getExpression(),
+                order.getSort(),
+                order.isNullsFirst());
+    }
 
-        b.append(toSql(order.getExpression(), indent));
-        if (order.getSort() != null) {
-            b.append(" " + (order.getSort().equals(Order.SORT.ASC) ? ASC : DESC));
+    /** One sort key. Where NULL goes is written only if the database would put it elsewhere. */
+    private String orderItem(
+            String sql, Expression expression, Order.SORT sort, boolean nullsFirst) {
+        String direction = sort == null ? "" : " " + (sort == Order.SORT.ASC ? ASC : DESC);
+        return saysNulls(expression, sort, nullsFirst)
+                ? dialect.orderNulls(sql, direction, nullsFirst)
+                : sql + direction;
+    }
+
+    private boolean saysNulls(Expression expression, Order.SORT sort, boolean nullsFirst) {
+        Boolean byItself = dialect.sortsNullsFirst(sort == Order.SORT.DESC);
+        return (byItself == null || byItself != nullsFirst) && mayBeNull(expression);
+    }
+
+    /** Functions that answer every row, whatever their arguments. */
+    private static final java.util.Set<String> NEVER_NULL =
+            java.util.Set.of(
+                    "count",
+                    "count_distinct",
+                    "row_number",
+                    "rank",
+                    "dense_rank",
+                    "percent_rank",
+                    "cume_dist",
+                    "ntile");
+
+    /**
+     * Whether a sort key can be NULL. No only for what is sure: a count or a rank, and a column the
+     * catalog declares not null of a table that no outer join and no ROLLUP leaves empty.
+     */
+    private boolean mayBeNull(Expression expression) {
+        if (expression.getFunction() != null) {
+            return !NEVER_NULL.contains(
+                    expression.getFunction().getFunc().toLowerCase(Locale.ROOT));
         }
-        return b.toString();
+        Field field = expression.getField();
+        if (field == null || field.getAlias() == null) {
+            return true;
+        }
+        Source source = filledSources.get(field.getAlias());
+        return source == null
+                || resolver.getTableIdentifier(source.getName())
+                        .flatMap(id -> ai.koryki.catalog.Tables.find(resolver.getSchema(), id))
+                        .flatMap(t -> ai.koryki.catalog.Tables.column(t, field.getName()))
+                        .filter(c -> Boolean.FALSE.equals(c.getNullable()))
+                        .isEmpty();
+    }
+
+    /** By alias, the sources of the select being rendered that have a row in every row of it. */
+    private Map<String, Source> filledSources = Map.of();
+
+    private static Map<String, Source> filledSources(Select select) {
+        Map<String, Source> filled = new HashMap<>();
+        if (!select.isRollup()) {
+            filled.put(select.getStart().getAlias(), select.getStart());
+            if (!addFilled(select.getJoin(), filled)) {
+                return Map.of();
+            }
+        }
+        return filled;
+    }
+
+    /** False when a full join is among them, which can leave any source empty. */
+    private static boolean addFilled(List<Join> joins, Map<String, Source> filled) {
+        for (Join join : joins) {
+            if (join.getKind() == JoinKind.FULL) {
+                return false;
+            }
+            if (join.isOptional()) {
+                if (hasFullJoin(join.getJoin())) {
+                    return false;
+                }
+                continue;
+            }
+            if (join.getSource() != null) {
+                filled.put(join.getSource().getAlias(), join.getSource());
+            }
+            if (!addFilled(join.getJoin(), filled)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean hasFullJoin(List<Join> joins) {
+        return joins.stream()
+                .anyMatch(j -> j.getKind() == JoinKind.FULL || hasFullJoin(j.getJoin()));
     }
 
     protected String toSql(Source left, List<Join> join, int indent) {
@@ -1019,12 +1173,18 @@ public class SqlSelectRenderer {
 
         if (!window.getOrder().isEmpty()) {
             b.append(" ORDER BY ");
-            b.append(toSql(window.getOrder(), indent));
-            if (window.isOrderDesc() == Order.SORT.DESC) {
-                b.append(" DESC");
-            } else if (window.isOrderDesc() == Order.SORT.ASC) {
-                b.append(" ASC");
+            List<String> keys = new ArrayList<>();
+            for (Expression e : window.getOrder()) {
+                // the direction is said of the last one
+                boolean last = keys.size() == window.getOrder().size() - 1;
+                keys.add(
+                        orderItem(
+                                toSql(e, indent),
+                                e,
+                                last ? window.isOrderDesc() : null,
+                                last && window.isNullsFirst()));
             }
+            b.append(String.join(", ", keys));
         }
 
         if (window.getLower() != null) {

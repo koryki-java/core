@@ -17,6 +17,10 @@ answered. `percent_rank`, `cume_dist`, `ntile`, `lag`, `lead`, `first_value`, `l
 `nth_value` carry the same requirement. The one deliberate exception is `row_number`: numbering the
 rows of an unordered partition is a legitimate thing to ask for.
 
+**Rows without a value come last**, for `ASC` and for `DESC`, on every engine: a ranking by revenue
+does not begin with what has no revenue. `ASC_NULLS_FIRST` and `DESC_NULLS_FIRST` put them first.
+Like `ASC` and `DESC`, they are said of the last expression of `ORDER`.
+
 **`first_value`, `last_value` and `nth_value` read the whole partition.** Every row of a partition gets the same answer, on every engine: the call says the frame out loud where an engine's default would stop at the current row. SQL Server has no `nth_value`.
 
 Aggregates take an `OVER` clause too — `sum(...) OVER (...)` is a running total, and that is where
