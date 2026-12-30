@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- What is said about a query is there in French, Spanish, Italian and Portuguese (Brazilian wording), beside English and
+  German.
+- `WordedLocaleFormat` has the words of a duration in German, French, Spanish, Italian and Portuguese. It had English
+  ones only.
+
+### Fixed
+
+- `WordedLocaleFormat` falls back to English for a language without words of its own, whatever the language of the JVM.
+
 ## [0.6.0] - 2026-12-29
 
 0.5.2 was not published to Maven Central: coming from 0.5.1, read its section too.

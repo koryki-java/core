@@ -44,6 +44,12 @@ public class WordedLocaleFormat extends LocaleFormat {
 
     private static final String BUNDLE = "ai.koryki.jdbc.duration";
 
+    /**
+     * A language without words of its own gets the English ones, not those of the JVM's language.
+     */
+    private static final ResourceBundle.Control CONTROL =
+            ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES);
+
     private final Width width;
     private final int maxUnits;
     private final transient ResourceBundle words;
@@ -61,7 +67,8 @@ public class WordedLocaleFormat extends LocaleFormat {
         super(locale);
         this.width = width;
         this.maxUnits = maxUnits;
-        this.words = ResourceBundle.getBundle(BUNDLE, locale != null ? locale : Locale.ROOT);
+        this.words =
+                ResourceBundle.getBundle(BUNDLE, locale != null ? locale : Locale.ROOT, CONTROL);
     }
 
     public static WordedLocaleFormat wide(Locale locale) {
