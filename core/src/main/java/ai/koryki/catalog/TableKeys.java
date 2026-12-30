@@ -50,6 +50,10 @@ public final class TableKeys {
                     checkColumns(t, key, where);
                 }
             }
+            if (t.getNameColumns() != null && !t.getNameColumns().isEmpty()) {
+                List<String> name = t.getNameColumns();
+                checkColumns(t, name, where(t) + "nameColumns " + name);
+            }
             if (t.getBusinessKey() != null) {
                 checkBusiness(schema, t);
             }

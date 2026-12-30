@@ -67,6 +67,7 @@ public final class SchemaCopy {
                 tabpe.getColumns().stream().map(c -> deepCopy(c)).collect(Collectors.toList()));
         copy.setPrimaryKey(tabpe.getPrimaryKey());
         copy.setUniqueKeys(tabpe.getUniqueKeys());
+        copy.setNameColumns(tabpe.getNameColumns());
         if (tabpe.getBusinessKey() != null) {
             copy.setBusinessKey(
                     tabpe.getBusinessKey().stream()
@@ -109,7 +110,6 @@ public final class SchemaCopy {
 
         copy.setName(column.getName());
         copy.setNullable(column.getNullable());
-        copy.setNamePos(column.getNamePos());
         copy.setConceptRef(column.getConceptRef());
         if (column.getConcept() != null) {
             copy.setConcept(deepCopy(column.getConcept()));

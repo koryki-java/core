@@ -36,6 +36,7 @@ A single database table.
 | `primaryKey` | `List<String>` | The columns of the primary key, in key order |
 | `uniqueKeys` | `List<List<String>>` | The other keys of the table, each a list of columns |
 | `businessKey` | `List<BusinessKeyColumn>` | Which thing a row is about, and what orders its versions, see [CATALOG.md](CATALOG.md#business-key) |
+| `nameColumns` | `List<String>` | The columns that name the thing a row is about, in the order they are read. Absent: not said; empty: it has no name |
 
 ### `Column`
 A single column within a table. What the type of the column is, and how it is worded, is said by
@@ -47,7 +48,6 @@ its concept.
 | `concept` | `Concept` | The concept of this column alone |
 | `conceptRef` | `String` | The name of a concept in `Schema.concepts`, instead of `concept` |
 | `nullable` | `Boolean` | Whether the column allows NULL |
-| `namePos` | `int` | Position in the business name of the row (0 = not part of it) |
 
 ### `Concept`
 What a column, or a part of a container, is: its wording and its type.

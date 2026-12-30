@@ -122,6 +122,14 @@ public final class Tables {
     }
 
     /**
+     * The columns that name the thing a row is about, in the order they are read; empty when it has
+     * no name, and when the catalog does not say ({@link Table#getNameColumns} tells them apart).
+     */
+    public static List<String> nameColumns(Table table) {
+        return table.getNameColumns() == null ? List.of() : List.copyOf(table.getNameColumns());
+    }
+
+    /**
      * The columns that say which thing a row is about: the {@linkplain Table#getBusinessKey
      * business key} without its ordered columns. Two rows with the same values in them are two
      * versions of one thing. Empty when the catalog states no business key.

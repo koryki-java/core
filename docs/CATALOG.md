@@ -108,6 +108,7 @@ objects and provides name-based column lookup.
 | `primaryKey` | `List<String>` | The columns of the primary key, in key order. Absent when the catalog does not say, empty when the table has none. |
 | `uniqueKeys` | `List<List<String>>` | The other keys, each a list of columns. Absent when the catalog says nothing about them. |
 | `businessKey` | `List<BusinessKeyColumn>` | The columns by which people know which thing a row is about, see [Business key](#business-key). Absent when the catalog does not say. |
+| `nameColumns` | `List<String>` | The columns that name the thing a row is about, in the order they are read (`["last_name", "first_name"]`). A name is no key: two things may share one. Absent when the catalog does not say, empty when such a thing has no name. |
 | `indexes` | `List<Index>` | The access paths, see [`Index`](#index). |
 
 #### Keys

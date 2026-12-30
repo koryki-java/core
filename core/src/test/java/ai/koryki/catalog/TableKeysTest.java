@@ -18,6 +18,7 @@ package ai.koryki.catalog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -95,6 +96,18 @@ class TableKeysTest {
                 "\"businessKey\":[{\"column\":\"a\"}," + order + "],",
                 "{\"name\":\"a\"},{\"name\":\"b\",\"concept\":{\"typeFamily\":\"TEXT\"}}",
                 "is ordered by the text b");
+    }
+
+    @Test
+    void theNameIsReadInItsOrderAndNamesKnownColumns() {
+        Table t = table(SchemaCopy.deepCopy(read("\"nameColumns\":[\"b\",\"a\"],", PLAIN)));
+        assertEquals(List.of("b", "a"), Tables.nameColumns(t));
+        assertFalse(Tables.isKey(t, List.of("a", "b")), "a name is no key");
+
+        assertEquals(List.of(), table(read("\"nameColumns\":[],", PLAIN)).getNameColumns());
+        assertNull(table(read("", PLAIN)).getNameColumns());
+        refused("\"nameColumns\":[\"x\"],", PLAIN, "unknown column: x");
+        refused("\"nameColumns\":[\"a\",\"a\"],", PLAIN, "twice: a");
     }
 
     @Test

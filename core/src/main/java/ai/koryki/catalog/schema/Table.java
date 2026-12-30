@@ -30,6 +30,7 @@ public class Table {
     private List<String> primaryKey;
     private List<List<String>> uniqueKeys;
     private List<BusinessKeyColumn> businessKey;
+    private List<String> nameColumns;
     private List<Index> indexes;
 
     public Table() {
@@ -151,6 +152,21 @@ public class Table {
 
     public void setBusinessKey(List<BusinessKeyColumn> businessKey) {
         this.businessKey = businessKey == null ? null : new ArrayList<>(businessKey);
+    }
+
+    /**
+     * The columns that name the thing a row is about, in the order they are read, such as last name
+     * and first name. Null when the catalog does not say, empty when such a thing has no name.
+     *
+     * <p>A name is no key: two things may share one, and a thing may have none. A name that is
+     * unique is stated in {@link #getUniqueKeys} too.
+     */
+    public List<String> getNameColumns() {
+        return nameColumns;
+    }
+
+    public void setNameColumns(List<String> nameColumns) {
+        this.nameColumns = nameColumns == null ? null : new ArrayList<>(nameColumns);
     }
 
     /**

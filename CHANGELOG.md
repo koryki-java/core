@@ -9,6 +9,8 @@ All notable changes to this project are documented here.
 - **A table says which thing a row is about**: `Table.businessKey`, the columns people know it by. Where a thing has
   several versions, the columns that order them are `ordered`, and `nulls` says whether a missing value is the oldest
   version or the newest. The whole key counts as a unique key. `Tables.thingKey` and `Tables.versionOrder` read it.
+- `Table.nameColumns`, the columns that name the thing a row is about, in the order they are read. A name is no key.
+  `Tables.nameColumns` reads it.
 - `ASC_NULLS_FIRST` and `DESC_NULLS_FIRST` in KQL and IQL, wherever `ASC` and `DESC` stand. SQL's `NULLS FIRST` and
   `NULLS LAST` get a message that names the word to write.
 - `SqlDialect.sortsNullsFirst`, `orderNulls` and `sortsDistinctOutside`, for a dialect of your own: the default is a
@@ -28,6 +30,11 @@ All notable changes to this project are documented here.
 ### Fixed
 
 - `WordedLocaleFormat` falls back to English for a language without words of its own, whatever the language of the JVM.
+
+### Removed
+
+- **Breaking: `Column.namePos` is gone.** `Table.nameColumns` says the name. A `db.json` that still has `namePos` loads
+  without a message and without a name: turn it into `nameColumns` first.
 
 ## [0.6.0] - 2026-12-29
 
