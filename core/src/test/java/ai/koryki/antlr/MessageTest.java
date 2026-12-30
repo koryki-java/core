@@ -33,7 +33,13 @@ import org.junit.jupiter.api.Test;
 class MessageTest {
 
     /** A new language is tested once it stands here. */
-    private static final List<Locale> LANGUAGES = List.of(Locale.GERMAN);
+    private static final List<Locale> LANGUAGES =
+            List.of(
+                    Locale.GERMAN,
+                    Locale.FRENCH,
+                    Locale.forLanguageTag("es"),
+                    Locale.ITALIAN,
+                    Locale.forLanguageTag("pt"));
 
     @Test
     void everyMessageIsThereInEachLanguageWithTheSameValues() throws Exception {
@@ -41,9 +47,12 @@ class MessageTest {
         assertFalse(english.isEmpty());
         for (Locale l : LANGUAGES) {
             Properties own = read("messages_" + l.getLanguage() + ".properties");
-            assertEquals(english.keySet(), own.keySet());
+            assertEquals(english.keySet(), own.keySet(), l.getLanguage());
             for (String key : english.stringPropertyNames()) {
-                assertEquals(values(english.getProperty(key)), values(own.getProperty(key)), key);
+                assertEquals(
+                        values(english.getProperty(key)),
+                        values(own.getProperty(key)),
+                        l + " " + key);
             }
         }
     }
@@ -54,10 +63,13 @@ class MessageTest {
         assertEquals(
                 "ambiguous alias '{1}': already bound to a list, cannot rebind it to t",
                 m.toString());
-        assertEquals(m.toString(), m.in(Locale.FRENCH));
+        assertEquals(m.toString(), m.in(Locale.JAPANESE));
         assertEquals(
                 "Der Kurzname „{1}“ gehört schon zu einer Liste und kann nicht auch für t stehen",
                 m.in(Locale.GERMANY));
+        assertEquals(
+                "O alias “{1}” já designa uma lista e não pode designar também t",
+                m.in(Locale.forLanguageTag("pt-BR")));
         assertEquals("{0} as it is", Message.plain("{0} as it is").in(Locale.GERMAN));
     }
 
