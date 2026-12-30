@@ -95,4 +95,48 @@ class WordedLocaleFormatTest {
         Interval iv = Interval.of(14, 1, clock(1, 2, 3));
         assertEquals(iv.toKql(), new LocaleFormat(Locale.ENGLISH).format(iv, IV));
     }
+
+    @Test
+    void theWordsAreInTheLanguageAskedFor() {
+        Interval one = Interval.of(13, 1, 0);
+        Interval two = Interval.of(26, 2, 0);
+        assertWords("de-DE", "1 Jahr 1 Monat 1 Tag", one);
+        assertWords("de-DE", "2 Jahre 2 Monate 2 Tage", two);
+        assertWords("fr-FR", "1 an 1 mois 1 jour", one);
+        assertWords("fr-FR", "2 ans 2 mois 2 jours", two);
+        assertWords("es-ES", "1 año 1 mes 1 día", one);
+        assertWords("es-ES", "2 años 2 meses 2 días", two);
+        assertWords("it-IT", "1 anno 1 mese 1 giorno", one);
+        assertWords("it-IT", "2 anni 2 mesi 2 giorni", two);
+        assertWords("pt-BR", "1 ano 1 mês 1 dia", one);
+        assertWords("pt-BR", "2 anos 2 meses 2 dias", two);
+    }
+
+    @Test
+    void theLanguageOfTheJvmDoesNotMatter() {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.GERMANY);
+            assertWords("en-US", "2 days", Interval.ofDays(2));
+            assertWords("ja-JP", "2 days", Interval.ofDays(2));
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    /** Every width has every word: a missing one fails when it is read. */
+    @Test
+    void eachLanguageHasTheWordsOfEachWidth() {
+        for (String tag : new String[] {"en", "de", "fr", "es", "it", "pt"}) {
+            for (Width width : Width.values()) {
+                WordedLocaleFormat f = new WordedLocaleFormat(Locale.forLanguageTag(tag), width);
+                f.format(Interval.of(13, 1, 0), IV);
+                f.format(Interval.of(26, 2, 0), IV);
+            }
+        }
+    }
+
+    private static void assertWords(String tag, String expected, Interval iv) {
+        assertEquals(expected, WordedLocaleFormat.wide(Locale.forLanguageTag(tag)).format(iv, IV));
+    }
 }
