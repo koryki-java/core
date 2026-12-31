@@ -156,7 +156,7 @@ What is specific to sqlite: the rendering column is filled in only where this di
 | starts_with | string | scalar | overridden | `(substr(string, 1, length(prefix)) = prefix)` |  |
 | stddev_pop | aggregate | aggregate | unsupported | `—` |  |
 | stddev_samp | aggregate | aggregate | unsupported | `—` |  |
-| string_agg | aggregate | aggregate | standard |  |  |
+| string_agg | aggregate | aggregate | overridden | `string_agg(value, separator)`<br>`string_agg(value, separator ORDER BY order_by NULLS LAST)` |  |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
 | tan | math | scalar | standard |  |  |

@@ -156,7 +156,7 @@ What is specific to mssql: the rendering column is filled in only where this dia
 | starts_with | string | scalar | overridden | `starts_with(…) — dialect-specific rendering` |  |
 | stddev_pop | aggregate | aggregate | overridden | `STDEVP(value)` |  |
 | stddev_samp | aggregate | aggregate | overridden | `STDEV(value)` |  |
-| string_agg | aggregate | aggregate | overridden | `string_agg(value, separator)`<br>`STRING_AGG(value, separator) WITHIN GROUP (ORDER BY order_by)` | no OVER clause |
+| string_agg | aggregate | aggregate | overridden | `string_agg(value, separator)`<br>`STRING_AGG(value, separator) WITHIN GROUP (ORDER BY CASE WHEN order_by IS NULL THEN 1 ELSE 0 END, order_by)` | no OVER clause |
 | substring | string | scalar | overridden | `substring(…) — dialect-specific rendering` |  |
 | sum | aggregate | aggregate | standard |  |  |
 | tan | math | scalar | standard |  |  |
