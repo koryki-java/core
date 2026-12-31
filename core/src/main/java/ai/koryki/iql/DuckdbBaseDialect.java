@@ -17,6 +17,7 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.FamilyGroup;
@@ -101,8 +102,7 @@ public class DuckdbBaseDialect implements SqlDialect {
                 case "MICROSECOND", "MICROSECONDS" -> "to_microseconds(" + value + ")";
                 default -> {
                     if (!INTERVAL_UNIT.matcher(bare).matches()) {
-                        throw new KorykiaiException(
-                                "to_interval unit must be a single word, not " + unit);
+                        throw new KorykiaiException(Message.of("to-interval.word", unit));
                     }
                     yield "INTERVAL (" + value + ") " + bare;
                 }

@@ -16,6 +16,8 @@
  */
 package ai.koryki.iql.typing;
 
+import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.IntervalTypeEncoding;
@@ -96,20 +98,17 @@ public final class IntervalEncodings {
     static long inUnit(Interval iv, ChronoUnit unit) {
         if (unit == ChronoUnit.YEARS || unit == ChronoUnit.MONTHS) {
             if (iv.getDays() != 0 || iv.getNanos() != 0) {
-                throw new UnsupportedOperationException(
-                        "an INTERVAL:" + unit + " column cannot hold a day or time component");
+                throw new KorykiaiException(Message.of("interval-column.months", unit));
             }
             return unit == ChronoUnit.YEARS ? iv.getMonths() / 12 : iv.getMonths();
         }
         if (unit == ChronoUnit.WEEKS || unit == ChronoUnit.DAYS) {
             if (iv.getMonths() != 0 || iv.getNanos() != 0) {
-                throw new UnsupportedOperationException(
-                        "an INTERVAL:" + unit + " column cannot hold a month or time component");
+                throw new KorykiaiException(Message.of("interval-column.days", unit));
             }
             if (unit == ChronoUnit.WEEKS) {
                 if (iv.getDays() % 7 != 0) {
-                    throw new UnsupportedOperationException(
-                            "duration is not a whole number of weeks");
+                    throw new KorykiaiException(Message.of("interval-column.whole", unit));
                 }
                 return iv.getDays() / 7;
             }
@@ -117,15 +116,11 @@ public final class IntervalEncodings {
         }
         // fixed clock units: only the nanos field reduces — day/month are variable-length
         if (iv.getMonths() != 0 || iv.getDays() != 0) {
-            throw new UnsupportedOperationException(
-                    "an INTERVAL:"
-                            + unit
-                            + " column cannot hold a calendar (day/month/year) component");
+            throw new KorykiaiException(Message.of("interval-column.clock", unit));
         }
         long per = nanosPer(unit);
         if (iv.getNanos() % per != 0) {
-            throw new UnsupportedOperationException(
-                    "duration is not a whole multiple of the column unit INTERVAL:" + unit);
+            throw new KorykiaiException(Message.of("interval-column.whole", unit));
         }
         return iv.getNanos() / per;
     }

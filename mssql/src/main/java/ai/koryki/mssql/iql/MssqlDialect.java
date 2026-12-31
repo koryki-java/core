@@ -17,6 +17,7 @@
 package ai.koryki.mssql.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
@@ -438,9 +439,11 @@ public class MssqlDialect implements SqlDialect {
     public String selection(String base, TypeDescriptor baseType, List<Selector> steps) {
         if (!CoreTypeFamily.JSON.equals(baseType.getTypeFamily())) {
             throw new KorykiaiException(
-                    "SQL Server cannot select from "
-                            + baseType.portable()
-                            + " with a selector: only JSON is a nested value here");
+                    Message.of(
+                            "selector.unsupported",
+                            "SQL Server",
+                            baseType.portable(),
+                            Message.of("selector.only-json")));
         }
         if (!NestedSql.isReference(base)) {
             return NestedSql.bindOnce(
@@ -481,8 +484,7 @@ public class MssqlDialect implements SqlDialect {
         } else if (CoreTypeFamily.TEXT.equals(family)) {
             return "NVARCHAR(4000)";
         }
-        throw new KorykiaiException(
-                "a JSON member of " + type.portable() + " is not read as a column");
+        throw new KorykiaiException(Message.of("json.no-value", type.portable()));
     }
 
     /**
@@ -500,11 +502,7 @@ public class MssqlDialect implements SqlDialect {
             boolean ordinal,
             String condition) {
         if (outer && condition != null) {
-            throw new KorykiaiException(
-                    "SQL Server cannot filter the rows of an outer unnest ("
-                            + alias
-                            + "): OUTER APPLY takes no condition. Filter after the join, or use an"
-                            + " inner join");
+            throw new KorykiaiException(Message.of("unnest.outer", "SQL Server", alias));
         }
         return (outer ? "OUTER" : "CROSS")
                 + " APPLY OPENJSON(CASE WHEN LEFT("
@@ -753,8 +751,8 @@ public class MssqlDialect implements SqlDialect {
                                     "DATEADD(QUARTER, DATEDIFF(QUARTER, 0, " + d + "), 0)";
                             case "year" -> "DATEADD(YEAR, DATEDIFF(YEAR, 0, " + d + "), 0)";
                             default ->
-                                    throw new UnsupportedOperationException(
-                                            "date_trunc unit not supported by SQL Server: " + unit);
+                                    throw new KorykiaiException(
+                                            Message.of("date-trunc.unit", unit, "SQL Server"));
                         };
                     }
                 }.args(

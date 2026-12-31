@@ -17,6 +17,7 @@
 package ai.koryki.snowflake.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
@@ -142,7 +143,7 @@ public class SnowflakeDialect implements SqlDialect {
                 sql = "GET(" + sql + ", " + mapKey(step) + ")";
             } else {
                 throw new KorykiaiException(
-                        "Snowflake cannot select from " + type.portable() + " with a selector");
+                        Message.of("selector.unsupported", "Snowflake", type.portable(), ""));
             }
             type = ai.koryki.iql.typing.Selectors.step(type, step);
         }
@@ -239,11 +240,7 @@ public class SnowflakeDialect implements SqlDialect {
             boolean ordinal,
             String condition) {
         if (outer && condition != null) {
-            throw new KorykiaiException(
-                    "Snowflake cannot filter the rows of an outer unnest ("
-                            + alias
-                            + "): its outer FLATTEN takes no condition. Filter after the join, or"
-                            + " use an inner join");
+            throw new KorykiaiException(Message.of("unnest.outer", "Snowflake", alias));
         }
         return ", LATERAL FLATTEN(INPUT => "
                 + list
@@ -394,8 +391,7 @@ public class SnowflakeDialect implements SqlDialect {
                 (names, body) -> {
                     if (renderer.lambdaReachesOut()) {
                         // measured: a lambda here does not see the parameters of the one around it
-                        throw new KorykiaiException(
-                                "a lambda in Snowflake cannot use the parameter of the lambda around it");
+                        throw new KorykiaiException(Message.of("lambda.outer", "Snowflake"));
                     }
                     if (positioned) {
                         String range = "ARRAY_GENERATE_RANGE(1, ARRAY_SIZE(" + list + ") + 1)";

@@ -17,6 +17,7 @@
 package ai.koryki.iql.functions;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.catalog.types.TypeFamily;
 import ai.koryki.iql.SqlSelectRenderer;
@@ -161,7 +162,7 @@ public class FunctionRegistry implements FunctionRenderer {
     }
 
     /** Dialect overlay: the function exists, but not with a <em>variable</em> number of values. */
-    public FunctionRegistry unsupportedVariadic(String name, String hint) {
+    public FunctionRegistry unsupportedVariadic(String name, Message hint) {
         List<FunctionDefinition> variadic =
                 overloads(name).stream()
                         .filter(d -> d.getSignature() != null && d.getSignature().variadic())

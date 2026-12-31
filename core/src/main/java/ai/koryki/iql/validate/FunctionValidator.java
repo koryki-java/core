@@ -510,7 +510,7 @@ public class FunctionValidator implements Visitor, Collector<List<Violation>> {
                                             : Message.of(
                                                     "function.unsupported", function.getFunc()),
                                     selected.getUnsupportedHint() != null
-                                            ? " — " + selected.getUnsupportedHint()
+                                            ? Message.join(" — ", selected.getUnsupportedHint())
                                             : "")));
             return;
         }

@@ -17,6 +17,7 @@
 package ai.koryki.iql.functions;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -116,13 +117,7 @@ public final class FormatMask {
             }
             for (String bad : REJECTED) {
                 if (mask.regionMatches(i, bad, 0, bad.length())) {
-                    throw new KorykiaiException(
-                            "format mask token '"
-                                    + bad
-                                    + "' is not supported: it"
-                                    + " gives a different answer on every dialect and none at all on SQLite."
-                                    + " Use MM or DD for the number, and render the name in the application."
-                                    + " To keep the word as literal text, put it in double quotes.");
+                    throw new KorykiaiException(Message.of("format.token", bad));
                 }
             }
             String match = null;
