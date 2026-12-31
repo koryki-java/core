@@ -287,8 +287,9 @@ public class KQLFormatter {
             }
 
             if (select.limitClause() != null && select.limitClause().INT() != null) {
-                int limit = Integer.parseInt(select.limitClause().INT().getText());
-                if (limit > 0) {
+                java.math.BigInteger limit =
+                        new java.math.BigInteger(select.limitClause().INT().getText());
+                if (limit.signum() > 0) {
                     b.append(indent(indent)).append("LIMIT ").append(limit);
                     b.append(SqlRenderer.NL);
                 }

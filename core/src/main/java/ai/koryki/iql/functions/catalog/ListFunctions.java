@@ -20,6 +20,7 @@ import static ai.koryki.iql.functions.FunctionArg.arg;
 import static ai.koryki.iql.functions.FunctionArg.optionalArg;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.catalog.types.TypeDescriptor;
@@ -43,7 +44,7 @@ public final class ListFunctions {
 
     private ListFunctions() {}
 
-    private static final String HINT = "lists are not supported by this dialect yet";
+    private static final Message HINT = Message.of("list.unsupported");
 
     public static void register(FunctionRegistry r) {
         register(r, false);
@@ -122,7 +123,7 @@ public final class ListFunctions {
         } else if ("desc".equals(order)) {
             return true;
         }
-        throw new KorykiaiException("the order of list_sort is the text 'asc' or 'desc'");
+        throw new KorykiaiException(Message.of("list.order"));
     }
 
     /**

@@ -17,6 +17,7 @@
 package ai.koryki.iql.typing;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.domain.Attribute;
 import ai.koryki.catalog.domain.Entity;
@@ -174,10 +175,7 @@ public class ExpressionTypeResolver {
             // a field of a list made into rows is a field of its element
             RowType rows = visibility.rowsOf(s);
             if (rows == null) {
-                throw new KorykiaiException(
-                        "the rows of '"
-                                + field.getAlias()
-                                + "' are not known: its list has no type");
+                throw new KorykiaiException(Message.of("unnest.no-type", field.getAlias()));
             }
             TypeDescriptor type = UnnestRows.type(rows.element(), field.getName());
             if (type == null) {

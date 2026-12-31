@@ -18,6 +18,7 @@ package ai.koryki.iql.functions.catalog;
 
 import static ai.koryki.iql.functions.FunctionArg.arg;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
 import ai.koryki.iql.SqlSelectRenderer;
@@ -39,10 +40,7 @@ public final class AggregateFunctions {
      * The way out for the three dialects that cannot count distinct combinations at all. Stated
      * once so oracle, mssql and sqlite say the same thing.
      */
-    public static final String COUNT_DISTINCT_HINT =
-            "count distinct combinations with count_distinct(concat(a, <separator>, b)), and pick a "
-                    + "separator that cannot occur in the values — without one, (1, 23) and (12, 3) "
-                    + "are the same combination";
+    public static final Message COUNT_DISTINCT_HINT = Message.of("count-distinct.several");
 
     public static void register(FunctionRegistry r) {
         // Without an argument the result must be COUNT(*), not count(). Only duckdb, sqlite and

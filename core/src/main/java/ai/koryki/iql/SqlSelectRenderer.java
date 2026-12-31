@@ -1506,8 +1506,7 @@ public class SqlSelectRenderer {
     private ai.koryki.iql.typing.RowType rowsOf(Source source) {
         ai.koryki.iql.typing.RowType rows = visibilityContext.rowsOf(source);
         if (rows == null) {
-            throw new KorykiaiException(
-                    "the rows of '" + source.getAlias() + "' are not known: its list has no type");
+            throw new KorykiaiException(Message.of("unnest.no-type", source.getAlias()));
         }
         return rows;
     }

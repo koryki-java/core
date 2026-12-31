@@ -17,6 +17,7 @@
 package ai.koryki.sqlite.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
@@ -141,9 +142,11 @@ public class SqliteDialect implements SqlDialect {
     public String selection(String base, TypeDescriptor baseType, List<Selector> steps) {
         if (!CoreTypeFamily.JSON.equals(baseType.getTypeFamily())) {
             throw new KorykiaiException(
-                    "SQLite cannot select from "
-                            + baseType.portable()
-                            + " with a selector: only JSON is a nested value here");
+                    Message.of(
+                            "selector.unsupported",
+                            "SQLite",
+                            baseType.portable(),
+                            Message.of("selector.only-json")));
         }
         String path =
                 NestedSql.jsonPath(
@@ -296,8 +299,8 @@ public class SqliteDialect implements SqlDialect {
                             case "quarter" -> quarterBegin(d);
                             case "year" -> "date(" + d + ", 'start of year')";
                             default ->
-                                    throw new UnsupportedOperationException(
-                                            "date_trunc unit not supported by SQLite: " + unit);
+                                    throw new KorykiaiException(
+                                            Message.of("date-trunc.unit", unit, "SQLite"));
                         };
                     }
                 }.args(

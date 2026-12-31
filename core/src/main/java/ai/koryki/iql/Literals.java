@@ -17,8 +17,15 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
+import ai.koryki.antlr.Position;
+import ai.koryki.antlr.Range;
+import ai.koryki.antlr.RangeException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.time.DateTimeException;
+import java.util.function.Function;
+import org.antlr.v4.runtime.Token;
 
 public final class Literals {
 
@@ -40,6 +47,29 @@ public final class Literals {
 
     static String quote(String value) {
         return "'" + value.replace("'", "''") + "'";
+    }
+
+    /**
+     * What a token stands for; one that has no value, or too large a one, is refused where it is.
+     */
+    public static <T> T read(Token token, Function<String, T> parse) {
+        String text = token.getText();
+        try {
+            return parse.apply(text);
+        } catch (NumberFormatException e) {
+            throw refused(token, Message.of("number.too-large", text, Integer.MAX_VALUE), e);
+        } catch (DateTimeException e) {
+            throw refused(token, Message.of("temporal.invalid", text), e);
+        }
+    }
+
+    public static int integer(Token token) {
+        return read(token, Integer::parseInt);
+    }
+
+    private static RangeException refused(Token token, Message text, Exception cause) {
+        Position at = Position.start(token);
+        return new RangeException(new Range(at, at), text, cause);
     }
 
     /**

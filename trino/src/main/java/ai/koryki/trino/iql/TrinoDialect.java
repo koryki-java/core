@@ -17,6 +17,7 @@
 package ai.koryki.trino.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
@@ -146,7 +147,7 @@ public class TrinoDialect implements SqlDialect {
                         case "list_filter":
                             if (names.size() != 1) {
                                 throw new KorykiaiException(
-                                        "list_filter with the position as a second parameter is not supported on Trino");
+                                        Message.of("list-filter.position", "Trino"));
                             }
                             return "filter(" + list + ", " + head + " -> " + body + ")";
                         default:
@@ -213,7 +214,7 @@ public class TrinoDialect implements SqlDialect {
                 sql = "element_at(" + sql + ", " + mapKey(type, step) + ")";
             } else {
                 throw new KorykiaiException(
-                        "Trino cannot select from " + type.portable() + " with a selector");
+                        Message.of("selector.unsupported", "Trino", type.portable(), ""));
             }
             type = ai.koryki.iql.typing.Selectors.step(type, step);
         }

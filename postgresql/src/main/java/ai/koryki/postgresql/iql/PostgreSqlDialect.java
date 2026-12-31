@@ -17,6 +17,7 @@
 package ai.koryki.postgresql.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.iql.NestedSql;
@@ -80,8 +81,7 @@ public class PostgreSqlDialect implements SqlDialect {
             // an array of arrays is one multi-dimensional array: it cannot be collected from rows
             // of different lengths ("cannot accumulate arrays of different dimensionality"), and
             // it would mean a different type from the list of lists the query asks for
-            throw new KorykiaiException(
-                    "PostgreSQL cannot return a list of lists from list_transform: its arrays do not nest");
+            throw new KorykiaiException(Message.of("postgresql.list-of-lists"));
         }
         return NestedSql.bindOnce(
                 list,
@@ -234,7 +234,7 @@ public class PostgreSqlDialect implements SqlDialect {
                 sql = arrayStep(sql, step);
             } else {
                 throw new KorykiaiException(
-                        "PostgreSQL cannot select from " + type.portable() + " with a selector");
+                        Message.of("selector.unsupported", "PostgreSQL", type.portable(), ""));
             }
             type = ai.koryki.iql.typing.Selectors.step(type, step);
         }
@@ -337,11 +337,7 @@ public class PostgreSqlDialect implements SqlDialect {
             taken++;
         }
         if (taken < depth) {
-            throw new KorykiaiException(
-                    "PostgreSQL arrays of arrays are multi-dimensional: select a position in every"
-                            + " dimension ("
-                            + depth
-                            + "), as @i@j; a row alone, a slice or a name is NULL or wrong there");
+            throw new KorykiaiException(Message.of("postgresql.dimensions", depth));
         }
         String result = operand(sql) + subscripts;
         java.util.List<Selector> rest = steps.subList(taken, steps.size());
@@ -385,8 +381,7 @@ public class PostgreSqlDialect implements SqlDialect {
                 ListFunctions.supported("list_reduce")
                         .unsupported()
                         .unsupportedHint(
-                                "PostgreSQL has no fold over an array; sum, min, max or string_agg over the"
-                                        + " unnested elements cover the usual cases"));
+                                Message.of("list-reduce.unsupported", "PostgreSQL", "string_agg")));
         // what a list answers about itself: unnest in a scalar subquery for the aggregates, which
         // ignores NULL elements and answers NULL for no rows, as the contract says
         registry.register(ListFunctions.supported("list_size").template("cardinality({0})"));

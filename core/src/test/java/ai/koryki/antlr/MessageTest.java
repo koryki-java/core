@@ -18,17 +18,28 @@ package ai.koryki.antlr;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import ai.koryki.databases.northwind.duckdb.NorthwindService;
+import ai.koryki.iql.DuckdbBaseDialect;
+import ai.koryki.iql.LinkResolver;
+import ai.koryki.iql.SqlQueryRenderer;
 import ai.koryki.iql.validate.Violation;
+import ai.koryki.kql.Generator;
+import ai.koryki.kql.Headers;
+import ai.koryki.kql.QueryRewriter;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class MessageTest {
 
@@ -93,6 +104,51 @@ class MessageTest {
                 "Das passt hier nicht: 'find'. Erwartet: '(', FIND oder WITH; Schlüsselwörter werden"
                         + " großgeschrieben: FIND",
                 syntaxError("find orders o FETCH o.freight"));
+    }
+
+    /** A value the grammar takes and Java does not is refused where it stands, in each language. */
+    @ParameterizedTest
+    @CsvSource(
+            delimiter = '|',
+            value = {
+                "FETCH o.freight LIMIT 99999999999|Die Zahl 99999999999 ist zu groß: höchstens 2147483647|37",
+                "FETCH o.freight ASC 99999999999|Die Zahl 99999999999 ist zu groß: höchstens 2147483647|35",
+                "FILTER o.order_date > \"2026-02-30\" FETCH o.freight|\"2026-02-30\" ist kein gültiges Datum und keine gültige Uhrzeit|37",
+                "FILTER o.order_date > \"2026-01-01\" - 99999999999d FETCH o.freight|Die Zahl 99999999999d ist zu groß: höchstens 2147483647|52",
+            })
+    void aValueThatIsNoneIsRefusedWhereItStands(String rest, String expected, int position) {
+        RangeException e =
+                assertThrows(
+                        RangeException.class, () -> generator().toSql("FIND orders o " + rest));
+        assertEquals(expected, e.getText().in(Locale.GERMAN));
+        assertEquals(position, e.getRange().getStart().getPos());
+    }
+
+    @Test
+    void aRewrittenQueryKeepsTheLanguagesOfAnError() {
+        LinkResolver resolver =
+                NorthwindService.resolver()
+                        .queryRewriter(kql -> new QueryRewriter.Rewrite(kql, r -> r));
+        RangeException e =
+                assertThrows(
+                        RangeException.class,
+                        () ->
+                                generator(resolver)
+                                        .toSql("FIND orders o FETCH o.freight LIMIT 99999999999"));
+        assertEquals(
+                "Le nombre 99999999999 est trop grand\u00a0: au maximum 2147483647",
+                e.getText().in(Locale.FRENCH));
+    }
+
+    private static Generator<Headers> generator() {
+        return generator(NorthwindService.resolver());
+    }
+
+    private static Generator<Headers> generator(LinkResolver resolver) {
+        return new Generator<>(
+                resolver,
+                () -> new SqlQueryRenderer(DuckdbBaseDialect.INSTANCE, ZoneId.of("UTC")),
+                Headers::of);
     }
 
     private static String syntaxError(String kql) throws Exception {
