@@ -29,6 +29,8 @@ public class Table {
     private List<Column> columns;
     private List<String> primaryKey;
     private List<List<String>> uniqueKeys;
+    private List<BusinessKeyColumn> businessKey;
+    private List<String> nameColumns;
     private List<Index> indexes;
 
     public Table() {
@@ -133,6 +135,38 @@ public class Table {
         for (List<String> key : uniqueKeys) {
             this.uniqueKeys.add(key == null ? null : new ArrayList<>(key));
         }
+    }
+
+    /**
+     * The columns by which people know which thing a row is about, such as a customer number beside
+     * a technical primary key; null when the catalog does not say.
+     *
+     * <p>The whole key is a unique key and is relied on like one of {@link #getUniqueKeys}, where
+     * it need not be repeated. Where a thing has several rows, one for each of its versions, at
+     * least one column is {@linkplain BusinessKeyColumn#getOrdered ordered}: the others say which
+     * thing it is, the ordered ones which version, the first of them counting first.
+     */
+    public List<BusinessKeyColumn> getBusinessKey() {
+        return businessKey;
+    }
+
+    public void setBusinessKey(List<BusinessKeyColumn> businessKey) {
+        this.businessKey = businessKey == null ? null : new ArrayList<>(businessKey);
+    }
+
+    /**
+     * The columns that name the thing a row is about, in the order they are read, such as last name
+     * and first name. Null when the catalog does not say, empty when such a thing has no name.
+     *
+     * <p>A name is no key: two things may share one, and a thing may have none. A name that is
+     * unique is stated in {@link #getUniqueKeys} too.
+     */
+    public List<String> getNameColumns() {
+        return nameColumns;
+    }
+
+    public void setNameColumns(List<String> nameColumns) {
+        this.nameColumns = nameColumns == null ? null : new ArrayList<>(nameColumns);
     }
 
     /**

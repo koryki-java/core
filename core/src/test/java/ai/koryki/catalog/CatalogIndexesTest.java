@@ -44,7 +44,6 @@ class CatalogIndexesTest {
               "tables" : [ {
                 "columns" : [ {
                   "name" : "attrs",
-                  "namePos" : 0,
                   "nullable" : true
                 } ],
                 "indexes" : [ {
