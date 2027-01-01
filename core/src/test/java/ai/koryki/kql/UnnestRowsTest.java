@@ -17,6 +17,7 @@
 
 package ai.koryki.kql;
 
+import ai.koryki.catalog.CatalogIndex;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,7 +54,7 @@ class UnnestRowsTest {
         sku.setLabel("Artikelnummer");
         Member element = new Member("position");
         element.setMembers(members("sku", sku, "qty", new Member("menge")));
-        model.getEntity("check_complex")
+        new CatalogIndex(model).entity("check_complex")
                 .orElseThrow()
                 .getAttribute("items")
                 .orElseThrow()

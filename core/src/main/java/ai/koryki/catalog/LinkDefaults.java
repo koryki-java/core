@@ -36,10 +36,12 @@ public final class LinkDefaults {
 
     private final Schema schema;
     private final Model model;
+    private final CatalogIndex index;
 
     public LinkDefaults(Schema schema, Model model) {
         this.schema = schema;
         this.model = model;
+        this.index = new CatalogIndex(model, schema);
     }
 
     private Map<String, List<Link>> pairs;
@@ -61,7 +63,7 @@ public final class LinkDefaults {
     private java.util.Set<String> pairsOf(Link link) {
         java.util.Set<String> pairs = new TreeSet<>();
         for (String name : link.getRelations() == null ? List.<String>of() : link.getRelations()) {
-            schema.getRelation(name)
+            index.relation(name)
                     .ifPresent(
                             r ->
                                     pairs.add(
@@ -85,7 +87,7 @@ public final class LinkDefaults {
             }
             for (String name : link.getRelations()) {
                 Relation r =
-                        schema.getRelation(name)
+                        index.relation(name)
                                 .orElseThrow(
                                         () ->
                                                 new KorykiaiException(

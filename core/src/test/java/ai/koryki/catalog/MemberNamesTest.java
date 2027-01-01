@@ -61,7 +61,7 @@ class MemberNamesTest {
     }
 
     private static Entity entity(Model model) {
-        return model.getEntity("check_complex").orElseThrow();
+        return new CatalogIndex(model).entity("check_complex").orElseThrow();
     }
 
     private static Attribute attribute(Model model, String name) {

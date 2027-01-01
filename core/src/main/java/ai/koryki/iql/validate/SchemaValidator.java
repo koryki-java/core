@@ -120,7 +120,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
     private Message noKey(String identity, String entity) {
         Table table =
                 resolver.getTableIdentifier(entity)
-                        .flatMap(t -> Tables.find(resolver.getSchema(), t))
+                        .flatMap(t -> resolver.getCatalogIndex().table(t))
                         .orElse(null);
         List<List<String>> keys = table == null ? List.of() : Tables.uniqueKeys(table);
         for (List<String> key : keys) {
@@ -253,7 +253,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
 
     private void checkJoinSide(Object anchor, Source source, java.util.List<String> columns) {
         Optional<ai.koryki.catalog.domain.Entity> entity =
-                resolver.getModel().getEntity(source.getName());
+                resolver.getCatalogIndex().entity(source.getName());
         if (entity.isEmpty()) {
             checkJoinSideOfBlock(anchor, source, columns);
             return;
@@ -282,7 +282,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
         }
         BlockColumns blocks = new BlockColumns(resolver, rootVisibility::getBlock);
         Optional<ai.koryki.catalog.domain.Entity> entity =
-                blocks.entity(source.getName()).flatMap(resolver.getModel()::getEntity);
+                blocks.entity(source.getName()).flatMap(resolver.getCatalogIndex()::entity);
         if (entity.isEmpty()) {
             return;
         }
@@ -346,7 +346,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
         }
 
         if (!blockIdToLeadingSourceMap.containsKey(source.getName())) {
-            if (resolver.getModel().getEntity(source.getName()).isEmpty()) {
+            if (resolver.getCatalogIndex().entity(source.getName()).isEmpty()) {
                 violations.add(
                         new Violation(
                                         "schema",
@@ -384,7 +384,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
                 }
             } else {
                 Optional<ai.koryki.catalog.domain.Entity> optional =
-                        resolver.getModel().getEntity(selectTable.getName());
+                        resolver.getCatalogIndex().entity(selectTable.getName());
                 if (optional.isEmpty()) {
                     violations.add(
                             new Violation(

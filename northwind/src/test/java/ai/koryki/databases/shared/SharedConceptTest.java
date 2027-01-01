@@ -100,7 +100,7 @@ class SharedConceptTest {
         for (String column : List.of("home", "work")) {
             var c =
                     ai.koryki.catalog.Tables.column(
-                                    Tables.find(resolver.getSchema(), "check_shared").orElseThrow(),
+                                    resolver.getCatalogIndex().table("check_shared").orElseThrow(),
                                     column)
                             .orElseThrow();
             assertEquals("point", c.getConceptRef(), column);
@@ -108,7 +108,7 @@ class SharedConceptTest {
         }
         var route =
                 ai.koryki.catalog.Tables.column(
-                                Tables.find(resolver.getSchema(), "check_shared").orElseThrow(),
+                                resolver.getCatalogIndex().table("check_shared").orElseThrow(),
                                 "route")
                         .orElseThrow();
         assertEquals(

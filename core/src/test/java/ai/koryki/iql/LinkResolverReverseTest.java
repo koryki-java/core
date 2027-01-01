@@ -70,7 +70,7 @@ class LinkResolverReverseTest {
         // Turning it in place would leave the next caller with a relation facing the wrong way.
         found("shippers", "orders");
 
-        Relation declared = resolver.getSchema().getRelation("fk_orders_shippers").orElseThrow();
+        Relation declared = resolver.getCatalogIndex().relation("fk_orders_shippers").orElseThrow();
         assertEquals("orders", declared.getStartTable());
         assertEquals(List.of("ship_via"), declared.getStartColumns());
     }

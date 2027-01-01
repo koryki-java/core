@@ -88,7 +88,7 @@ public final class SelectorLevels {
             }
             return Optional.empty();
         }
-        Optional<Entity> entity = resolver.getModel().getEntity(source.getName());
+        Optional<Entity> entity = resolver.getCatalogIndex().entity(source.getName());
         return entity.flatMap(e -> e.getAttribute(name))
                 .flatMap(
                         a ->

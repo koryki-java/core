@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.antlr.v4.runtime.BailErrorStrategy;
 import org.antlr.v4.runtime.BufferedTokenStream;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CommonTokenStream;
@@ -33,6 +34,8 @@ import org.antlr.v4.runtime.Lexer;
 import org.antlr.v4.runtime.Parser;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.TokenStream;
+import org.antlr.v4.runtime.atn.PredictionMode;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 public abstract class AbstractReader<L extends Lexer, P extends Parser, C extends ParseTree> {
@@ -102,12 +105,44 @@ public abstract class AbstractReader<L extends Lexer, P extends Parser, C extend
     private long lexduration;
     private long parseduration;
 
-    @SuppressWarnings("unchecked")
     private void parse() {
         if (script != null) {
             return;
         }
         lex();
+        long start = System.currentTimeMillis();
+        if (!parseFast()) {
+            parseFully();
+        }
+        parseduration = System.currentTimeMillis() - start;
+    }
+
+    /**
+     * The first of two stages: SLL prediction, which does not look at the context a rule was called
+     * from and is many times faster where the grammar reads the same text in more than one way. A
+     * tree it builds without an error is the tree full prediction builds. It gives up at the first
+     * thing it cannot read, which is a syntax error or a place that needs that context, and says so
+     * by returning false; it reports nothing itself.
+     */
+    private boolean parseFast() {
+        P fast = createParser(tokens);
+        fast.removeErrorListeners();
+        fast.setErrorHandler(new BailErrorStrategy());
+        fast.getInterpreter().setPredictionMode(PredictionMode.SLL);
+        fast.addParseListener(new DepthLimit(fast, getLimits().maxDepth()));
+        try {
+            script = parseQuery(fast);
+        } catch (ParseCancellationException | LimitExceededException e) {
+            tokens.seek(0);
+            return false;
+        }
+        parser = fast;
+        return true;
+    }
+
+    /** The second stage: full prediction, with recovery and the messages for the writer. */
+    @SuppressWarnings("unchecked")
+    private void parseFully() {
         parser = createParser(tokens);
         parser.removeErrorListeners();
         parser.setErrorHandler(errorStrategy());
@@ -115,7 +150,6 @@ public abstract class AbstractReader<L extends Lexer, P extends Parser, C extend
         parser.addErrorListener(listener);
         DepthLimit depth = new DepthLimit(parser, getLimits().maxDepth());
         parser.addParseListener(depth);
-        long start = System.currentTimeMillis();
         try {
             script = parseQuery(parser);
         } catch (LimitExceededException e) {
@@ -127,7 +161,6 @@ public abstract class AbstractReader<L extends Lexer, P extends Parser, C extend
             panic.add(e.getInterval());
         }
         addParserPanic(listener);
-        parseduration = System.currentTimeMillis() - start;
     }
 
     private void lex() {

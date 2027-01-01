@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class Model {
@@ -89,14 +88,6 @@ public class Model {
 
     public void setEntities(List<Entity> entities) {
         this.entities = new ArrayList<>(entities);
-    }
-
-    public Optional<Entity> getEntity(String name) {
-        return entities.stream().filter(t -> t.getName().equals(name)).findFirst();
-    }
-
-    public Optional<Link> getLink(String name) {
-        return links.stream().filter(t -> t.getName().equals(name)).findFirst();
     }
 
     public String getLabel() {

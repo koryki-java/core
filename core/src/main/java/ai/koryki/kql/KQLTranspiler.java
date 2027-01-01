@@ -16,6 +16,7 @@
  */
 package ai.koryki.kql;
 
+import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.antlr.AbstractReader;
 import ai.koryki.antlr.AbstractTranspiler;
 import ai.koryki.antlr.Bag;
@@ -353,7 +354,7 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
                                 col -> {
                                     C i = infoSupplier.get();
                                     i.setHeader(
-                                            info(getResolver().getModel(), visibility, col.out()));
+                                            info(getResolver().getCatalogIndex(), visibility, col.out()));
                                     i.setTypeDescriptor(col.type());
                                     return i;
                                 })
@@ -378,7 +379,7 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         }
     }
 
-    private static String info(Model schema, IQLVisibilityContext visibility, Out out) {
+    private static String info(CatalogIndex schema, IQLVisibilityContext visibility, Out out) {
         String l =
                 out.getLabel() != null
                         ? out.getLabel()
@@ -388,7 +389,7 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         return l;
     }
 
-    private static String defaultLabel(Model schema, IQLVisibilityContext visibility, Out out) {
+    private static String defaultLabel(CatalogIndex schema, IQLVisibilityContext visibility, Out out) {
 
         if (out.getExpression().getField() != null) {
 
@@ -412,7 +413,7 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
                                 .orElse(key)
                         : key;
             }
-            schema.getEntity(t.getName())
+            schema.entity(t.getName())
                     .ifPresent(
                             x ->
                                     x.getAttribute(out.getExpression().getField().getName())
