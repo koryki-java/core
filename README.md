@@ -65,6 +65,8 @@ dependencies {
 </dependency>
 ```
 
+What changed in each version, including breaking changes, is in the [changelog](./CHANGELOG.md "changelog").
+
 ## Demo Chat Application
 
 ![chat](docs/chat.png)
@@ -124,6 +126,11 @@ It scans the commits being pushed and rejects the push if it finds a credential 
 [gitleaks](https://github.com/gitleaks/gitleaks) when installed, otherwise with a few built-in
 patterns. `git push --no-verify` overrides it for a false positive. The `Secret scan` workflow
 checks the full history on every push as well.
+
+## Releases and Verification
+
+- [Verification](./docs/VERIFICATION.md "how a release is tested") – how a release is tested; the record of each version, with the databases it ran on, is in [`docs/verification`](./docs/verification/ "verification records")
+- [Releases](./docs/RELEASES.md "how releases are protected") – how releases are protected, and how to verify a download
 
 ## Contribution
 
