@@ -65,7 +65,12 @@ public final class VerificationRecord {
                 return "not run";
             }
             if (skipped > 0) {
-                return "**not verified**: " + skipped + " skipped, the server was not reached";
+                // a database that said its version was reached: those tests skipped for another
+                // reason
+                return "**not verified**: "
+                        + skipped
+                        + " skipped"
+                        + (dialect() && database == null ? ", the server was not reached" : "");
             }
             if (dialect() && database == null) {
                 return "**not verified**: the database did not say its version";
