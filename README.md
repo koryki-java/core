@@ -35,7 +35,7 @@ or have a look at [a guide to Koryki Query Language](./docs/LANGUAGE.md "a guide
 
 A demo application is available at: [demo.koryki.ai](https://demo.koryki.ai "(demo.koryki.ai)").
 
-[KQL-Grammar Reference](./docs/KQL_EBNF.md "purpose of the koryki.ai platform")
+[KQL-Grammar Reference](./docs/KQL_EBNF.md "the grammar of KQL")
 
 ## Installation
 
@@ -45,8 +45,8 @@ Add the core transpiler plus whichever database dialect(s) you need:
 
 ```kotlin
 dependencies {
-    implementation("ai.koryki.core:koryki-core:0.4.0")
-    implementation("ai.koryki.core:koryki-duckdb:0.4.0") // or postgresql, oracle, snowflake, sqlite, mariadb, mssql, trino
+    implementation("ai.koryki.core:koryki-core:0.6.0")
+    implementation("ai.koryki.core:koryki-duckdb:0.6.0") // or postgresql, oracle, snowflake, sqlite, mariadb, mssql, trino
 }
 ```
 
@@ -64,6 +64,8 @@ dependencies {
     <version>0.6.0</version>
 </dependency>
 ```
+
+What changed in each version, including breaking changes, is in the [changelog](./CHANGELOG.md "changelog").
 
 ## Demo Chat Application
 
@@ -109,21 +111,10 @@ git submodule update --init
 ./gradlew test
 ```
 
-`test.root` can still be pointed at a different local checkout (e.g. in
-`~/.gradle/gradle.properties`) when developing against unreleased fixture changes; it defaults to
-the submodule when unset. See [`northwind`'s `SPEC.md`](https://github.com/koryki-java/northwind/blob/main/SPEC.md)
-for the corpus's format contract.
+## Releases and Verification
 
-Enable the pre-push hook once per clone, so a key or password is caught before it reaches GitHub:
-
-```
-git config core.hooksPath githooks
-```
-
-It scans the commits being pushed and rejects the push if it finds a credential — with
-[gitleaks](https://github.com/gitleaks/gitleaks) when installed, otherwise with a few built-in
-patterns. `git push --no-verify` overrides it for a false positive. The `Secret scan` workflow
-checks the full history on every push as well.
+- [Verification](./docs/VERIFICATION.md "how a release is tested") – how a release is tested; the record of each version, with the databases it ran on, is in [`docs/verification`](./docs/verification/ "verification records")
+- [Releases](./docs/RELEASES.md "how releases are protected") – how releases are protected, and how to verify a download
 
 ## Contribution
 

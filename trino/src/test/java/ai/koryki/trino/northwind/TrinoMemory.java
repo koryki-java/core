@@ -19,6 +19,7 @@ package ai.koryki.trino.northwind;
 import ai.koryki.databases.cases.Fixtures;
 import ai.koryki.jdbc.ResultProcessor;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -68,6 +69,21 @@ public final class TrinoMemory {
                 System.getProperty("trino.northwind.user"),
                 System.getProperty("trino.northwind.password"),
                 url());
+    }
+
+    /** Runs the statements of a script on the class path, split as the northwind scripts are. */
+    public static void run(Connection connection, String resource) throws SQLException {
+        try (InputStream in = TrinoMemory.class.getResourceAsStream(resource);
+                Statement stmt = connection.createStatement()) {
+            if (in == null) {
+                throw new IllegalStateException("no script " + resource);
+            }
+            for (String sql : statements(new String(in.readAllBytes(), StandardCharsets.UTF_8))) {
+                stmt.execute(sql);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     static String url() {
