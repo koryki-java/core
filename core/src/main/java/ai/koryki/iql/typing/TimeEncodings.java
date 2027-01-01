@@ -16,6 +16,8 @@
  */
 package ai.koryki.iql.typing;
 
+import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.TypeDescriptor;
@@ -147,8 +149,7 @@ public final class TimeEncodings {
             String[] v = new String[6];
             for (int i = 0; i < 6; i++) v[i] = renderer.toSql(args.get(i), indent);
             if (!"0".equals(v[0].trim()) || !"0".equals(v[1].trim()) || !"0".equals(v[2].trim())) {
-                throw new UnsupportedOperationException(
-                        "cannot add a calendar unit (year/month/day) to a TIME value — a time-of-day has no calendar context.");
+                throw new KorykiaiException(Message.of("time.calendar"));
             }
             List<String> terms = new ArrayList<>();
             if (!"0".equals(v[3].trim())) terms.add(v[3] + " * 3600");
@@ -166,17 +167,12 @@ public final class TimeEncodings {
             case HOUR -> c.value() * 3600L;
             case MINUTE -> c.value() * 60L;
             case SECOND -> c.value();
-            case MILLISECOND ->
-                    throw new UnsupportedOperationException(
-                            "millisecond precision is not representable in a seconds-from-midnight TIME.");
+            case MILLISECOND -> throw new KorykiaiException(Message.of("time.millisecond"));
             // DAY and WEEK are calendar (variable-length) units — not 86_400s — so they are
             // rejected on a time-of-day too (FunctionValidator rejects this earlier with a
             // position).
             case DAY, WEEK, YEAR, MONTH, QUARTER ->
-                    throw new UnsupportedOperationException(
-                            "cannot add "
-                                    + c.unit()
-                                    + " to a TIME value — only fixed clock units (h m s) apply to a time-of-day.");
+                    throw new KorykiaiException(Message.of("time.unit", c.unit()));
         };
     }
 
@@ -186,8 +182,7 @@ public final class TimeEncodings {
                         ? unit.substring(1, unit.length() - 1).toUpperCase(Locale.ROOT)
                         : null;
         if (bare == null) {
-            throw new UnsupportedOperationException(
-                    "to_interval unit must be a literal for TIME arithmetic");
+            throw new KorykiaiException(Message.of("to-interval.literal"));
         }
         return switch (bare) {
             case "HOUR", "HOURS" -> value + " * 3600";
@@ -203,14 +198,10 @@ public final class TimeEncodings {
                     "MONTHS",
                     "QUARTER",
                     "QUARTERS" ->
-                    throw new UnsupportedOperationException(
-                            "cannot add "
-                                    + bare
-                                    + " to a TIME value — only fixed clock units (h m s) apply to a time-of-day.");
+                    throw new KorykiaiException(Message.of("time.unit", bare));
             case "MILLISECOND", "MILLISECONDS" ->
-                    throw new UnsupportedOperationException(
-                            "millisecond precision is not representable in a seconds-from-midnight TIME.");
-            default -> throw new IllegalArgumentException("Unknown interval unit: " + unit);
+                    throw new KorykiaiException(Message.of("time.millisecond"));
+            default -> throw new KorykiaiException(Message.of("to-interval.unit", unit));
         };
     }
 }

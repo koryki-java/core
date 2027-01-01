@@ -30,6 +30,7 @@ import ai.koryki.catalog.schema.Table;
 import ai.koryki.iql.Identifier;
 import ai.koryki.iql.LinkResolver;
 import ai.koryki.iql.SqlDialect;
+import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -76,6 +77,7 @@ public class CatalogIdentifierInjectionTest {
                         c.setName(EVIL_COLUMN);
                     }
                 }
+                t.setNameColumns(List.of(EVIL_COLUMN));
             }
         }
         for (Entity e : model.getEntities()) {

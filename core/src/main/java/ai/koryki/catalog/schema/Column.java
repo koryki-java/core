@@ -31,9 +31,6 @@ public class Column {
 
     private Boolean nullable;
 
-    /** Position in the entity's business name, or 0 when the column is not part of it. */
-    private int namePos;
-
     public Column() {}
 
     public Column(String name) {
@@ -54,14 +51,6 @@ public class Column {
 
     public void setNullable(Boolean nullable) {
         this.nullable = nullable;
-    }
-
-    public int getNamePos() {
-        return namePos;
-    }
-
-    public void setNamePos(int namePos) {
-        this.namePos = namePos;
     }
 
     public String getConceptRef() {

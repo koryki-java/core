@@ -6,6 +6,11 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **A table says which thing a row is about**: `Table.businessKey`, the columns people know it by. Where a thing has
+  several versions, the columns that order them are `ordered`, and `nulls` says whether a missing value is the oldest
+  version or the newest. The whole key counts as a unique key. `Tables.thingKey` and `Tables.versionOrder` read it.
+- `Table.nameColumns`, the columns that name the thing a row is about, in the order they are read. A name is no key.
+  `Tables.nameColumns` reads it.
 - `ASC_NULLS_FIRST` and `DESC_NULLS_FIRST` in KQL and IQL, wherever `ASC` and `DESC` stand. SQL's `NULLS FIRST` and
   `NULLS LAST` get a message that names the word to write.
 - `SqlDialect.sortsNullsFirst`, `orderNulls` and `sortsDistinctOutside`, for a dialect of your own: the default is a
@@ -14,9 +19,16 @@ All notable changes to this project are documented here.
   German.
 - `WordedLocaleFormat` has the words of a duration in German, French, Spanish, Italian and Portuguese. It had English
   ones only.
+- The errors that were in English only are messages now, in each language: the ones of the databases (`date_trunc`,
+  lists, selectors, intervals), of `list_sort`, `to_interval` and format masks, and the hint of a function a database
+  does not have.
 
 ### Changed
 
+- **Breaking: the hint of an unsupported function is a `Message`**: `FunctionDefinition.unsupportedHint`,
+  `getUnsupportedHint`, `FunctionRegistry.unsupportedVariadic` and `AggregateFunctions.COUNT_DISTINCT_HINT`.
+- An unknown unit of `date_trunc`, and a duration that does not fit its column or a time of day, is a
+  `KorykiaiException`. It was an `UnsupportedOperationException` or an `IllegalArgumentException`.
 - **Breaking: NULL sorts last, for `ASC` and for `DESC`, on every database**, in the sort of a query, in `OVER (ORDER ...)`
   and in `string_agg` with a sort. The database decided it before: PostgreSQL, Oracle and Snowflake put NULL first for
   `DESC`, SQL Server, MariaDB and SQLite for `ASC`, so a `LIMIT` could return other rows. The SQL says it only where the
@@ -25,6 +37,14 @@ All notable changes to this project are documented here.
 ### Fixed
 
 - `WordedLocaleFormat` falls back to English for a language without words of its own, whatever the language of the JVM.
+- A number that is too large, in `LIMIT`, a sort position, the frame of a window or a duration, and a date that does not
+  exist, such as `"2026-02-30"`, get a message with their position. They ended in an exception of Java.
+- The error of a query that was rewritten keeps its languages. It was in English.
+
+### Removed
+
+- **Breaking: `Column.namePos` is gone.** `Table.nameColumns` says the name. A `db.json` that still has `namePos` loads
+  without a message and without a name: turn it into `nameColumns` first.
 
 ## [0.6.0] - 2026-12-29
 

@@ -24,6 +24,7 @@ import ai.koryki.antlr.RangeException;
 import ai.koryki.catalog.schema.Relation;
 import ai.koryki.iql.BlockColumns;
 import ai.koryki.iql.LinkResolver;
+import ai.koryki.iql.Literals;
 import ai.koryki.iql.SelectScopeCollector;
 import ai.koryki.iql.logic.Normalizer;
 import ai.koryki.iql.query.*;
@@ -173,7 +174,7 @@ public class KQLQueryMapper {
         }
 
         if (select.limitClause() != null && select.limitClause().INT() != null) {
-            int limit = Integer.parseInt(select.limitClause().INT().getText());
+            int limit = Literals.integer(select.limitClause().INT().getSymbol());
             if (limit > 0) {
                 bean.setLimit(limit);
             }
@@ -486,14 +487,9 @@ public class KQLQueryMapper {
                             fromTable.getName(),
                             toTable.getName());
             if (l.isEmpty()) {
-                throw new KorykiaiException(
-                        fromTable.getAlias()
-                                + " "
-                                + fromTable.getName()
-                                + " "
-                                + toTable.getName()
-                                + " "
-                                + toTable.getAlias());
+                throw new RangeException(
+                        Range.of(iqlToContext, toTable),
+                        Message.of("link.none", fromTable.getName(), toTable.getName()));
             }
             e.setCrit(l.get());
         }
@@ -536,7 +532,7 @@ public class KQLQueryMapper {
 
         int i = 0;
         if (fetch.idx != null) {
-            i = Integer.parseInt(fetch.idx.getText());
+            i = Literals.integer(fetch.idx);
         }
         ;
         if (fetch.label != null) {
@@ -561,7 +557,7 @@ public class KQLQueryMapper {
         o.setNullsFirst(nullsFirst);
         int i = 0;
         if (fetch.idx != null) {
-            i = Integer.parseInt(fetch.idx.getText());
+            i = Literals.integer(fetch.idx);
         } else {
             i = idx;
         }
@@ -727,7 +723,7 @@ public class KQLQueryMapper {
         Selection selection = new Selection();
         selection.setBase(toExpression(base));
         for (KQLParser.SelectorContext step : steps) {
-            selection.getSelectors().add(ai.koryki.iql.IQLQueryMapper.toSelector(step.getText()));
+            selection.getSelectors().add(ai.koryki.iql.IQLQueryMapper.toSelector(step));
         }
         Expression bean = build(expression, Expression::new);
         bean.setSelection(selection);
@@ -748,13 +744,20 @@ public class KQLQueryMapper {
         Expression bean = build(date, Expression::new);
 
         if (date.TIME_STRING() != null) {
-            bean.setLocalTime(LocalTime.parse(unquoteDouble(date.TIME_STRING().getText())));
+            bean.setLocalTime(
+                    Literals.read(
+                            date.TIME_STRING().getSymbol(),
+                            t -> LocalTime.parse(unquoteDouble(t))));
         } else if (date.TIMESTAMP_STRING() != null) {
             bean.setLocalDateTime(
-                    LocalDateTime.parse(
-                            unquoteDouble(date.TIMESTAMP_STRING().getText()), TIMESTAMP_FMT));
+                    Literals.read(
+                            date.TIMESTAMP_STRING().getSymbol(),
+                            t -> LocalDateTime.parse(unquoteDouble(t), TIMESTAMP_FMT)));
         } else if (date.DATE_STRING() != null) {
-            bean.setLocalDate(LocalDate.parse(unquoteDouble(date.DATE_STRING().getText())));
+            bean.setLocalDate(
+                    Literals.read(
+                            date.DATE_STRING().getSymbol(),
+                            t -> LocalDate.parse(unquoteDouble(t))));
         } else if (date.DURATION() != null) {
             bean.setDuration(toDuration(date.DURATION()));
         }
@@ -762,7 +765,7 @@ public class KQLQueryMapper {
     }
 
     public Duration toDuration(TerminalNode duration) {
-        return Time.duration(duration.getText());
+        return Literals.read(duration.getSymbol(), Time::duration);
     }
 
     /** The text of a double-quoted literal, as the value it stands for. */
@@ -844,7 +847,7 @@ public class KQLQueryMapper {
     public Limit toFrameBound(KQLParser.Frame_boundContext limit) {
 
         if (limit.INT() != null) {
-            int i = Integer.parseInt(limit.INT().getText());
+            int i = Literals.integer(limit.INT().getSymbol());
             if (limit.FOLLOWING() != null) {
                 return build(limit, () -> Limit.FOLLOWING(i));
             } else if (limit.PRECEDING() != null) {

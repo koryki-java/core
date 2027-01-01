@@ -111,7 +111,7 @@ FETCH o.order_id, o.freight, rank() OVER (ORDER o.freight DESC) freight_rank
 
 ### Generated SQL
 
-**all dialects**
+**duckdb · mssql · mariadb · sqlite · trino**
 
 ```sql
 -- rank: position by freight, heaviest first. Equal freights share a rank and the next one skips.
@@ -124,6 +124,12 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| oracle · snowflake · postgresql | `, rank() OVER ( ORDER BY o.freight DESC NULLS LAST) AS freight_rank` |
 
 
 ## dense_rank
@@ -143,7 +149,7 @@ FETCH o.order_id, o.freight, dense_rank() OVER (ORDER o.freight DESC) freight_ra
 
 ### Generated SQL
 
-**all dialects**
+**duckdb · mssql · mariadb · sqlite · trino**
 
 ```sql
 -- dense_rank: like rank, but the numbering has no gaps after a tie.
@@ -156,6 +162,12 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| oracle · snowflake · postgresql | `, dense_rank() OVER ( ORDER BY o.freight DESC NULLS LAST) AS freight_rank` |
 
 
 ## percent_rank
@@ -175,7 +187,7 @@ FETCH o.order_id, o.freight, percent_rank() OVER (ORDER o.freight) freight_perce
 
 ### Generated SQL
 
-**all dialects**
+**duckdb · oracle · postgresql · trino**
 
 ```sql
 -- percent_rank: where each order's freight sits between the lightest (0) and the heaviest (1) shipped to France.
@@ -188,6 +200,13 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql · mariadb | `, percent_rank() OVER ( ORDER BY CASE WHEN o.freight IS NULL THEN 1 ELSE 0 END, o.freight) AS freight_percentile` |
+| snowflake · sqlite | `, percent_rank() OVER ( ORDER BY o.freight NULLS LAST) AS freight_percentile` |
 
 
 ## cume_dist
@@ -207,7 +226,7 @@ FETCH o.order_id, o.freight, round(cume_dist() OVER (ORDER o.freight), 4) freigh
 
 ### Generated SQL
 
-**duckdb · oracle · snowflake · mssql · mariadb · sqlite · trino**
+**duckdb · oracle · trino**
 
 ```sql
 -- cume_dist: the share of orders to France that were no heavier in freight than this one.
@@ -225,6 +244,8 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
+| mssql · mariadb | `, round(cume_dist() OVER ( ORDER BY CASE WHEN o.freight IS NULL THEN 1 ELSE 0 END, o.freight), 4) AS freight_share` |
+| snowflake · sqlite | `, round(cume_dist() OVER ( ORDER BY o.freight NULLS LAST), 4) AS freight_share` |
 | postgresql | `, round(CAST(cume_dist() OVER ( ORDER BY o.freight) AS numeric), 4) AS freight_share` |
 
 
@@ -247,7 +268,7 @@ FETCH o.order_id, o.freight, first_value(o.freight) OVER (ORDER o.freight, o.ord
 
 ### Generated SQL
 
-**all dialects**
+**duckdb · oracle · postgresql · trino**
 
 ```sql
 -- first_value: the lightest freight shipped to France, next to each order.
@@ -260,6 +281,13 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql · mariadb | `, first_value(o.freight) OVER ( ORDER BY CASE WHEN o.freight IS NULL THEN 1 ELSE 0 END, o.freight, o.order_id) AS lightest` |
+| snowflake · sqlite | `, first_value(o.freight) OVER ( ORDER BY o.freight NULLS LAST, o.order_id) AS lightest` |
 
 
 ## last_value
@@ -281,7 +309,7 @@ FETCH o.order_id, o.freight, last_value(o.freight) OVER (ORDER o.freight, o.orde
 
 ### Generated SQL
 
-**all dialects**
+**duckdb · oracle · postgresql · trino**
 
 ```sql
 -- last_value: the heaviest freight shipped to France, next to each order.
@@ -294,6 +322,13 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql · mariadb | `, last_value(o.freight) OVER ( ORDER BY CASE WHEN o.freight IS NULL THEN 1 ELSE 0 END, o.freight, o.order_id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS heaviest` |
+| snowflake · sqlite | `, last_value(o.freight) OVER ( ORDER BY o.freight NULLS LAST, o.order_id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS heaviest` |
 
 
 ## nth_value
@@ -318,7 +353,7 @@ FETCH o.order_id, o.freight, nth_value(o.freight, 2) OVER (ORDER o.freight, o.or
 
 ### Generated SQL
 
-**duckdb · oracle · snowflake · postgresql · mariadb · sqlite · trino**
+**duckdb · oracle · postgresql · trino**
 
 ```sql
 -- nth_value: the second lightest freight shipped to France, next to each order.
@@ -331,6 +366,13 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| snowflake · sqlite | `, nth_value(o.freight, 2) OVER ( ORDER BY o.freight NULLS LAST, o.order_id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS second_lightest` |
+| mariadb | `, nth_value(o.freight, 2) OVER ( ORDER BY CASE WHEN o.freight IS NULL THEN 1 ELSE 0 END, o.freight, o.order_id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS second_lightest` |
 
 Unsupported: **mssql**
 
@@ -356,7 +398,7 @@ FETCH o.order_id, o.freight, ntile(4) OVER (ORDER o.freight) quartile
 
 ### Generated SQL
 
-**all dialects**
+**duckdb · oracle · postgresql · trino**
 
 ```sql
 -- ntile: split the orders into four groups of near-equal size by freight — quartiles.
@@ -369,6 +411,13 @@ FROM
 WHERE
   o.ship_country = 'France'
 ```
+
+The remaining dialects differ only in this expression:
+
+| Dialect | Expression |
+|---|---|
+| mssql · mariadb | `, ntile(4) OVER ( ORDER BY CASE WHEN o.freight IS NULL THEN 1 ELSE 0 END, o.freight) AS quartile` |
+| snowflake · sqlite | `, ntile(4) OVER ( ORDER BY o.freight NULLS LAST) AS quartile` |
 
 
 ## lag

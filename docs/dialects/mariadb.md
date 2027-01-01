@@ -156,7 +156,7 @@ What is specific to mariadb: the rendering column is filled in only where this d
 | starts_with | string | scalar | overridden | `(LEFT(string, CHAR_LENGTH(prefix)) = prefix)` |  |
 | stddev_pop | aggregate | aggregate | standard |  |  |
 | stddev_samp | aggregate | aggregate | standard |  |  |
-| string_agg | aggregate | aggregate | overridden | `GROUP_CONCAT(value SEPARATOR separator)`<br>`GROUP_CONCAT(value ORDER BY order_by SEPARATOR separator)` | no OVER clause |
+| string_agg | aggregate | aggregate | overridden | `GROUP_CONCAT(value SEPARATOR separator)`<br>`GROUP_CONCAT(value ORDER BY CASE WHEN order_by IS NULL THEN 1 ELSE 0 END, order_by SEPARATOR separator)` | no OVER clause |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
 | tan | math | scalar | standard |  |  |

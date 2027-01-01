@@ -156,7 +156,7 @@ What is specific to snowflake: the rendering column is filled in only where this
 | starts_with | string | scalar | overridden | `STARTSWITH(string, prefix)` |  |
 | stddev_pop | aggregate | aggregate | standard |  |  |
 | stddev_samp | aggregate | aggregate | standard |  |  |
-| string_agg | aggregate | aggregate | overridden | `LISTAGG(value, separator)`<br>`LISTAGG(value, separator) WITHIN GROUP (ORDER BY order_by)` | no OVER clause |
+| string_agg | aggregate | aggregate | overridden | `LISTAGG(value, separator)`<br>`LISTAGG(value, separator) WITHIN GROUP (ORDER BY order_by NULLS LAST)` | no OVER clause |
 | substring | string | scalar | standard |  |  |
 | sum | aggregate | aggregate | standard |  |  |
 | tan | math | scalar | standard |  |  |

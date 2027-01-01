@@ -17,6 +17,9 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
+import ai.koryki.antlr.Range;
+import ai.koryki.antlr.RangeException;
 import ai.koryki.iql.functions.MathOp;
 import ai.koryki.iql.logic.Normalizer;
 import ai.koryki.iql.query.*;
@@ -31,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.RuleContext;
 import org.antlr.v4.runtime.tree.TerminalNode;
 
@@ -159,7 +163,7 @@ public class IQLQueryMapper {
                 bean.getOrder().add(toOrder(o));
             }
             if (select.limitClause() != null) {
-                bean.setLimit(Integer.parseInt(select.limitClause().INT().getText()));
+                bean.setLimit(Literals.integer(select.limitClause().INT().getSymbol()));
             }
             return bean;
         }
@@ -298,7 +302,7 @@ public class IQLQueryMapper {
         }
 
         if (out.idx != null) {
-            bean.setIdx(Integer.parseInt(out.idx.getText()));
+            bean.setIdx(Literals.integer(out.idx));
         }
         return bean;
     }
@@ -437,11 +441,19 @@ public class IQLQueryMapper {
         Selection selection = new Selection();
         selection.setBase(toExpression(base));
         for (IQLParser.SelectorContext step : steps) {
-            selection.getSelectors().add(toSelector(step.getText()));
+            selection.getSelectors().add(toSelector(step));
         }
         Expression bean = build(expression, Expression::new);
         bean.setSelection(selection);
         return bean;
+    }
+
+    public static Selector toSelector(ParserRuleContext step) {
+        try {
+            return toSelector(step.getText());
+        } catch (KorykiaiException e) {
+            throw new RangeException(Range.range(step), e.getText(), e);
+        }
     }
 
     public static Selector toSelector(String token) {
@@ -473,7 +485,8 @@ public class IQLQueryMapper {
         try {
             return Integer.parseInt(digits);
         } catch (NumberFormatException e) {
-            throw new KorykiaiException("selector index out of range: " + token, e);
+            throw new KorykiaiException(
+                    Message.of("number.too-large", token, Integer.MAX_VALUE), e);
         }
     }
 
@@ -534,13 +547,13 @@ public class IQLQueryMapper {
     public Limit toLimit(IQLParser.LimitContext limit) {
 
         if (limit.INT() != null) {
-            int i = Integer.parseInt(limit.INT().getText());
+            int i = Literals.integer(limit.INT().getSymbol());
             if (limit.FOLLOWING() != null) {
                 return build(limit, () -> Limit.FOLLOWING(i));
             } else if (limit.PRECEDING() != null) {
                 return build(limit, () -> Limit.PRECEDING(i));
             } else {
-                throw new KorykiaiException("invalid limit");
+                throw new RangeException(Range.range(limit), Message.of("window.limit"));
             }
         } else if (limit.CURRENT() != null) {
             return build(limit, Limit::CURRENT_ROW);
@@ -550,10 +563,10 @@ public class IQLQueryMapper {
             } else if (limit.PRECEDING() != null) {
                 return build(limit, Limit::UNBOUNDED_PRECEDING);
             } else {
-                throw new KorykiaiException("invalid limit");
+                throw new RangeException(Range.range(limit), Message.of("window.limit"));
             }
         } else {
-            throw new KorykiaiException("invalid limit");
+            throw new RangeException(Range.range(limit), Message.of("window.limit"));
         }
     }
 
@@ -586,13 +599,20 @@ public class IQLQueryMapper {
         Expression bean = build(date, Expression::new);
 
         if (date.TIME_STRING() != null) {
-            bean.setLocalTime(LocalTime.parse(unquoteDouble(date.TIME_STRING().getText())));
+            bean.setLocalTime(
+                    Literals.read(
+                            date.TIME_STRING().getSymbol(),
+                            t -> LocalTime.parse(unquoteDouble(t))));
         } else if (date.TIMESTAMP_STRING() != null) {
             bean.setLocalDateTime(
-                    LocalDateTime.parse(
-                            unquoteDouble(date.TIMESTAMP_STRING().getText()), TIMESTAMP_FMT));
+                    Literals.read(
+                            date.TIMESTAMP_STRING().getSymbol(),
+                            t -> LocalDateTime.parse(unquoteDouble(t), TIMESTAMP_FMT)));
         } else if (date.DATE_STRING() != null) {
-            bean.setLocalDate(LocalDate.parse(unquoteDouble(date.DATE_STRING().getText())));
+            bean.setLocalDate(
+                    Literals.read(
+                            date.DATE_STRING().getSymbol(),
+                            t -> LocalDate.parse(unquoteDouble(t))));
         } else if (date.DURATION() != null) {
             bean.setDuration(toDuration(date.DURATION()));
         }
@@ -600,7 +620,7 @@ public class IQLQueryMapper {
     }
 
     public Duration toDuration(TerminalNode duration) {
-        return Time.duration(duration.getText());
+        return Literals.read(duration.getSymbol(), Time::duration);
     }
 
     /** The text of a double-quoted literal, as the value it stands for. */
@@ -719,7 +739,7 @@ public class IQLQueryMapper {
         }
         bean.setNullsFirst(order.ASC_NULLS_FIRST() != null || order.DESC_NULLS_FIRST() != null);
         if (order.idx != null) {
-            bean.setIdx(Integer.parseInt(order.idx.getText()));
+            bean.setIdx(Literals.integer(order.idx));
         }
 
         return bean;
@@ -729,7 +749,7 @@ public class IQLQueryMapper {
         Group bean = build(group, Group::new);
         bean.setExpression(toExpression(group.expression()));
         if (group.idx != null) {
-            bean.setIdx(Integer.parseInt(group.idx.getText()));
+            bean.setIdx(Literals.integer(group.idx));
         }
         return bean;
     }

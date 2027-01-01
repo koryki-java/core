@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql.functions;
 
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.iql.SqlSelectRenderer;
 import ai.koryki.iql.query.Expression;
@@ -53,7 +54,7 @@ public class FunctionDefinition {
      * where a real alternative exists: "not supported here" leaves someone stuck, while {@code
      * count_distinct} on Oracle has a concrete way out that nobody guesses on their own.
      */
-    private String unsupportedHint;
+    private Message unsupportedHint;
 
     private Fixity fixity = Fixity.PREFIX;
 
@@ -237,12 +238,12 @@ public class FunctionDefinition {
         return this;
     }
 
-    public FunctionDefinition unsupportedHint(String hint) {
+    public FunctionDefinition unsupportedHint(Message hint) {
         this.unsupportedHint = hint;
         return this;
     }
 
-    public String getUnsupportedHint() {
+    public Message getUnsupportedHint() {
         return unsupportedHint;
     }
 

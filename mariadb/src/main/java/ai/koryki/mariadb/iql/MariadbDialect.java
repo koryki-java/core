@@ -17,6 +17,7 @@
 package ai.koryki.mariadb.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
@@ -350,9 +351,11 @@ public class MariadbDialect implements SqlDialect {
     public String selection(String base, TypeDescriptor baseType, List<Selector> steps) {
         if (!CoreTypeFamily.JSON.equals(baseType.getTypeFamily())) {
             throw new KorykiaiException(
-                    "MariaDB cannot select from "
-                            + baseType.portable()
-                            + " with a selector: only JSON is a nested value here");
+                    Message.of(
+                            "selector.unsupported",
+                            "MariaDB",
+                            baseType.portable(),
+                            Message.of("selector.only-json")));
         }
         // no bind-once, unlike the other dialects: a derived table in FROM cannot refer to the
         // outer query here ("Unknown table"), so the base is written wherever it is needed
@@ -404,8 +407,7 @@ public class MariadbDialect implements SqlDialect {
         } else if (CoreTypeFamily.TEXT.equals(family)) {
             return "VARCHAR(4000)";
         }
-        throw new KorykiaiException(
-                "a JSON member of " + type.portable() + " is not read as a column");
+        throw new KorykiaiException(Message.of("json.no-value", type.portable()));
     }
 
     private static String backtick(String name) {
@@ -577,8 +579,8 @@ public class MariadbDialect implements SqlDialect {
                                             + ") - 1) * 3 MONTH)";
                             case "year" -> "MAKEDATE(YEAR(" + d + "), 1)";
                             default ->
-                                    throw new UnsupportedOperationException(
-                                            "date_trunc unit not supported by MariaDB: " + unit);
+                                    throw new KorykiaiException(
+                                            Message.of("date-trunc.unit", unit, "MariaDB"));
                         };
                     }
                 }.args(

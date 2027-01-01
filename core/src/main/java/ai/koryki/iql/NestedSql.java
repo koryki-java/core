@@ -17,6 +17,7 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.iql.query.Selector;
 import java.util.ArrayList;
@@ -189,10 +190,7 @@ public final class NestedSql {
                     path.append('[').append(n - 1).append(']');
                 } else if (end == FromEnd.NONE) {
                     throw new KorykiaiException(
-                            "a JSON path in "
-                                    + dialect
-                                    + " has no position from the end: "
-                                    + IQLSerializer.selector(step));
+                            Message.of("json.from-end", dialect, IQLSerializer.selector(step)));
                 } else if (end == FromEnd.LAST) {
                     path.append(n == -1 ? "[last]" : "[last-" + (-n - 1) + "]");
                 } else {

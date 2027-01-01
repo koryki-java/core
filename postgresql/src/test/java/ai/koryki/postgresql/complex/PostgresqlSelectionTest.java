@@ -165,7 +165,8 @@ class PostgresqlSelectionTest {
                         RuntimeException.class,
                         () -> sql("list_reduce(t.scores, (a, b) -> a + b)"));
 
-        assertTrue(String.valueOf(e.getMessage()).contains("fold over an array"), e.getMessage());
+        assertTrue(
+                String.valueOf(e.getMessage()).contains("fold over a collection"), e.getMessage());
     }
 
     private static String nestedTransforms(int depth) {

@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ai.koryki.catalog.schema.BusinessKeyColumn;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.IndexKey;
@@ -61,6 +62,21 @@ class TablesTest {
         t.setUniqueKeys(List.of(List.of("a", "b")));
         assertTrue(Tables.isKey(t, List.of("a", "b")));
         assertFalse(Tables.isKey(t, List.of("a")), "part of a composite unique key");
+    }
+
+    @Test
+    void theWholeBusinessKeyIsAKeyAndTheThingAloneIsNot() {
+        Table t = notNull(table(), "a", "b");
+        t.setBusinessKey(
+                List.of(new BusinessKeyColumn("a"), new BusinessKeyColumn("b", true, null)));
+        assertTrue(Tables.hasKeyInformation(t));
+        assertTrue(Tables.isKey(t, List.of("a", "b")));
+        assertFalse(Tables.isKey(t, List.of("a")), "a thing has several versions");
+        assertEquals(List.of(List.of("a", "b")), Tables.identifying(t));
+
+        t.setBusinessKey(List.of(new BusinessKeyColumn("a")));
+        assertTrue(Tables.isKey(t, List.of("a")), "one row for each thing");
+        assertEquals(List.of(), Tables.versionOrder(t));
     }
 
     @Test

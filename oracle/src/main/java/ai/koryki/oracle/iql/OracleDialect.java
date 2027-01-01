@@ -17,6 +17,7 @@
 package ai.koryki.oracle.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.CoreTypeEncoding;
 import ai.koryki.catalog.types.CoreTypeFamily;
 import ai.koryki.catalog.types.Families;
@@ -496,7 +497,7 @@ public class OracleDialect implements SqlDialect {
                 sql = sql + "." + attribute(type, step);
             } else {
                 throw new KorykiaiException(
-                        "Oracle cannot select from " + type.portable() + " with a selector");
+                        Message.of("selector.unsupported", "Oracle", type.portable(), ""));
             }
             type = ai.koryki.iql.typing.Selectors.step(type, step);
         }
@@ -573,10 +574,7 @@ public class OracleDialect implements SqlDialect {
         } else if (CoreTypeFamily.DATE.equals(family)) {
             return "SYS.ODCIDATELIST";
         }
-        throw new KorykiaiException(
-                "Oracle cannot build a list of "
-                        + element.portable()
-                        + ": only lists of text, numbers and dates, which the generic collection types hold");
+        throw new KorykiaiException(Message.of("oracle.list-type", element.portable()));
     }
 
     private static final Pattern PLAIN_ATTRIBUTE = Pattern.compile("[a-z][a-z0-9_]*");
@@ -596,11 +594,7 @@ public class OracleDialect implements SqlDialect {
             boolean ordinal,
             String condition) {
         if (outer && condition != null) {
-            throw new KorykiaiException(
-                    "Oracle cannot filter the rows of an outer unnest ("
-                            + alias
-                            + "): OUTER APPLY takes no condition. Filter after the join, or use an"
-                            + " inner join");
+            throw new KorykiaiException(Message.of("unnest.outer", "Oracle", alias));
         }
         return (outer ? "OUTER" : "CROSS") + " APPLY TABLE(" + list + ") " + alias;
     }
@@ -614,10 +608,7 @@ public class OracleDialect implements SqlDialect {
     @Override
     public String unnestColumn(String alias, TypeDescriptor element, String column) {
         if (ai.koryki.iql.typing.UnnestRows.ORDINAL.equals(column)) {
-            throw new KorykiaiException(
-                    "Oracle has no position for the elements of a collection in a lateral join:"
-                            + " 'ordinal' is not available on "
-                            + alias);
+            throw new KorykiaiException(Message.of("unnest.position", "Oracle", alias));
         }
         return CoreTypeFamily.STRUCT.equals(element.getTypeFamily())
                 ? alias + "." + NestedSql.identifier(column, PLAIN_ATTRIBUTE)
@@ -674,7 +665,7 @@ public class OracleDialect implements SqlDialect {
     public String jsonList(String json, TypeDescriptor element) {
         boolean text = CoreTypeFamily.TEXT.equals(element.getTypeFamily());
         if (CoreTypeFamily.BOOLEAN.equals(element.getTypeFamily())) {
-            throw new KorykiaiException("Oracle cannot read a JSON array of booleans as a list");
+            throw new KorykiaiException(Message.of("oracle.list-booleans"));
         }
         return "CASE WHEN JSON_VALUE("
                 + json
@@ -762,9 +753,7 @@ public class OracleDialect implements SqlDialect {
 
     private static void noAggregateList(Expression list) {
         if (ai.koryki.iql.validate.FunctionValidator.containsAggregate(list)) {
-            throw new KorykiaiException(
-                    "on Oracle the list of list_agg can be shown or sorted with list_sort and"
-                            + " nothing else: TABLE() cannot read an aggregate (ORA-00934)");
+            throw new KorykiaiException(Message.of("oracle.list-agg"));
         }
     }
 
@@ -812,11 +801,7 @@ public class OracleDialect implements SqlDialect {
      */
     private static void refuseJsonList(String function, String list) {
         if (list.contains("JSON_TABLE(")) {
-            throw new KorykiaiException(
-                    function
-                            + " cannot be applied to a JSON array on Oracle: the list is built"
-                            + " inside a derived table, where Oracle returns nothing."
-                            + " The list functions without a lambda work.");
+            throw new KorykiaiException(Message.of("json.lambda", function, "Oracle"));
         }
     }
 
@@ -887,8 +872,7 @@ public class OracleDialect implements SqlDialect {
                 ListFunctions.supported("list_reduce")
                         .unsupported()
                         .unsupportedHint(
-                                "Oracle has no fold over a collection; sum, min, max or listagg over"
-                                        + " TABLE(list) cover the usual cases"));
+                                Message.of("list-reduce.unsupported", "Oracle", "listagg")));
         // what a list answers about itself, through TABLE(); a NULL list has no rows, so the size
         // and the membership say NULL for it explicitly, and the aggregates are NULL on their own
         registry.register(
@@ -1228,9 +1212,7 @@ public class OracleDialect implements SqlDialect {
                                         || !"0".equals(vals[4].trim())
                                         || !"0".equals(vals[5].trim());
                         if (hasYM && hasDS) {
-                            throw new UnsupportedOperationException(
-                                    "Oracle cannot represent a mixed YEAR-TO-MONTH + DAY-TO-SECOND interval as a standalone value. "
-                                            + "Use date arithmetic: date + to_interval(...) instead.");
+                            throw new KorykiaiException(Message.of("to-interval.mixed"));
                         }
                         List<String> parts = new java.util.ArrayList<>();
                         if (!"0".equals(vals[0].trim()))
@@ -1445,8 +1427,8 @@ public class OracleDialect implements SqlDialect {
                             case "quarter" -> "TRUNC(" + d + ", 'Q')";
                             case "year" -> "TRUNC(" + d + ", 'YYYY')";
                             default ->
-                                    throw new UnsupportedOperationException(
-                                            "date_trunc unit not supported by Oracle: " + unit);
+                                    throw new KorykiaiException(
+                                            Message.of("date-trunc.unit", unit, "Oracle"));
                         };
                     }
                 }.args(
@@ -1562,9 +1544,7 @@ public class OracleDialect implements SqlDialect {
     @Override
     public String durationLiteral(Duration duration) {
         if (isMixedInterval(duration)) {
-            throw new UnsupportedOperationException(
-                    "Oracle cannot represent a mixed YEAR-TO-MONTH + DAY-TO-SECOND interval as a standalone value. "
-                            + "Use date arithmetic: date + duration instead.");
+            throw new KorykiaiException(Message.of("duration.mixed", duration));
         }
         return duration.getComponents().stream()
                 .map(OracleDialect::oracleIntervalComponent)

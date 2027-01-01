@@ -17,6 +17,7 @@
 package ai.koryki.iql;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.antlr.Message;
 import ai.koryki.catalog.types.*;
 import ai.koryki.iql.functions.ConditionalReconciler;
 import ai.koryki.iql.functions.Fixity;
@@ -685,12 +686,7 @@ public interface SqlDialect {
             case FLOAT -> "DOUBLE";
             case DECIMAL -> "DECIMAL(38, 10)";
             case TEXT -> "VARCHAR";
-            default ->
-                    throw new KorykiaiException(
-                            getClass().getSimpleName()
-                                    + " has no cast to "
-                                    + type.portable()
-                                    + " inside JSON");
+            default -> throw new KorykiaiException(Message.of("json.no-value", type.portable()));
         };
     }
 

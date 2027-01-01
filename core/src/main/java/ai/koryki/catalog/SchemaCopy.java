@@ -16,6 +16,7 @@
  */
 package ai.koryki.catalog;
 
+import ai.koryki.catalog.schema.BusinessKeyColumn;
 import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Concept;
 import ai.koryki.catalog.schema.Entry;
@@ -66,6 +67,16 @@ public final class SchemaCopy {
                 tabpe.getColumns().stream().map(c -> deepCopy(c)).collect(Collectors.toList()));
         copy.setPrimaryKey(tabpe.getPrimaryKey());
         copy.setUniqueKeys(tabpe.getUniqueKeys());
+        copy.setNameColumns(tabpe.getNameColumns());
+        if (tabpe.getBusinessKey() != null) {
+            copy.setBusinessKey(
+                    tabpe.getBusinessKey().stream()
+                            .map(
+                                    k ->
+                                            new BusinessKeyColumn(
+                                                    k.getColumn(), k.getOrdered(), k.getNulls()))
+                            .toList());
+        }
         if (tabpe.getIndexes() != null) {
             copy.setIndexes(
                     tabpe.getIndexes().stream().map(i -> deepCopy(i)).collect(Collectors.toList()));
@@ -99,7 +110,6 @@ public final class SchemaCopy {
 
         copy.setName(column.getName());
         copy.setNullable(column.getNullable());
-        copy.setNamePos(column.getNamePos());
         copy.setConceptRef(column.getConceptRef());
         if (column.getConcept() != null) {
             copy.setConcept(deepCopy(column.getConcept()));

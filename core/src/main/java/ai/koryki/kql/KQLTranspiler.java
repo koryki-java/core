@@ -178,7 +178,7 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
                 throw e;
             }
             throw new ai.koryki.antlr.RangeException(
-                    rw.map().toOriginal(e.getRange()), e.getMessage(), e);
+                    rw.map().toOriginal(e.getRange()), e.getText(), e);
         }
     }
 

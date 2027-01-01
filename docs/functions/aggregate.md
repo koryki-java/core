@@ -523,7 +523,7 @@ FETCH o.ship_country ASC, approx_count_distinct(o.customer_id) customers
 
 ### Generated SQL
 
-**duckdb · oracle · snowflake · mssql**
+**duckdb · oracle**
 
 ```sql
 -- approx_count_distinct: roughly how many different customers ordered from each of three ship countries. The count is a sketch, exact for a handful of values and within a few percent for millions.
@@ -544,6 +544,8 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
+| mssql | `CASE WHEN o.ship_country IS NULL THEN 1 ELSE 0 END, o.ship_country ASC` |
+| snowflake | `o.ship_country ASC NULLS LAST` |
 | trino | `, APPROX_DISTINCT(o.customer_id) AS customers` |
 
 Unsupported: **mariadb**, **postgresql**, **sqlite**
@@ -570,13 +572,13 @@ FETCH o.ship_country ASC, round(approx_percentile(o.freight, 1), 2) top_freight
 
 ### Generated SQL
 
-**snowflake · trino**
+**duckdb**
 
 ```sql
 -- approx_percentile: the highest freight of each ship country, read as the 100th percentile.
 SELECT
   o.ship_country
-, round(approx_percentile(o.freight, 1), 2) AS top_freight
+, round(approx_quantile(CAST(o.freight AS DOUBLE), 1), 2) AS top_freight
 FROM
  orders o
 GROUP BY
@@ -589,9 +591,38 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
-| duckdb | `, round(approx_quantile(CAST(o.freight AS DOUBLE), 1), 2) AS top_freight` |
-| mssql | `, round(APPROX_PERCENTILE_CONT(1) WITHIN GROUP (ORDER BY o.freight), 2) AS top_freight` |
 | oracle | `, round(APPROX_PERCENTILE(1) WITHIN GROUP (ORDER BY o.freight), 2) AS top_freight` |
+| trino | `, round(approx_percentile(o.freight, 1), 2) AS top_freight` |
+
+**mssql**
+
+```sql
+-- approx_percentile: the highest freight of each ship country, read as the 100th percentile.
+SELECT
+  o.ship_country
+, round(APPROX_PERCENTILE_CONT(1) WITHIN GROUP (ORDER BY o.freight), 2) AS top_freight
+FROM
+ orders o
+GROUP BY
+  o.ship_country
+ORDER BY
+  CASE WHEN o.ship_country IS NULL THEN 1 ELSE 0 END, o.ship_country ASC
+```
+
+**snowflake**
+
+```sql
+-- approx_percentile: the highest freight of each ship country, read as the 100th percentile.
+SELECT
+  o.ship_country
+, round(approx_percentile(o.freight, 1), 2) AS top_freight
+FROM
+ orders o
+GROUP BY
+  o.ship_country
+ORDER BY
+  o.ship_country ASC NULLS LAST
+```
 
 Unsupported: **mariadb**, **postgresql**, **sqlite**
 
@@ -631,7 +662,7 @@ FETCH p.category_id category, string_agg(p.product_name, ', ', p.product_id) nam
 
 ### Generated SQL
 
-**duckdb · postgresql · sqlite**
+**duckdb · postgresql**
 
 ```sql
 -- string_agg: the product names of a category, in one cell, in a fixed order.
@@ -651,9 +682,11 @@ The remaining dialects differ only in this expression:
 
 | Dialect | Expression |
 |---|---|
-| oracle · snowflake | `, LISTAGG(p.product_name, ', ') WITHIN GROUP (ORDER BY p.product_id) AS names` |
-| mariadb | `, GROUP_CONCAT(p.product_name ORDER BY p.product_id SEPARATOR ', ') AS names` |
-| mssql | `, STRING_AGG(p.product_name, ', ') WITHIN GROUP (ORDER BY p.product_id) AS names` |
+| mariadb | `, GROUP_CONCAT(p.product_name ORDER BY CASE WHEN p.product_id IS NULL THEN 1 ELSE 0 END, p.product_id SEPARATOR ', ') AS names` |
+| mssql | `, STRING_AGG(p.product_name, ', ') WITHIN GROUP (ORDER BY CASE WHEN p.product_id IS NULL THEN 1 ELSE 0 END, p.product_id) AS names` |
+| oracle | `, LISTAGG(p.product_name, ', ') WITHIN GROUP (ORDER BY p.product_id) AS names` |
+| snowflake | `, LISTAGG(p.product_name, ', ') WITHIN GROUP (ORDER BY p.product_id NULLS LAST) AS names` |
+| sqlite | `, string_agg(p.product_name, ', ' ORDER BY p.product_id NULLS LAST) AS names` |
 | trino | `, array_join(array_agg(p.product_name ORDER BY p.product_id), ', ') AS names` |
 
 
