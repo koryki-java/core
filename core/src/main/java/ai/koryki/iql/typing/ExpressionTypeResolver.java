@@ -212,7 +212,9 @@ public class ExpressionTypeResolver {
             // lacks the column — and it said nothing at all. SchemaValidator now reports the usual
             // case with a position; these messages are the backstop for the paths that skip it.
             Entity entity =
-                    linkResolver.getCatalogIndex().entity(s.getName())
+                    linkResolver
+                            .getCatalogIndex()
+                            .entity(s.getName())
                             .orElseThrow(
                                     () ->
                                             new KorykiaiException(
@@ -221,7 +223,9 @@ public class ExpressionTypeResolver {
                                                             + "' in the model"));
             TableIdentifier tableName = Tables.identifier(entity);
             Table dbtable =
-                    linkResolver.getCatalogIndex().table(tableName)
+                    linkResolver
+                            .getCatalogIndex()
+                            .table(tableName)
                             .orElseThrow(
                                     () ->
                                             new KorykiaiException(
@@ -235,7 +239,9 @@ public class ExpressionTypeResolver {
                 return linkResolver.getTypeDescriptor(column);
             } else {
                 Attribute attr =
-                        linkResolver.getCatalogIndex().attribute(entity, field.getName())
+                        linkResolver
+                                .getCatalogIndex()
+                                .attribute(entity, field.getName())
                                 .orElseThrow(
                                         () ->
                                                 new KorykiaiException(
@@ -249,11 +255,15 @@ public class ExpressionTypeResolver {
                 String attrCol = attr.getColumn() != null ? attr.getColumn() : attr.getName();
 
                 String col =
-                        linkResolver.getCatalogIndex().attribute(entity, attrCol)
+                        linkResolver
+                                .getCatalogIndex()
+                                .attribute(entity, attrCol)
                                 .map(a -> a.getColumn() != null ? a.getColumn() : a.getName())
                                 .orElseGet(
                                         () ->
-                                                linkResolver.getCatalogIndex().column(dbtable, attrCol)
+                                                linkResolver
+                                                        .getCatalogIndex()
+                                                        .column(dbtable, attrCol)
                                                         .orElseThrow(
                                                                 () ->
                                                                         new KorykiaiException(
@@ -271,7 +281,9 @@ public class ExpressionTypeResolver {
                                                         .getName());
 
                 ai.koryki.catalog.schema.Column column =
-                        linkResolver.getCatalogIndex().column(dbtable, col)
+                        linkResolver
+                                .getCatalogIndex()
+                                .column(dbtable, col)
                                 .orElseThrow(
                                         () ->
                                                 new KorykiaiException(

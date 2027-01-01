@@ -16,7 +16,6 @@
  */
 package ai.koryki.iql;
 
-import ai.koryki.catalog.CatalogIndex;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -24,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.antlr.KorykiaiException;
+import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.catalog.SchemaCopy;
 import ai.koryki.catalog.TableNames;

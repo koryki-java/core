@@ -33,7 +33,8 @@ class WordingAuditTest {
     private static final Schema SCHEMA = CatalogLoader.db(ComplexService.DB);
 
     private static Member geoLat(Model model) {
-        return new CatalogIndex(model).entity("check_complex")
+        return new CatalogIndex(model)
+                .entity("check_complex")
                 .orElseThrow()
                 .getAttribute("address")
                 .orElseThrow()
@@ -75,7 +76,8 @@ class WordingAuditTest {
     @Test
     void aPartTheModelDoesNotSayIsMissing() {
         Model model = SchemaToModel.convert(SCHEMA);
-        new CatalogIndex(model).entity("check_complex")
+        new CatalogIndex(model)
+                .entity("check_complex")
                 .orElseThrow()
                 .getAttribute("address")
                 .orElseThrow()
@@ -190,7 +192,8 @@ class WordingAuditTest {
         Model model = sharedModel("Position");
         var lat = new Member(null);
         lat.setLabel("Breite");
-        new CatalogIndex(model).entity("place")
+        new CatalogIndex(model)
+                .entity("place")
                 .orElseThrow()
                 .getAttribute("pos")
                 .orElseThrow()

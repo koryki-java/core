@@ -25,7 +25,6 @@ import ai.koryki.catalog.schema.Relation;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.catalog.schema.Table;
 import ai.koryki.catalog.schema.TableIdentifier;
-
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -36,14 +35,14 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Finds the entities, attributes, links, tables, columns and relations of a catalog without searching its
- * lists each time. They are
- * looked up thousands of times for one question, which is why this is the only way to them by name.
+ * Finds the entities, attributes, links, tables, columns and relations of a catalog without
+ * searching its lists each time. They are looked up thousands of times for one question, which is
+ * why this is the only way to them by name.
  *
- * <p>The catalog stays the truth, and may change: a list is read again when it is another list or has another
- * size, and when the element found no longer has the name. A name that is not found is searched for in the
- * list. Only an element that takes the place of another of the same name, the size unchanged, goes unnoticed,
- * and so does a relation whose tables are changed.
+ * <p>The catalog stays the truth, and may change: a list is read again when it is another list or
+ * has another size, and when the element found no longer has the name. A name that is not found is
+ * searched for in the list. Only an element that takes the place of another of the same name, the
+ * size unchanged, goes unnoticed, and so does a relation whose tables are changed.
  *
  * <p>For several threads: what was read is replaced as a whole, never changed.
  */
@@ -63,11 +62,9 @@ public final class CatalogIndex {
     private final Map<String, Keys<String, Attribute>> written = new ConcurrentHashMap<>();
     private final Map<TableIdentifier, Keys<String, Column>> columns = new ConcurrentHashMap<>();
 
-    private record Ends(TableIdentifier start, TableIdentifier end) {
-    }
+    private record Ends(TableIdentifier start, TableIdentifier end) {}
 
-    private record Joins(List<Relation> list, int size, Map<Ends, List<Relation>> byEnds) {
-    }
+    private record Joins(List<Relation> list, int size, Map<Ends, List<Relation>> byEnds) {}
 
     public CatalogIndex(Model model, Schema schema) {
         this.model = model;
@@ -105,9 +102,13 @@ public final class CatalogIndex {
         return table(Tables.identifier(null, name));
     }
 
-    /** The first attribute of the entity that has this name or stands on the column of this name. */
+    /**
+     * The first attribute of the entity that has this name or stands on the column of this name.
+     */
     public Optional<Attribute> attribute(Entity entity, String name) {
-        return attributes.computeIfAbsent(entity.getName(), n -> new Keys<>(Attribute::getName, Attribute::getColumn))
+        return attributes
+                .computeIfAbsent(
+                        entity.getName(), n -> new Keys<>(Attribute::getName, Attribute::getColumn))
                 .find(entity.getAttributes(), name);
     }
 
@@ -117,9 +118,12 @@ public final class CatalogIndex {
                 .find(entity.getAttributes(), name);
     }
 
-    /** The attribute that is written into the database as this column: its column, or else its name. */
+    /**
+     * The attribute that is written into the database as this column: its column, or else its name.
+     */
     public Optional<Attribute> attributeOfColumn(Entity entity, String column) {
-        return written.computeIfAbsent(entity.getName(),
+        return written.computeIfAbsent(
+                        entity.getName(),
                         n -> new Keys<>(a -> a.getColumn() != null ? a.getColumn() : a.getName()))
                 .find(entity.getAttributes(), column);
     }
@@ -138,8 +142,17 @@ public final class CatalogIndex {
         List<Relation> list = schema.getRelations();
         Joins current = joins;
         if (current == null || current.list() != list || current.size() != list.size()) {
-            current = new Joins(list, list.size(), list.stream().collect(Collectors.groupingBy(
-                    r -> new Ends(Tables.startIdentifier(r), Tables.endIdentifier(r)))));
+            current =
+                    new Joins(
+                            list,
+                            list.size(),
+                            list.stream()
+                                    .collect(
+                                            Collectors.groupingBy(
+                                                    r ->
+                                                            new Ends(
+                                                                    Tables.startIdentifier(r),
+                                                                    Tables.endIdentifier(r)))));
             joins = current;
         }
         List<Relation> between = current.byEnds().getOrDefault(new Ends(start, end), List.of());
@@ -154,8 +167,7 @@ public final class CatalogIndex {
         private final Function<T, K> other;
         private volatile Read<K, T> read;
 
-        private record Read<K, T>(List<T> list, int size, Map<K, T> byKey) {
-        }
+        private record Read<K, T>(List<T> list, int size, Map<K, T> byKey) {}
 
         private Keys(Function<T, K> key) {
             this(key, element -> null);
@@ -168,7 +180,8 @@ public final class CatalogIndex {
         }
 
         private boolean is(T element, K wanted) {
-            return wanted != null && (wanted.equals(key.apply(element)) || wanted.equals(other.apply(element)));
+            return wanted != null
+                    && (wanted.equals(key.apply(element)) || wanted.equals(other.apply(element)));
         }
 
         /** The first element of that key. */

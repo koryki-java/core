@@ -16,12 +16,11 @@
  */
 package ai.koryki.kql;
 
-import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.antlr.AbstractReader;
 import ai.koryki.antlr.AbstractTranspiler;
 import ai.koryki.antlr.Bag;
 import ai.koryki.antlr.Lazy;
-import ai.koryki.catalog.domain.Model;
+import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.catalog.types.TypeDescriptor;
 import ai.koryki.iql.BlockLeadingSourceCollector;
 import ai.koryki.iql.BlockRegistryCollector;
@@ -354,7 +353,10 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
                                 col -> {
                                     C i = infoSupplier.get();
                                     i.setHeader(
-                                            info(getResolver().getCatalogIndex(), visibility, col.out()));
+                                            info(
+                                                    getResolver().getCatalogIndex(),
+                                                    visibility,
+                                                    col.out()));
                                     i.setTypeDescriptor(col.type());
                                     return i;
                                 })
@@ -389,7 +391,8 @@ public class KQLTranspiler extends AbstractTranspiler<KQLReader, KQLParser.Query
         return l;
     }
 
-    private static String defaultLabel(CatalogIndex schema, IQLVisibilityContext visibility, Out out) {
+    private static String defaultLabel(
+            CatalogIndex schema, IQLVisibilityContext visibility, Out out) {
 
         if (out.getExpression().getField() != null) {
 
