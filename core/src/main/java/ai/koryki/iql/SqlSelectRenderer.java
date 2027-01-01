@@ -564,7 +564,7 @@ public class SqlSelectRenderer {
         Source source = filledSources.get(field.getAlias());
         return source == null
                 || resolver.getTableIdentifier(source.getName())
-                        .flatMap(id -> ai.koryki.catalog.Tables.find(resolver.getSchema(), id))
+                        .flatMap(id -> resolver.getCatalogIndex().table(id))
                         .flatMap(t -> ai.koryki.catalog.Tables.column(t, field.getName()))
                         .filter(c -> Boolean.FALSE.equals(c.getNullable()))
                         .isEmpty();

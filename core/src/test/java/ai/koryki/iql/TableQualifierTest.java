@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql;
 
+import ai.koryki.catalog.CatalogIndex;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -297,7 +298,7 @@ class TableQualifierTest {
         Table archive = SchemaCopy.deepCopy(c.table("orders"));
         archive.setQualifier(List.of("archive"));
         c.db.getTables().add(archive);
-        Entity orders = c.model.getEntity("orders").orElseThrow();
+        Entity orders = new CatalogIndex(c.model).entity("orders").orElseThrow();
         Entity archived = new Entity("archived_orders");
         archived.setTable("orders");
         archived.setTableQualifier(List.of("archive"));

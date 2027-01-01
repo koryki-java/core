@@ -26,7 +26,6 @@ import ai.koryki.catalog.LinkDefaults;
 import ai.koryki.catalog.MemberNames;
 import ai.koryki.catalog.RelationCondition;
 import ai.koryki.catalog.SchemaCopy;
-import ai.koryki.catalog.Schemas;
 import ai.koryki.catalog.TableKeys;
 import ai.koryki.catalog.TableNames;
 import ai.koryki.catalog.Tables;
@@ -144,12 +143,12 @@ public class LinkResolver {
         // A relation with a condition is never found by the tables alone: such a join is written
         // out with VIA. Otherwise adding one would make every query between its tables ambiguous.
         if (typed) {
-            return withoutCondition(Schemas.linkRelations(db, first, second, crit), crit);
+            return withoutCondition(index.relations(first, second, crit), crit);
         }
         // untyped lookup must not satisfy an explicitly qualified link in strict mode
         return strict && crit != null
                 ? Collections.emptyList()
-                : withoutCondition(Schemas.linkRelations(db, first, second), crit);
+                : withoutCondition(index.relations(first, second, null), crit);
     }
 
     private static List<Relation> withoutCondition(List<Relation> relations, String crit) {
@@ -492,7 +491,7 @@ public class LinkResolver {
 
     public List<String> getQualifier(String entity) {
         return getTableIdentifier(entity)
-                .flatMap(id -> Tables.find(db, id))
+                .flatMap(id -> index.table(id))
                 .map(t -> TableNames.qualifier(db, t))
                 .orElseGet(() -> getSchemaPrefix().map(List::of).orElse(List.of()));
     }

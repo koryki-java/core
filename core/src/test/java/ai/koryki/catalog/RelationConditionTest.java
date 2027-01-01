@@ -82,7 +82,7 @@ class RelationConditionTest {
                         db(
                                 "{ \"name\": \"r\", \"startTable\": \"emp\", \"endTable\": \"grade\","
                                         + " \"condition\": \"start.sal BETWEEN end.losal AND end.hisal\" }"));
-        Relation r = s.getRelation("r").orElseThrow();
+        Relation r = new CatalogIndex(s).relation("r").orElseThrow();
         assertEquals("start.sal BETWEEN end.losal AND end.hisal", r.getCondition());
         assertEquals(r.getCondition(), SchemaCopy.deepCopy(r).getCondition());
     }

@@ -120,7 +120,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
     private Message noKey(String identity, String entity) {
         Table table =
                 resolver.getTableIdentifier(entity)
-                        .flatMap(t -> Tables.find(resolver.getSchema(), t))
+                        .flatMap(t -> resolver.getCatalogIndex().table(t))
                         .orElse(null);
         List<List<String>> keys = table == null ? List.of() : Tables.uniqueKeys(table);
         for (List<String> key : keys) {
@@ -282,7 +282,7 @@ public class SchemaValidator implements Collector<List<Violation>> {
         }
         BlockColumns blocks = new BlockColumns(resolver, rootVisibility::getBlock);
         Optional<ai.koryki.catalog.domain.Entity> entity =
-                blocks.entity(source.getName()).flatMap(resolver.getModel()::getEntity);
+                blocks.entity(source.getName()).flatMap(resolver.getCatalogIndex()::entity);
         if (entity.isEmpty()) {
             return;
         }

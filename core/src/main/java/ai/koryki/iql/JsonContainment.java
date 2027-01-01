@@ -162,8 +162,8 @@ final class JsonContainment {
     private static Optional<Table> table(LinkResolver resolver, String entity) {
         Optional<Table> table =
                 resolver.getTableIdentifier(entity)
-                        .flatMap(n -> Tables.find(resolver.getSchema(), n));
-        return table.isPresent() ? table : Tables.find(resolver.getSchema(), entity);
+                        .flatMap(n -> resolver.getCatalogIndex().table(n));
+        return table.isPresent() ? table : resolver.getCatalogIndex().table(entity);
     }
 
     static String render(SqlSelectRenderer renderer, UnaryLogicalExpression u, int indent) {

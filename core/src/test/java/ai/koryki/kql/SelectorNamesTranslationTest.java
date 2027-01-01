@@ -16,6 +16,7 @@
  */
 package ai.koryki.kql;
 
+import ai.koryki.catalog.CatalogIndex;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -53,7 +54,7 @@ class SelectorNamesTranslationTest {
         Model model = bed.getModel();
         Member geoMember = new Member(geo);
         geoMember.setMembers(members("lat", new Member(lat), "lon", new Member(lon)));
-        model.getEntity("check_complex")
+        new CatalogIndex(model).entity("check_complex")
                 .orElseThrow()
                 .getAttribute("address")
                 .orElseThrow()

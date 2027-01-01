@@ -118,10 +118,6 @@ public class Schema {
         this.label = label;
     }
 
-    public Optional<Relation> getRelation(String name) {
-        return relations.stream().filter(r -> r.getName().equals(name)).findFirst();
-    }
-
     public Map<String, Concept> getConcepts() {
         return concepts;
     }

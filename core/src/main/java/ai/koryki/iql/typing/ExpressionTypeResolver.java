@@ -221,7 +221,7 @@ public class ExpressionTypeResolver {
                                                             + "' in the model"));
             TableIdentifier tableName = Tables.identifier(entity);
             Table dbtable =
-                    Tables.find(linkResolver.getSchema(), tableName)
+                    linkResolver.getCatalogIndex().table(tableName)
                             .orElseThrow(
                                     () ->
                                             new KorykiaiException(

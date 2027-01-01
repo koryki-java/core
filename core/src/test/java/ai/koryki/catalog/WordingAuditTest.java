@@ -33,7 +33,7 @@ class WordingAuditTest {
     private static final Schema SCHEMA = CatalogLoader.db(ComplexService.DB);
 
     private static Member geoLat(Model model) {
-        return model.getEntity("check_complex")
+        return new CatalogIndex(model).entity("check_complex")
                 .orElseThrow()
                 .getAttribute("address")
                 .orElseThrow()
@@ -75,7 +75,7 @@ class WordingAuditTest {
     @Test
     void aPartTheModelDoesNotSayIsMissing() {
         Model model = SchemaToModel.convert(SCHEMA);
-        model.getEntity("check_complex")
+        new CatalogIndex(model).entity("check_complex")
                 .orElseThrow()
                 .getAttribute("address")
                 .orElseThrow()
@@ -118,8 +118,8 @@ class WordingAuditTest {
     @Test
     void anEntityIsFoundByItsTableWhateverTheLanguageCallsIt() {
         Model model = SchemaToModel.convert(SCHEMA);
-        model.getEntity("check_complex").orElseThrow().setTable("check_complex");
-        model.getEntity("check_complex").orElseThrow().setName("pruefung");
+        new CatalogIndex(model).entity("check_complex").orElseThrow().setTable("check_complex");
+        new CatalogIndex(model).entity("check_complex").orElseThrow().setName("pruefung");
         model.getEntities().get(0).getAttributes().stream()
                 .filter(a -> a.getName().equals("address"))
                 .forEach(
@@ -190,7 +190,7 @@ class WordingAuditTest {
         Model model = sharedModel("Position");
         var lat = new Member(null);
         lat.setLabel("Breite");
-        model.getEntity("place")
+        new CatalogIndex(model).entity("place")
                 .orElseThrow()
                 .getAttribute("pos")
                 .orElseThrow()

@@ -265,7 +265,7 @@ public class IdentityRule {
 
         private List<String> rowKey(String entity) {
             return resolver.getTableIdentifier(entity)
-                    .flatMap(t -> Tables.find(resolver.getSchema(), t))
+                    .flatMap(t -> resolver.getCatalogIndex().table(t))
                     .flatMap(t -> Tables.identifying(t).stream().findFirst())
                     .orElse(List.of());
         }

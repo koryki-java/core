@@ -16,6 +16,7 @@
  */
 package ai.koryki.kql;
 
+import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.catalog.MemberNames;
 import ai.koryki.catalog.domain.Attribute;
 import ai.koryki.catalog.domain.Entity;
@@ -33,6 +34,8 @@ public class DictionaryTranslator implements Translator {
 
     private final Model from;
     private final Model to;
+    private final CatalogIndex fromIndex;
+    private final CatalogIndex toIndex;
     private final MemberNames fromNames;
     private final MemberNames toNames;
 
@@ -50,6 +53,8 @@ public class DictionaryTranslator implements Translator {
         this.sd = sd;
         this.from = from;
         this.to = to;
+        this.fromIndex = new CatalogIndex(from);
+        this.toIndex = new CatalogIndex(to);
         this.fromNames = schema == null ? null : new MemberNames(schema, from);
         this.toNames = schema == null ? null : new MemberNames(schema, to);
     }
@@ -60,8 +65,8 @@ public class DictionaryTranslator implements Translator {
         if (fromNames == null || dictionary == null) {
             return steps;
         }
-        Optional<Entity> fromEntity = from.getEntity(source);
-        Optional<Entity> toEntity = to.getEntity(dictionary.getName());
+        Optional<Entity> fromEntity = fromIndex.entity(source);
+        Optional<Entity> toEntity = toIndex.entity(dictionary.getName());
         Optional<Attribute> fromAttribute = fromEntity.flatMap(e -> e.getAttribute(field));
         Optional<Attribute> toAttribute =
                 toEntity.flatMap(e -> e.getAttribute(field(source, field)));
