@@ -35,7 +35,7 @@ or have a look at [a guide to Koryki Query Language](./docs/LANGUAGE.md "a guide
 
 A demo application is available at: [demo.koryki.ai](https://demo.koryki.ai "(demo.koryki.ai)").
 
-[KQL-Grammar Reference](./docs/KQL_EBNF.md "purpose of the koryki.ai platform")
+[KQL-Grammar Reference](./docs/KQL_EBNF.md "the grammar of KQL")
 
 ## Installation
 
@@ -45,8 +45,8 @@ Add the core transpiler plus whichever database dialect(s) you need:
 
 ```kotlin
 dependencies {
-    implementation("ai.koryki.core:koryki-core:0.4.0")
-    implementation("ai.koryki.core:koryki-duckdb:0.4.0") // or postgresql, oracle, snowflake, sqlite, mariadb, mssql, trino
+    implementation("ai.koryki.core:koryki-core:0.6.0")
+    implementation("ai.koryki.core:koryki-duckdb:0.6.0") // or postgresql, oracle, snowflake, sqlite, mariadb, mssql, trino
 }
 ```
 
