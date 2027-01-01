@@ -16,11 +16,11 @@
  */
 package ai.koryki.iql;
 
-import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
 import ai.koryki.antlr.RangeException;
+import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.catalog.CatalogLoader;
 import ai.koryki.catalog.LinkDefaults;
 import ai.koryki.catalog.MemberNames;
@@ -189,9 +189,7 @@ public class LinkResolver {
     }
 
     private String relation(String link) {
-        Link l =
-                index.link(link)
-                        .orElseThrow(() -> new KorykiaiException("unknown link: " + link));
+        Link l = index.link(link).orElseThrow(() -> new KorykiaiException("unknown link: " + link));
         return getLink(l);
     }
 

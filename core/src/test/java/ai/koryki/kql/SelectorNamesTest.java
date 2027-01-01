@@ -16,11 +16,11 @@
  */
 package ai.koryki.kql;
 
-import ai.koryki.catalog.CatalogIndex;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.catalog.domain.Member;
 import ai.koryki.catalog.domain.Model;
 import ai.koryki.catalog.schema.Schema;
@@ -56,12 +56,14 @@ class SelectorNamesTest {
         Model model = bed.getModel();
         Member geo = new Member("position");
         geo.setMembers(members("lat", new Member("breitengrad"), "lon", new Member("laengengrad")));
-        new CatalogIndex(model).entity("check_complex")
+        new CatalogIndex(model)
+                .entity("check_complex")
                 .orElseThrow()
                 .getAttribute("address")
                 .orElseThrow()
                 .setMembers(members("street", new Member("strasse"), "geo", geo));
-        new CatalogIndex(model).entity("check_complex")
+        new CatalogIndex(model)
+                .entity("check_complex")
                 .orElseThrow()
                 .getAttribute("doc")
                 .orElseThrow()

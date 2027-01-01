@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ai.koryki.catalog.CatalogLoader;
-import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.WordingAudit;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.iql.DuckdbBaseDialect;

@@ -16,7 +16,6 @@
  */
 package ai.koryki.iql;
 
-import ai.koryki.catalog.Tables;
 import ai.koryki.catalog.schema.Index;
 import ai.koryki.catalog.schema.IndexKey;
 import ai.koryki.catalog.schema.Table;
