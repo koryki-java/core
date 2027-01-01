@@ -504,11 +504,7 @@ public class LinkResolver {
 
     public Optional<String> getDialectColumn(String entity, String attribute) {
         return index.entity(entity)
-                .flatMap(
-                        e ->
-                                e.getAttributes().stream()
-                                        .filter(a -> a.getName().equals(attribute))
-                                        .findFirst())
+                .flatMap(e -> index.attributeNamed(e, attribute))
                 .map(LinkResolver::getDialectColumn);
     }
 
@@ -518,11 +514,7 @@ public class LinkResolver {
      */
     public Optional<String> getModelAttribute(String entity, String column) {
         return index.entity(entity)
-                .flatMap(
-                        e ->
-                                e.getAttributes().stream()
-                                        .filter(a -> getDialectColumn(a).equals(column))
-                                        .findFirst())
+                .flatMap(e -> index.attributeOfColumn(e, column))
                 .map(Attribute::getName);
     }
 

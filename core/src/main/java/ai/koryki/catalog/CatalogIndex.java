@@ -16,9 +16,11 @@
  */
 package ai.koryki.catalog;
 
+import ai.koryki.catalog.domain.Attribute;
 import ai.koryki.catalog.domain.Entity;
 import ai.koryki.catalog.domain.Link;
 import ai.koryki.catalog.domain.Model;
+import ai.koryki.catalog.schema.Column;
 import ai.koryki.catalog.schema.Relation;
 import ai.koryki.catalog.schema.Schema;
 import ai.koryki.catalog.schema.Table;
@@ -29,11 +31,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Finds the entities, links, tables and relations of a catalog without searching its lists each time. They are
+ * Finds the entities, attributes, links, tables, columns and relations of a catalog without searching its
+ * lists each time. They are
  * looked up thousands of times for one question, which is why this is the only way to them by name.
  *
  * <p>The catalog stays the truth, and may change: a list is read again when it is another list or has another
@@ -52,6 +56,12 @@ public final class CatalogIndex {
     private final Keys<String, Relation> relations = new Keys<>(Relation::getName);
     private final Keys<TableIdentifier, Table> tables = new Keys<>(Tables::identifier);
     private volatile Joins joins;
+
+    // the lists inside an entity or a table, by its name
+    private final Map<String, Keys<String, Attribute>> attributes = new ConcurrentHashMap<>();
+    private final Map<String, Keys<String, Attribute>> named = new ConcurrentHashMap<>();
+    private final Map<String, Keys<String, Attribute>> written = new ConcurrentHashMap<>();
+    private final Map<TableIdentifier, Keys<String, Column>> columns = new ConcurrentHashMap<>();
 
     private record Ends(TableIdentifier start, TableIdentifier end) {
     }
@@ -95,6 +105,30 @@ public final class CatalogIndex {
         return table(Tables.identifier(null, name));
     }
 
+    /** The first attribute of the entity that has this name or stands on the column of this name. */
+    public Optional<Attribute> attribute(Entity entity, String name) {
+        return attributes.computeIfAbsent(entity.getName(), n -> new Keys<>(Attribute::getName, Attribute::getColumn))
+                .find(entity.getAttributes(), name);
+    }
+
+    /** The attribute of the entity that has this name. */
+    public Optional<Attribute> attributeNamed(Entity entity, String name) {
+        return named.computeIfAbsent(entity.getName(), n -> new Keys<>(Attribute::getName))
+                .find(entity.getAttributes(), name);
+    }
+
+    /** The attribute that is written into the database as this column: its column, or else its name. */
+    public Optional<Attribute> attributeOfColumn(Entity entity, String column) {
+        return written.computeIfAbsent(entity.getName(),
+                        n -> new Keys<>(a -> a.getColumn() != null ? a.getColumn() : a.getName()))
+                .find(entity.getAttributes(), column);
+    }
+
+    public Optional<Column> column(Table table, String name) {
+        return columns.computeIfAbsent(Tables.identifier(table), n -> new Keys<>(Column::getName))
+                .find(table.getColumns(), name);
+    }
+
     /**
      * The relations from one table to another, in the order of the schema.
      *
@@ -117,13 +151,24 @@ public final class CatalogIndex {
     private static final class Keys<K, T> {
 
         private final Function<T, K> key;
+        private final Function<T, K> other;
         private volatile Read<K, T> read;
 
         private record Read<K, T>(List<T> list, int size, Map<K, T> byKey) {
         }
 
         private Keys(Function<T, K> key) {
+            this(key, element -> null);
+        }
+
+        /** Elements known by two names; {@code other} may give none. */
+        private Keys(Function<T, K> key, Function<T, K> other) {
             this.key = key;
+            this.other = other;
+        }
+
+        private boolean is(T element, K wanted) {
+            return wanted != null && (wanted.equals(key.apply(element)) || wanted.equals(other.apply(element)));
         }
 
         /** The first element of that key. */
@@ -133,10 +178,10 @@ public final class CatalogIndex {
                 current = read(list);
             }
             T found = current.byKey().get(wanted);
-            if (found != null && key.apply(found).equals(wanted)) {
+            if (found != null && is(found, wanted)) {
                 return Optional.of(found);
             }
-            Optional<T> searched = list.stream().filter(e -> key.apply(e).equals(wanted)).findFirst();
+            Optional<T> searched = list.stream().filter(e -> is(e, wanted)).findFirst();
             if (found != null || searched.isPresent()) {
                 read(list); // a name has changed
             }
@@ -147,6 +192,10 @@ public final class CatalogIndex {
             Map<K, T> byKey = new HashMap<>();
             for (T element : list) {
                 byKey.putIfAbsent(key.apply(element), element);
+                K second = other.apply(element);
+                if (second != null) {
+                    byKey.putIfAbsent(second, element);
+                }
             }
             Read<K, T> current = new Read<>(list, list.size(), byKey);
             read = current;

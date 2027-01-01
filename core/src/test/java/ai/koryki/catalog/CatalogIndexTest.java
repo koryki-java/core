@@ -16,12 +16,14 @@
  */
 package ai.koryki.catalog;
 
+import ai.koryki.catalog.domain.Attribute;
 import ai.koryki.catalog.domain.Entity;
 import ai.koryki.catalog.domain.Model;
 import ai.koryki.catalog.schema.Schema;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -49,6 +51,26 @@ class CatalogIndexTest {
         model.setEntities(new ArrayList<>());
         assertTrue(index.entity("customers").isEmpty());
         assertEquals(0, model.getEntities().size());
+    }
+
+    @Test
+    void anAttributeIsFoundByNameAndByColumn() {
+        Entity orders = entity("orders");
+        Attribute number = new Attribute();
+        number.setName("number");
+        number.setColumn("order_id");
+        Attribute placed = new Attribute();
+        placed.setName("placed");
+        orders.setAttributes(new ArrayList<>(List.of(number, placed)));
+        CatalogIndex index = new CatalogIndex(new Model(), new Schema());
+
+        assertSame(number, index.attribute(orders, "number").orElseThrow());
+        assertSame(number, index.attribute(orders, "order_id").orElseThrow());
+        assertSame(number, index.attributeOfColumn(orders, "order_id").orElseThrow());
+        assertSame(placed, index.attributeOfColumn(orders, "placed").orElseThrow());
+        assertTrue(index.attributeOfColumn(orders, "number").isEmpty());
+        assertTrue(index.attributeNamed(orders, "order_id").isEmpty());
+        assertTrue(index.attributeNamed(orders, null).isEmpty());
     }
 
     private static Entity entity(String name) {
