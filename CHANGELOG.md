@@ -4,8 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+0.5.2 was not published to Maven Central: coming from 0.5.1, read its section too.
+
 ### Added
 
+- **A table states its keys**: `Table.primaryKey`, a list of columns, and `Table.uniqueKeys`, a list of such lists. A
+  unique key needs no index any more, so a view or a table of a warehouse can have one. The catalog is refused if a key
+  names an unknown column or one twice, or if a primary key has a nullable column.
+- `Tables.primaryKey` and `Tables.uniqueKeys` read the keys. `isKey`, `identifying` and `hasKeyInformation` use them.
 - **A table says which thing a row is about**: `Table.businessKey`, the columns people know it by. Where a thing has
   several versions, the columns that order them are `ordered`, and `nulls` says whether a missing value is the oldest
   version or the newest. The whole key counts as a unique key. `Tables.thingKey` and `Tables.versionOrder` read it.
@@ -25,6 +33,16 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- `count(x)` and `count_distinct(x)` over a table without a primary key use its smallest unique key over columns that
+  are declared not null.
+- Over a table without such a key they are refused with a message that says why: no key is stated, a column of the unique
+  key may be null, or the catalog does not say whether it may. It was "identity is not allowed here", or "unknown column
+  'null'" through a block.
+- **Breaking: `Duration.Unit.QUARTAL` is now `QUARTER`.** The unit in a query is still `q`.
+- `to_interval` with the unit `quarter`, added to a time of day, is refused with the message the other calendar units
+  get. It was "Unknown interval unit"; the misspelt `quartal` gets that message now.
+- `KQLReader` and `IQLReader` share their flow in `AbstractReader`; a reader names its lexer, parser and start rule.
+- `koryki-northwind` is 0.6.1, whose catalogs state their keys as `primaryKey` and their names as `nameColumns`.
 - **Breaking: the hint of an unsupported function is a `Message`**: `FunctionDefinition.unsupportedHint`,
   `getUnsupportedHint`, `FunctionRegistry.unsupportedVariadic` and `AggregateFunctions.COUNT_DISTINCT_HINT`.
 - An unknown unit of `date_trunc`, and a duration that does not fit its column or a time of day, is a
@@ -36,43 +54,11 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- `SchemaExport` of `koryki-snowflake` wrote every column as `"nullable" : false`.
 - `WordedLocaleFormat` falls back to English for a language without words of its own, whatever the language of the JVM.
 - A number that is too large, in `LIMIT`, a sort position, the frame of a window or a duration, and a date that does not
   exist, such as `"2026-02-30"`, get a message with their position. They ended in an exception of Java.
 - The error of a query that was rewritten keeps its languages. It was in English.
-
-### Removed
-
-- **Breaking: `Column.namePos` is gone.** `Table.nameColumns` says the name. A `db.json` that still has `namePos` loads
-  without a message and without a name: turn it into `nameColumns` first.
-
-## [0.6.0] - 2026-12-29
-
-0.5.2 was not published to Maven Central: coming from 0.5.1, read its section too.
-
-### Added
-
-- **A table states its keys**: `Table.primaryKey`, a list of columns, and `Table.uniqueKeys`, a list of such lists. A
-  unique key needs no index any more, so a view or a table of a warehouse can have one. The catalog is refused if a key
-  names an unknown column or one twice, or if a primary key has a nullable column.
-- `Tables.primaryKey` and `Tables.uniqueKeys` read the keys. `isKey`, `identifying` and `hasKeyInformation` use them.
-
-### Changed
-
-- `count(x)` and `count_distinct(x)` over a table without a primary key use its smallest unique key over columns that
-  are declared not null.
-- Over a table without such a key they are refused with a message that says why: no key is stated, a column of the unique
-  key may be null, or the catalog does not say whether it may. It was "identity is not allowed here", or "unknown column
-  'null'" through a block.
-- **Breaking: `Duration.Unit.QUARTAL` is now `QUARTER`.** The unit in a query is still `q`.
-- `to_interval` with the unit `quarter`, added to a time of day, is refused with the message the other calendar units
-  get. It was "Unknown interval unit"; the misspelt `quartal` gets that message now.
-- `KQLReader` and `IQLReader` share their flow in `AbstractReader`; a reader names its lexer, parser and start rule.
-- `koryki-northwind` is 0.6.0, whose catalogs state their keys as `primaryKey`.
-
-### Fixed
-
-- `SchemaExport` of `koryki-snowflake` wrote every column as `"nullable" : false`.
 
 ### Removed
 
@@ -97,6 +83,8 @@ All notable changes to this project are documented here.
   - `TestUtil` of the testkit: `unsupportedOnThisDialect` and `columnMissingOnThisDialect`, which
     `cannotRunOnThisDialect` covers, and the short forms of `expected` and `test`.
 - The dialect modules except PostgreSQL and Snowflake, and `koryki-northwind`, no longer depend on Jackson themselves.
+- **Breaking: `Column.namePos` is gone.** `Table.nameColumns` says the name. A `db.json` that still has `namePos` loads
+  without a message and without a name: turn it into `nameColumns` first.
 
 ## [0.5.2] - 2026-12-26, not on Maven Central
 
