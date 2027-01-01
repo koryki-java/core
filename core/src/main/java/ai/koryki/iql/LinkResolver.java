@@ -16,6 +16,7 @@
  */
 package ai.koryki.iql;
 
+import ai.koryki.catalog.CatalogIndex;
 import ai.koryki.antlr.KorykiaiException;
 import ai.koryki.antlr.Message;
 import ai.koryki.antlr.Range;
@@ -52,6 +53,7 @@ public class LinkResolver {
     private final Locale locale;
     private final Schema db;
     private final Model model;
+    private final CatalogIndex index;
 
     private final Map<Column, TypeDescriptor> columnToTypedescriptor = new HashMap<>();
 
@@ -96,6 +98,7 @@ public class LinkResolver {
         this.locale = locale;
         this.db = db;
         this.model = model;
+        this.index = new CatalogIndex(model, db);
         this.linkMap =
                 model.getLinks().stream()
                         .collect(Collectors.toMap(Link::getName, Function.identity()));
@@ -174,7 +177,7 @@ public class LinkResolver {
     }
 
     public boolean isEntity(String entity) {
-        return model.getEntity(entity).isPresent();
+        return index.entity(entity).isPresent();
     }
 
     public boolean isInverse(String link) {
@@ -188,7 +191,7 @@ public class LinkResolver {
 
     private String relation(String link) {
         Link l =
-                model.getLink(link)
+                index.link(link)
                         .orElseThrow(() -> new KorykiaiException("unknown link: " + link));
         return getLink(l);
     }
@@ -207,7 +210,7 @@ public class LinkResolver {
             return null;
         }
 
-        Link link1 = model.getLink(link).orElse(null);
+        Link link1 = index.link(link).orElse(null);
         if (link1 == null) {
             throw new RangeException(
                     range, Message.of("link.unresolved", link, startTable, endTable));
@@ -232,7 +235,7 @@ public class LinkResolver {
                 list.stream()
                         .filter(
                                 l -> {
-                                    Relation r = db.getRelation(l).get();
+                                    Relation r = index.relation(l).get();
 
                                     if (compareStart(startTable, r) && compareEnd(endTable, r)) {
                                         return true;
@@ -244,7 +247,7 @@ public class LinkResolver {
                                         return false;
                                     }
                                 })
-                        .map(l -> db.getRelation(l).get().getName())
+                        .map(l -> index.relation(l).get().getName())
                         .findFirst()
                         .orElse(null);
 
@@ -458,6 +461,11 @@ public class LinkResolver {
         return strict;
     }
 
+    /** The names of the catalog, looked up without searching its lists. */
+    public CatalogIndex getCatalogIndex() {
+        return index;
+    }
+
     public Model getModel() {
         return model;
     }
@@ -475,7 +483,7 @@ public class LinkResolver {
     }
 
     public Optional<TableIdentifier> getTableIdentifier(String entity) {
-        return model.getEntity(entity).map(Tables::identifier);
+        return index.entity(entity).map(Tables::identifier);
     }
 
     public Optional<String> getPhysicalTable(String entity) {
@@ -496,7 +504,7 @@ public class LinkResolver {
     }
 
     public Optional<String> getDialectColumn(String entity, String attribute) {
-        return model.getEntity(entity)
+        return index.entity(entity)
                 .flatMap(
                         e ->
                                 e.getAttributes().stream()
@@ -510,7 +518,7 @@ public class LinkResolver {
      * #getDialectColumn(String, String)}.
      */
     public Optional<String> getModelAttribute(String entity, String column) {
-        return model.getEntity(entity)
+        return index.entity(entity)
                 .flatMap(
                         e ->
                                 e.getAttributes().stream()
@@ -706,7 +714,7 @@ public class LinkResolver {
                                 Collectors.toMap(Tables::identifier, Entity::getName, (a, b) -> a));
         boolean inverse = isInverse(link);
         for (String relationName : canonicalLink.getRelations()) {
-            Relation relation = db.getRelation(relationName).orElse(null);
+            Relation relation = index.relation(relationName).orElse(null);
             if (relation == null) continue;
             TableIdentifier from =
                     inverse ? Tables.endIdentifier(relation) : Tables.startIdentifier(relation);
@@ -732,7 +740,7 @@ public class LinkResolver {
         // an inverse link reads its FK relations in the opposite direction
         boolean fromStartSide = asSource != isInverse(link);
         return rels.stream()
-                .map(name -> db.getRelation(name))
+                .map(name -> index.relation(name))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
                 .anyMatch(

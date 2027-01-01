@@ -212,9 +212,7 @@ public class ExpressionTypeResolver {
             // lacks the column — and it said nothing at all. SchemaValidator now reports the usual
             // case with a position; these messages are the backstop for the paths that skip it.
             Entity entity =
-                    linkResolver
-                            .getModel()
-                            .getEntity(s.getName())
+                    linkResolver.getCatalogIndex().entity(s.getName())
                             .orElseThrow(
                                     () ->
                                             new KorykiaiException(
